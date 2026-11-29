@@ -312,10 +312,10 @@ classdef testpath < matlab.unittest.TestCase
             fclose(fid);
         
             p = ana.fs.path(name);
-            located = p.locate();
+            resovled = p.resolve();
         
-            testCase.verifyClass(located, 'ana.fs.path');
-            testCase.verifyEqual(string(located), string(p));
+            testCase.verifyClass(resovled, 'ana.fs.path');
+            testCase.verifyEqual(string(resovled), string(p));
         end
         
         function missingAbsolutePathReturnsEmpty(testCase)
@@ -324,7 +324,7 @@ classdef testpath < matlab.unittest.TestCase
         
             p = ana.fs.path(fullfile(fixture.Folder, 'missing.dat'));
         
-            testCase.verifyEmpty(p.locate());
+            testCase.verifyEmpty(p.resolve());
         end
 
         function locatesRelativeFileUsingExplicitSearchPath(testCase)
@@ -337,18 +337,18 @@ classdef testpath < matlab.unittest.TestCase
             fclose(fid);
 
             sp = ana.fs.searchpath(folder);
-            located = locate(ana.fs.path("trial.dat"), SearchPath=sp);
-            testCase.assertClass(located, 'ana.fs.path');
-            testCase.verifyEqual(string(located), string(ana.fs.path(name)));
+            resolved = resolve(ana.fs.path("trial.dat"), SearchPath=sp);
+            testCase.assertClass(resolved, 'ana.fs.path');
+            testCase.verifyEqual(string(resolved), string(ana.fs.path(name)));
         end
 
         function missingFileInExplicitSearchPath(testCase)
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture);
             sp = ana.fs.searchpath(fixture.Folder);
-            located = locate(ana.fs.path("does-not-exist.dat"), ...
+            resolved = resolve(ana.fs.path("does-not-exist.dat"), ...
                 SearchPath=sp);
-            testCase.verifyEmpty(located);
+            testCase.verifyEmpty(resolved);
         end
     end
 end

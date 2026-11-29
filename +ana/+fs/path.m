@@ -404,7 +404,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = resolve(obj, options)
-
             %RESOLVE    Resolve a path to a file-system location.
             %
             %   RES = OBJ.RESOLVE() returns the first existing file or directory

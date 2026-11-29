@@ -6,10 +6,29 @@ classdef (Abstract, HandleCompatible) dot < ...
     %   undefined
     %
 
+    %% IMPLEMENTATION DEPENDENT
     methods (Abstract, Access = protected)
-        value = dotGet(obj, name)
-        obj = dotSet(obj, name, value)
-        tf = dotHas(obj, name)
+        value = doGet(obj, name)
+        obj = doSet(obj, name, value)
+        tf = doHas(obj, name)
+    end
+
+    methods (Access = protected)
+        function tf = dotIsMethod(obj, name)
+            mc = metaclass(obj);
+            ml = mc.MethodList;
+
+            tf = false;
+
+            for k = 1:numel(ml)
+                if strcmp(ml(k).Name, name) && ...
+                        isequal(ml(k).Access, 'public') && ...
+                        ~ml(k).Static
+                    tf = true;
+                    return
+                end
+            end
+        end
     end
 
     %% RedefinesDot
@@ -19,30 +38,29 @@ classdef (Abstract, HandleCompatible) dot < ...
 
             % method call
             if numel(indexOp) > 1 && ...
-                    indexOp(2).Type == "Paren" 
+                    indexOp(2).Type == "Paren" && ...
+                    obj.dotIsMethod(field)
+            
                 args = indexOp(2).Indices;
-
-                try
-                    if numel(indexOp) == 2
-                        [varargout{1:nargout}] = feval(field, obj, args{:});
-                    else
-                        result = feval(field, obj, args{:});
-                        [varargout{1:nargout}] = result.(indexOp(3:end));
-                    end
-                    return
-                catch
+            
+                if numel(indexOp) == 2
+                    [varargout{1:nargout}] = feval(field, obj, args{:});
+                else
+                    result = feval(field, obj, args{:});
+                    [varargout{1:nargout}] = result.(indexOp(3:end));
                 end
+                return
             end
 
             % regular indexing
-            if obj.dotHas(field)
-                retval = obj.dotGet(field);
+            if obj.doHas(field)
+                retval = obj.doGet(field);
 
-                if numel(indexOp) > 1
-                    retval = retval.(indexOp(2:end));
+                if isscalar(indexOp)
+                    varargout{1} = retval;
+                else
+                    [varargout{1:nargout}] = retval.(indexOp(2:end));
                 end
-
-                [varargout{1:nargout}] = retval;
             else
                 error("ANA:Dot:NoSuchField", "No such field-name: '%s'.", field);
             end
@@ -50,24 +68,27 @@ classdef (Abstract, HandleCompatible) dot < ...
 
         function obj = dotAssign(obj, indexOp, varargin)
             field = indexOp(1).Name;
-            value = varargin{1};
-
+        
             if isscalar(indexOp)
-                obj.dotSet(field,value);
+                obj = obj.doSet(field, varargin{1});
             else
-                node = obj.dotGet(field);
-                node = node{1};
-                node.(indexOp(2:end)) = value;
-                obj.dotSet(field,node);
+                data = obj.doGet(field);
+                [data.(indexOp(2:end))] = varargin{:};
+                obj = obj.doSet(field, data);
             end
         end
 
-        function n = dotListLength(obj, indexOp, ~)
+        function n = dotListLength(obj, indexOp, indexContext)
             field = indexOp(1).Name;
-            if obj.dotHas(field)
+        
+            if isscalar(indexOp)
                 n = 1;
+            elseif obj.doHas(field)
+                data = obj.doGet(field);
+                n = listLength(data, indexOp(2:end), indexContext);
             else
-                error("ANA:Dot:NoSuchField", "No such field-name: '%s'.", field);
+                error("ANA:Dot:NoSuchField", ...
+                    "No such field-name: '%s'.", field);
             end
         end
     end
