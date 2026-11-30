@@ -139,6 +139,16 @@ classdef testdot < matlab.unittest.TestCase
             tc.verifyFalse(isfield(obj, 'pair'));
         end
 
+        function testArbitraryKey(tc)
+            obj = ana.type.dict();
+
+            obj.("bar-baz") = 'xyz';
+
+            tc.verifyEqual(obj.("bar-baz"), 'xyz');
+            tc.verifyTrue(isfield(obj, "bar-baz"));
+            tc.verifyEqual(fieldnames(obj), {'bar-baz'});
+        end
+        
         function testEmptyAssignment(tc)
             obj = dot_fixture();
         
