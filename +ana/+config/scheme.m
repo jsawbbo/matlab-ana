@@ -180,7 +180,7 @@ classdef scheme
                             meta = sch.meta);
 
                         % index
-                        priv.index(index) = sch;
+                        priv.index.(index) = sch;
 
                     catch me
                         % FIXME ana.log.error("%s: %!\n", string(schemefile), me);
@@ -207,7 +207,7 @@ classdef scheme
             stack = {priv.tree};
             for k = 1:numel(branches)
                 name = branches(k);
-                sch = priv.index(name);
+                sch = priv.index.(name);
 
                 % current branch key
                 branch = ana.fs.path(name);
@@ -294,10 +294,10 @@ classdef scheme
                 error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", index)
             end
 
-            res = priv.index(index);
+            res = priv.index.(index);
             if isa(res,'ana.fs.path')
                 res = ana.file.yaml.load(res);
-                priv.index(index) = res;
+                priv.index.(index) = res;
             end
         end
     end

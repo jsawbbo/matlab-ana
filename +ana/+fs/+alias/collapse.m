@@ -21,7 +21,7 @@ function resolved = collapse(path,options)
     if isstruct(aliases)
         names = string(fieldnames(aliases));
     else
-        names = keys(aliases);
+        names = fieldnames(aliases);
     end
 
     found = true;

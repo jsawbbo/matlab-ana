@@ -34,6 +34,7 @@ classdef branch < handle
             arguments
                 options.Parent = []
                 options.Scheme = []
+                options.Init = false;
             end
 
             % FIXME

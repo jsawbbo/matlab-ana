@@ -179,7 +179,7 @@ classdef session < handle
             for k = 1:2:numel(varargin)
                 key = varargin{k};
                 value = varargin{k+1};
-                obj.Variables(string(key)) = value;
+                obj.Variables.(string(key)) = value;
             end
         end
 
@@ -249,7 +249,7 @@ classdef session < handle
                 else
                     key = string(varargin{1});
                     if isfield(obj.Variables, key)
-                        res = obj.Variables(key);
+                        res = obj.Variables.(key);
                     else
                         res = [];
                         warning("No such key in ana.session's UserData: '%s'", key);
@@ -264,9 +264,9 @@ classdef session < handle
             for k = 1:numel(args)
                 key = string(args{k});
                 if isfield(obj.Variables, key)
-                    res(key) = obj.Variables(key);
+                    res.(key) = obj.Variables.(key);
                 else
-                    res(key) = [];
+                    res.(key) = [];
                     warning("No such key in ana.session's UserData: '%s'", key);
                 end
             end
@@ -304,7 +304,7 @@ classdef session < handle
                     'Alias "%s" is reserved and cannot be modified.', key);
             end
 
-            obj.Aliases(key) = struct('location', loc, 'category', cat);
+            obj.Aliases.(key) = struct('location', loc, 'category', cat);
         end
 
         function [loc,cat] = getalias(obj,key)
@@ -317,7 +317,7 @@ classdef session < handle
                 key (1,1) string
             end
             if obj.hasalias(key)
-                alias = obj.Aliases(key);
+                alias = obj.Aliases.(key);
                 loc = [alias.location];
                 cat = [alias.category];
             else

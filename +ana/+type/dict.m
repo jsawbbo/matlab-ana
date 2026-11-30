@@ -57,7 +57,7 @@ classdef dict < ana.concept.dot & ...
         end
     
         function obj = doSet(obj, name, value)
-            if isempty(value)
+            if isa(value, 'double') && isequal(value, [])
                 obj.PrivateData_ = remove(obj.PrivateData_, string(name));
             else
                 obj.PrivateData_(string(name)) = {value};
