@@ -33,11 +33,7 @@ classdef file < ana.config.branch
         end
 
         function obj = doSet(obj, name, value)
-            % Chained dot assignment has already updated the child handle.
-            if isa(value, 'ana.config.node.base') && doHas(obj, name) && doGet(obj, name) == value
-                return
-            end
-            set(obj.Root_, name, value);
+            obj.Root_.(name) = value;
         end
     end
 

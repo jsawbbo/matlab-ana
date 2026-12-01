@@ -1,7 +1,4 @@
-classdef dict < ana.config.node.base & ...
-        matlab.mixin.indexing.RedefinesDot & ...
-        matlab.mixin.indexing.OverridesPublicDotMethodCall & ...
-        matlab.mixin.Scalar
+classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
     %ana.config.node.dict       A key-value pair mapping.
     %
     %
@@ -264,72 +261,29 @@ classdef dict < ana.config.node.base & ...
         end
     end
 
-    %% RedefinesDot
+    %% DOT ACCESS
     methods(Access=protected)
-        function varargout = dotReference(obj, indexOp)
-            field = indexOp(1).Name;
-            
-            % method call
-            if numel(indexOp) > 1 && ...
-                    indexOp(2).Type == "Paren" 
-        
-                args = indexOp(2).Indices;
-        
-                try
-                    if numel(indexOp) == 2
-                        [varargout{1:nargout}] = feval(field, obj, args{:});
-                    else
-                        result = feval(field, obj, args{:});
-                        [varargout{1:nargout}] = result.(indexOp(3:end));
-                    end
-                    return
-                catch me
-                    if ~strcmp(me.identifier,"MATLAB:UndefinedFunction")
-                        rethrow(me)
-                    end
-                end
-            end
-
-            % regular indexing
-            if isfield(obj.PrivateData_, field)
-                retval = obj.PrivateData_.(field);
-                
-                if numel(indexOp) > 1
-                    retval = retval.(indexOp(2:end));
-                end
-
-                varargout{1} = retval;
-            else
-                error("ANA:runtime:fieldNotFound", "field '%s' not found.", field);
-            end
+        function value = doGet(obj, name)
+            value = obj.PrivateData_.(name);
         end
-        
-        function obj = dotAssign(obj, indexOp, varargin)
-            field = indexOp(1).Name;
-            value = varargin{1};
 
-            if isscalar(indexOp)
-                obj.set(field, value);
-            else
-                node = obj.PrivateData_.(field);
-                node.(indexOp(2:end)) = value;
-            end
+        function tf = doHas(obj, name)
+            tf = isfield(obj.PrivateData_, name);
         end
-        
-        function n = dotListLength(~, ~, ~)
-            % A dictionary key represents one node. Lookup and assignment
-            % handle missing keys and method calls themselves.
-            n = 1;
+
+        function obj = doSet(obj, name, value)
+            % Chained dot assignment has already updated the child handle.
+            if isa(value, 'ana.config.node.base') && doHas(obj, name) && ...
+                    isequal(doGet(obj, name) == value, true)
+                return
+            end
+            set(obj, name, value);
         end
     end
     
     methods
         function fields = fieldnames(obj)
             fields = fieldnames(obj.PrivateData_);
-        end
-        
-        function tf = isfield(obj, field)
-            tf = isfield(obj.PrivateData_, field);
         end
         
         function obj = rmfield(obj, field)

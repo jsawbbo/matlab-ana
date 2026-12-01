@@ -138,8 +138,12 @@ classdef testdict < matlab.unittest.TestCase
         function nestedDotAssignmentUpdatesValue(testCase)
             d = ana.config.node.dict();
             d.set('inner', struct('x', 1));
+            inner = d.inner;
+            leaf = inner.x;
             d.inner.x = 23;
-            testCase.verifyEqual(d.inner.x.get(), 23);
+            testCase.verifyTrue(d.inner == inner);
+            testCase.verifyTrue(d.inner.x == leaf);
+            testCase.verifyEqual(get(leaf), 23);
         end
 
         function nestedUnschemedLeafCanChangeType(testCase)
@@ -313,6 +317,12 @@ classdef testdict < matlab.unittest.TestCase
             testCase.verifyEqual(d.answer.get(), 75);
         end
 
+        function chainedAssignmentPreservesSchemeValidation(testCase)
+            d = ana.config.node.dict(Scheme=testdict.exampleScheme());
+            testCase.verifyError(@() assignNestedFlag(d, 1), 'ANA:runtime');
+            testCase.verifyTrue(d.inner.flag.get());
+        end
+
         function structReplacementRestoresMissingSchemaDefaults(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
             d.set('answer', 80, 'label', "custom");
@@ -359,4 +369,8 @@ classdef testdict < matlab.unittest.TestCase
                 'content', {{numericLeaf, textLeaf, innerDict, itemsList, rowsTable}});
         end
     end
+end
+
+function assignNestedFlag(d, value)
+    d.inner.flag = value;
 end
