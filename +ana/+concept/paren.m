@@ -16,8 +16,9 @@ classdef (Abstract, HandleCompatible) paren < matlab.mixin.indexing.RedefinesPar
     %   MATLAB routes obj(i,j,...) = [] to the deletion hook. Chained indexing
     %   operates on the selection. Chained assignment reads the selection,
     %   applies the remaining operations, and writes the result back through
-    %   doParenSet. Handle containers can use that hook to recognize an
-    %   existing child handle that was modified in place.
+    %   doParenSet with the same subscripts. The two hooks must use compatible
+    %   representations. For example, obj(i).name = value reads the selection
+    %   at i, changes its name, and passes the updated selection to doParenSet.
     %
     %   Derived classes also implement size, cat, and static empty, as
     %   required by matlab.mixin.indexing.RedefinesParen. The size method
@@ -28,12 +29,30 @@ classdef (Abstract, HandleCompatible) paren < matlab.mixin.indexing.RedefinesPar
 
     methods (Abstract, Access=protected)
         %DOPARENGET Return the selected value for the supplied subscripts.
+        %   Return a single value representing the whole selection, even
+        %   when multiple elements are selected. Its type and shape determine
+        %   how subsequent indexing behaves. The mixin can call this hook
+        %   while determining comma-separated list length, so reading a
+        %   selection should have no side effects.
         value = doParenGet(obj, indices)
 
         %DOPARENSET Assign a value to the supplied subscripts.
+        %   A direct assignment passes the right-hand side. A chained
+        %   assignment passes the modified selection returned by doParenGet.
+        %   Accept that representation for the same subscripts. For example,
+        %   if the getter returns a wrapper but storage uses a plain array,
+        %   unwrap the selection here before writing it. If the selection is
+        %   an existing child handle, the chained operation may already have
+        %   updated it in place. Preserve its identity when writing it back.
+        %   Return the updated container so changes persist for value classes.
         obj = doParenSet(obj, indices, value)
 
         %DOPARENDELETE Remove the elements at the supplied subscripts.
+        %   This hook handles direct deletion, such as obj(i) = []. The
+        %   subclass defines which selections can be removed and how removal
+        %   changes the container's shape. A deletion within a selection,
+        %   such as obj(i).items(j) = [], instead writes the modified
+        %   selection back through doParenSet. Return the updated container.
         obj = doParenDelete(obj, indices)
     end
 
@@ -72,3 +91,7 @@ classdef (Abstract, HandleCompatible) paren < matlab.mixin.indexing.RedefinesPar
         end
     end
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski

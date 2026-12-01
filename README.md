@@ -9,4 +9,5 @@ Additional licenses may apply to bundled, external software and code.
 
 Development assistance:
 - ChatGPT (OpenAI, GPT-5.5 and later versions)
+- Codex (GTP-6.2 Sol and later versions)
 - DeepSeek (深度求索)
