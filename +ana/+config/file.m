@@ -9,6 +9,15 @@ classdef file < ana.config.branch
         PrivateFilename_
     end
 
+    %% SCHEME
+    methods (Access = protected)
+        function initialize(obj)
+            if ~isempty(obj.PrivateScheme_)
+                % FIXME
+            end
+        end
+    end
+
     %% PUBLIC
     methods
         function obj = file(path,options)
@@ -27,7 +36,7 @@ classdef file < ana.config.branch
             try 
                 sch = ana.config.scheme(path);
 
-                if sch.kind() ~= 'config'
+                if ~strcmp(sch.kind(), 'config')
                     error("ANA:Config:InvalidIndex", "Given index is not a configuration scheme.")
                 end
 
@@ -36,7 +45,7 @@ classdef file < ana.config.branch
             catch
             end
 
-            obj@ana.config.branch(Parent=options.Parent,Scheme=options.Scheme,Init=false);
+            obj@ana.config.branch(Scheme=options.Scheme);
 
             % initialize (delayed for singleton mechanism)
             obj.initialize()                     
@@ -64,6 +73,10 @@ classdef file < ana.config.branch
                 %TODO: check version
 
                 obj.set(data);
+            end
+
+            if ~isempty(options.Parent)
+                obj.attachTo(options.Parent);
             end
         end
 

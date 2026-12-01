@@ -23,6 +23,10 @@ classdef scheme
         Scheme = []
     end
 
+    properties (Access = private)
+        Kind_ = []
+    end
+
     %% REGISTRY
     methods(Static,Hidden)
         function res = newcatalog()
@@ -426,6 +430,15 @@ classdef scheme
                 end
             end
 
+            % Classify the document before supplying an internal default type.
+            if isfield(doc, 'config')
+                obj.Kind_ = 'config';
+            elseif isfield(doc, 'type')
+                obj.Kind_ = 'type';
+            else
+                obj.Kind_ = 'branch';
+            end
+
             % default type
             if ~isfield(doc,'type')
                 doc.type = 'dict';
@@ -477,19 +490,7 @@ classdef scheme
 
         function res = kind(obj)
             %KIND   Get "kind of scheme".
-            %
-            if isempty(obj.Scheme)
-                res = [];
-                return
-            end
-
-            if isfield(obj.Scheme, 'config')
-                res = 'config';
-            elseif ~isfield(obj.Scheme, 'type')
-                res = 'branch';
-            else
-                res = 'type';
-            end
+            res = obj.Kind_;
         end
 
         function id = type(obj)
