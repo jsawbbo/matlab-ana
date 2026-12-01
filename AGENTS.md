@@ -63,6 +63,17 @@ contract, not merely an implementation convenience.
 - Inspect the current `ana.concept` classes and MATLAB indexing mixins before
   changing custom dot or parenthesis indexing. Reuse shared mechanisms where
   available instead of duplicating dispatch logic.
+- `ana.concept.dot` provides shared named dot access. Its storage hooks delegate
+  validation and empty-value semantics to the subclass. Accessible properties
+  retain native MATLAB behavior. A public instance method takes precedence over
+  a same-named key when called with parentheses. Preserve exceptions raised by
+  the method.
+- Chained assignment through `ana.concept.dot` reads the child, applies the
+  rest of the indexing operations and writes the child back through the setter.
+  When adopting the mixin in a handle-based container, verify that this
+  write-back preserves child identity and validation behavior. Preserve
+  `ana.type.dict` as `HandleCompatible` because configuration branches inherit
+  from it.
 - Pay attention to `nargout`, indexing-list length, chained assignments and
   forwarding of remaining indexing operations. Do not assume ordinary `subsref`
   behavior automatically carries over to custom indexing mixins.
@@ -79,14 +90,19 @@ and dumping, `ana.type.node`, filesystem alias expansion/collapse and
 
 Configuration is intended to be schema-driven, verifiable and documented.
 
-- Distinguish configuration nodes (`ana.config.node` and its implementations)
-  from branches, including file-backed branches.
-- A branch's name belongs to its parent's namespace. A file-backed branch should
-  expose its content directly, without introducing an additional redundant key
-  for the file's own name.
-- Configuration content is not necessarily a dictionary; it may be a table or
-  another supported node type. Do not impose dictionary inheritance or indexing
-  assumptions on every branch.
+- `ana.config.branch` is a handle subclass of `ana.type.dict`. It organizes the
+  navigation hierarchy and stores only immediate child branches, keyed by their
+  local names. Attachment, replacement and removal must keep parent links
+  consistent and preserve an acyclic tree.
+- Construct a branch from a navigation index or a branch scheme. Keep the
+  scheme's registry index distinct from its navigation key when both are
+  supplied. Determine the scheme kind independently of any default node type
+  supplied during normalization.
+- A plain branch is ready after construction. `ana.config.file` owns
+  initialization of configuration nodes and attaches to its parent after
+  initialization and loading succeed. It exposes its root content directly
+  under the name assigned by its parent. The root node may be a dictionary,
+  a table or another supported node type.
 - Preserve the distinction between configuration representation and ordinary
   MATLAB data returned by conversion methods such as `get()`.
 - Keep configuration formats declarative and as language-independent as practical.
@@ -117,6 +133,10 @@ Configuration is intended to be schema-driven, verifiable and documented.
   application-independent formats without an explicit, documented reason.
 - Preserve data types, meaningful empty values and structure across serialization
   round trips. Test edge cases rather than only simple examples.
+- `ana.file.yaml.save` and `ana.file.yaml.dump` accept `ana.type.dict` subclasses
+  as YAML mappings. Use `isa` consistently when selecting the mapping converter.
+  The mapping is defined by `fieldnames` and keyed lookup, so dictionary entries
+  determine what is emitted.
 - Keep metadata and bulk imaging/video data conceptually separate where useful.
 - Consider incremental processing, bounded memory use and I/O costs for large
   imaging and video datasets. If content hashing is needed, acquisition or
@@ -175,8 +195,13 @@ Configuration is intended to be schema-driven, verifiable and documented.
   datasets or personal configuration in tests.
 - Discover the actual test entry points from the repository. If MATLAB is
   available, run the focused tests first, then broader tests as appropriate.
-  A possible noninteractive invocation is `matlab -batch "assertSuccess(runtests)"`,
-  but adapt it to the repository's setup and test layout.
+  The repository's `runtests.m` takes no outputs and writes `tests/failed.mat`.
+  For a focused batch run that asserts success, use the test suite directly.
+
+  ```sh
+  matlab -batch "suite = matlab.unittest.TestSuite.fromFile('tests/config/testbranch.m'); results = run(suite); assertSuccess(results);"
+  ```
+
 - If MATLAB is unavailable, perform static review and clearly identify untested
   runtime behavior. Static inspection is not equivalent to executing tests.
 
@@ -184,7 +209,7 @@ Configuration is intended to be schema-driven, verifiable and documented.
 
 The following are design directions, not authorization to implement them:
 
-- Shared dot/parenthesis indexing concepts and further consolidation of dispatch.
+- A shared parenthesis indexing concept and further consolidation of dispatch.
 - Schema-driven configuration GUIs, including apply/cancel/reset semantics.
 - Temporary log capture for recoverable plugin failures.
 - Filesystem caching and broader project/data organization infrastructure.
