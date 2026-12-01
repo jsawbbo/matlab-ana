@@ -57,7 +57,7 @@ classdef testfile < matlab.unittest.TestCase
         function rejectsNonDictionaryScheme(testCase)
             scheme = testfile.scheme();
             scheme.type = 'table';
-            testCase.verifyError(@() ana.config.file(Scheme=scheme), 'ANA:Config:InvalidFileScheme');
+            testCase.verifyError(@() ana.config.file(Scheme=scheme), 'ANA:Scheme:InvalidConfigType');
         end
 
         function failedLoadLeavesParentUnchanged(testCase)
