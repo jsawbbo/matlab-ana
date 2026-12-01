@@ -1,8 +1,8 @@
-classdef list < ana.config.node.base & matlab.mixin.indexing.RedefinesParen
+classdef list < ana.config.node.base & ana.concept.paren
     %ana.config.node.list       Array-like configuration node.
     %
-    %   FIXME
-    %
+    %   Parentheses return a child node for a single element and a cell
+    %   array of child nodes for a multiple or empty selection.
 
     %% HELPER
     methods (Hidden, Access=protected)
@@ -64,59 +64,21 @@ classdef list < ana.config.node.base & matlab.mixin.indexing.RedefinesParen
         end        
     end
 
-    %% RedefinesParen
+    %% PARENTHESES INDEXING
     methods (Access=protected)
-        function varargout = parenReference(obj, indexOp)
-            idx = indexOp(1).Indices;
-            selected = obj.PrivateData_(idx{:});
-
-            if isscalar(selected)
-                result = selected{1};
-            else
-                result = selected;
-            end
-
-            if isscalar(indexOp)
-                varargout{1} = result;
-            else
-                varargout{1} = matlab.mixin.indexing.forwarding ...
-                    .builtinSubsref(result, indexOp(2:end));
+        function value = doParenGet(obj, indices)
+            value = obj.PrivateData_(indices{:});
+            if isscalar(value)
+                value = value{1};
             end
         end
 
-        function obj = parenAssign(obj, indexOp, varargin)
-            idx = [indexOp(1).Indices{:}];
-            value = varargin{1};
-            assert(numel(idx) == numel(value));
-
-            if isscalar(indexOp)
-                if isscalar(value)
-                    if isa(value,'ana.config.node.base')
-                        value = value.get();
-                    end
-                    obj.set(idx,value);
-                else
-                    for k = 1:numel(idx)
-                        if isa(value,'ana.config.node.base')
-                            value{k} = value{k}.get();
-                        end
-                        obj.set(idx(k),value{k});
-                    end
-                end
-            else
-                tmp = obj.PrivateData_{idx};
-                tmp = matlab.mixin.indexing.forwarding ...
-                    .builtinSubsasgn(tmp, indexOp(2:end), varargin{:});
-                obj.PrivateData_{idx}.set(tmp);
-            end
+        function obj = doParenSet(obj, indices, value)
+            setSelection(obj, indices, value);
         end
 
-        function obj = parenDelete(obj, indexOp)
-            obj.PrivateData_(indexOp.Indices{:}) = [];
-        end
-
-        function n = parenListLength(~, indexOp, ~)
-            n = numel(indexOp(1).Indices{:});
+        function obj = doParenDelete(obj, indices)
+            obj.PrivateData_(indices{:}) = [];
         end
     end
     

@@ -232,20 +232,13 @@ classdef testlist < matlab.unittest.TestCase
             testCase.verifyEqual(obj.get(), {"one"});
         end
 
-        % TODO:
-        % - Implement chained indexing for list/table.
-        % - Support obj(1).set(...) and obj(1).field.
-        % - Test chained assignment separately from chained reference.
-
         function directUnschemedChildEditMayChangeType(testCase)
             obj = ana.config.node.list();
             obj.set({42});
 
-            % obj(1).set("now text");
-            node = obj(1);
-            node.set("now text");
+            obj(1).set("now text");
 
-            testCase.verifyEqual(obj.get(), {"now text"});
+            testCase.verifyEqual(obj(1).get(), "now text");
         end
 
         %% Indexing and child editing
@@ -289,6 +282,21 @@ classdef testlist < matlab.unittest.TestCase
             testCase.verifyEqual(testlist.dataColumn(obj), {8; 2; 9});
         end
 
+        function writingBackSelectionPreservesOtherChildren(testCase)
+            obj = ana.config.node.list();
+            obj.set({1, 2, 3});
+            first = obj(1);
+            third = obj(3);
+
+            selection = obj(:);
+            selection{2} = 9;
+            obj(:) = selection;
+
+            testCase.verifyTrue(obj(1) == first);
+            testCase.verifyTrue(obj(3) == third);
+            testCase.verifyEqual(testlist.dataColumn(obj), {1; 9; 3});
+        end
+
         function parenDeletionRemovesElementAndShifts(testCase)
             obj = ana.config.node.list();
             obj.set({1, 2, 3});
@@ -328,3 +336,7 @@ classdef testlist < matlab.unittest.TestCase
         end
     end
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski

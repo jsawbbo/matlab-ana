@@ -54,6 +54,41 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyEmpty(fieldnames(current));
         end
 
+        function exposesBundledStorageTableAndPreservesItsScheme(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'storage.yml');
+            writelines(["searchpath:"; "- location: data"; "  category: local"], filename);
+            cfg = ana.config.file(filename, Scheme="/ana/storage");
+
+            table = cfg.storage;
+            testCase.verifyClass(table, 'ana.config.node.table');
+            testCase.verifyTrue(table == cfg.searchpath);
+            values = cfg.get();
+            testCase.verifyEqual(values.searchpath, {struct('location', "data", 'category', "local")});
+
+            rmfield(cfg, 'storage');
+            rows = {struct('location', "updated", 'category', "external")};
+            cfg.set('storage', rows);
+            testCase.verifyClass(cfg.storage, 'ana.config.node.table');
+            testCase.verifyTrue(isfield(cfg, 'storage'));
+            values = cfg.get();
+            testCase.verifyEqual(values.searchpath, rows);
+            testCase.verifyFalse(isfield(values, 'storage'));
+
+            cfg.set([]);
+            testCase.verifyClass(cfg.storage, 'ana.config.node.table');
+            testCase.verifyTrue(isempty(cfg.storage));
+        end
+
+        function getPreservesEmptyValuesWithArbitraryKeys(testCase)
+            cfg = ana.config.file();
+            cfg.set('empty key', []);
+            values = cfg.get();
+            testCase.verifyClass(values, 'ana.type.dict');
+            testCase.verifyTrue(isfield(values, 'empty key'));
+            testCase.verifyEmpty(values.('empty key'));
+        end
+
         function rejectsNonDictionaryScheme(testCase)
             scheme = testfile.scheme();
             scheme.type = 'table';
@@ -80,3 +115,7 @@ classdef testfile < matlab.unittest.TestCase
         end
     end
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski

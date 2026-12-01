@@ -63,19 +63,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 content = obj.PrivateScheme_.content();
                 for k = 1:numel(content)
                     child = content{k};
-
-                    switch (child.type)
-                        case "dict"
-                            node = ana.config.node.dict(Parent=obj,Scheme=child);
-                        case "table"
-                            node = ana.config.node.table(Parent=obj,Scheme=child);
-                        case "list"
-                            node = ana.config.node.list(Parent=obj,Scheme=child);
-                        otherwise
-                            node = ana.config.node.leaf(Parent=obj,Scheme=child);
-                    end
-
-                    obj.PrivateData_.(child.key()) = node;
+                    obj.PrivateData_.(child.key()) = createChild(obj, child);
                 end
             end
         end
@@ -108,24 +96,18 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         end
 
         function res = get(obj)
-            %GET    Get content(s) as Matlab value.
-            %
-            try
+            %GET Get the values of the nodes under their canonical keys.
+            names = fieldnames(obj.PrivateData_);
+            values = cell(size(names));
+            for k = 1:numel(names)
+                values{k} = get(doGet(obj, names{k}));
+            end
+            if isempty(names)
                 res = struct();
-                fn = fieldnames(obj.PrivateData_);
-                for k = 1:numel(fn)
-                    node = obj.PrivateData_.(fn{k});
-                    res.(fn{k}) = node.get();
-                end
-            catch 
-                res = obj.PrivateData_;
-                for k = 1:numel(fn)
-                    if ~isa(res.(fn{k}), 'ana.config.node.base')
-                        warning("field %s is not a config node", fn{k})
-                    else
-                        res.(fn{k}) = res.(fn{k}).get();
-                    end
-                end
+            elseif all(cellfun(@isvarname, names))
+                res = cell2struct(values, names, 1);
+            else
+                res = ana.type.dict(names, values);
             end
         end
 
@@ -179,7 +161,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                     end
                 elseif bitand(numel(varargin),1) == 0
                     for k = 1:2:nargin-1
-                        key = varargin{k};
+                        key = canonicalNames(obj, varargin{k});
                         value = varargin{k+1};
     
                         if isfield(obj.PrivateData_, key)
@@ -197,8 +179,11 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                                 sch = obj.PrivateScheme_.get(key);
                             end
                             
-                            T = ana.config.scheme.typeid(value);
-                            if isempty(T)
+                            if ~isempty(sch)
+                                node = createChild(obj, sch);
+                                node.set(value);
+                                obj.PrivateData_.(key) = node;
+                            elseif isempty(ana.config.scheme.typeid(value))
                                 if isstruct(value) || isa(value, 'ana.type.dict')
                                     node = ana.config.node.dict(Parent=obj,Scheme=sch);
                                     node.set(value);
@@ -264,11 +249,11 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
     %% DOT ACCESS
     methods(Access=protected)
         function value = doGet(obj, name)
-            value = obj.PrivateData_.(name);
+            value = obj.PrivateData_.(canonicalNames(obj, name));
         end
 
         function tf = doHas(obj, name)
-            tf = isfield(obj.PrivateData_, name);
+            tf = isfield(obj.PrivateData_, canonicalNames(obj, name));
         end
 
         function obj = doSet(obj, name, value)
@@ -280,6 +265,37 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
             set(obj, name, value);
         end
     end
+
+    methods (Access=private)
+        function names = canonicalNames(obj, names)
+            sch = obj.PrivateScheme_;
+            names = string(names);
+            if isempty(sch) || all(isfield(obj.PrivateData_, names), 'all') || ~isfield(sch.Scheme, 'content')
+                return
+            end
+
+            children = sch.Scheme.content;
+            for k = 1:numel(children)
+                child = children{k};
+                if isfield(child, 'aliases')
+                    names(ismember(names, string(child.aliases))) = string(child.key);
+                end
+            end
+        end
+
+        function node = createChild(obj, sch)
+            switch type(sch)
+                case "dict"
+                    node = ana.config.node.dict(Parent=obj, Scheme=sch);
+                case "table"
+                    node = ana.config.node.table(Parent=obj, Scheme=sch);
+                case "list"
+                    node = ana.config.node.list(Parent=obj, Scheme=sch);
+                otherwise
+                    node = ana.config.node.leaf(Parent=obj, Scheme=sch);
+            end
+        end
+    end
     
     methods
         function fields = fieldnames(obj)
@@ -287,6 +303,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         end
         
         function obj = rmfield(obj, field)
+            field = canonicalNames(obj, field);
             if isfield(obj.PrivateData_, field)
                 obj.PrivateData_ = rmfield(obj.PrivateData_, field);
             end

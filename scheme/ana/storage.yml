@@ -11,6 +11,7 @@ config:
     file: "{config}/storage.yml"
 content:
 -   key: searchpath
+    aliases: [storage]
     type: table
     meta:
         label: Search paths

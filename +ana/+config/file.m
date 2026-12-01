@@ -10,7 +10,7 @@ classdef file < ana.config.branch
     end
 
     properties (Access=private)
-        Root_
+        PrivateData_
         Version_ = []
     end
 
@@ -21,19 +21,19 @@ classdef file < ana.config.branch
             if ~isempty(sch) && (~strcmp(kind(sch), 'config') || ~strcmp(type(sch), 'dict'))
                 error("ANA:Config:InvalidFileScheme", "A configuration file requires a dictionary configuration scheme.")
             end
-            obj.Root_ = ana.config.node.dict(Scheme=sch);
+            obj.PrivateData_ = ana.config.node.dict(Scheme=sch);
         end
 
         function value = doGet(obj, name)
-            value = obj.Root_.(name);
+            value = obj.PrivateData_.(name);
         end
 
         function tf = doHas(obj, name)
-            tf = isfield(obj.Root_, name);
+            tf = isfield(obj.PrivateData_, name);
         end
 
         function obj = doSet(obj, name, value)
-            obj.Root_.(name) = value;
+            obj.PrivateData_.(name) = value;
         end
     end
 
@@ -122,19 +122,22 @@ classdef file < ana.config.branch
         end
 
         function data = get(obj)
-            %GET Retrieve the configuration values as MATLAB data.
-            data = get(obj.Root_);
+            %GET Retrieve the values of the scheme-backed root dictionary.
+            root = obj.PrivateData_;
+            data = root.get();
         end
 
         function obj = set(obj, varargin)
             %SET Update entries or replace the contents of the root dictionary.
+            %   Values are assigned through the root's existing scheme.
             %   See also ana.config.node.dict.set.
-            set(obj.Root_, varargin{:});
+            root = obj.PrivateData_;
+            root.set(varargin{:});
         end
 
         function clear(obj)
             %CLEAR Restore the defaults of the root dictionary.
-            set(obj.Root_, []);
+            set(obj.PrivateData_, []);
         end
 
         function data = uplus(obj)
@@ -149,7 +152,7 @@ classdef file < ana.config.branch
 
         function names = fieldnames(obj)
             %FIELDNAMES List the keys in the root dictionary.
-            names = fieldnames(obj.Root_);
+            names = fieldnames(obj.PrivateData_);
         end
 
         function tf = isfield(obj, names)
@@ -159,17 +162,17 @@ classdef file < ana.config.branch
 
         function obj = rmfield(obj, name)
             %RMFIELD Remove a key from the root dictionary.
-            rmfield(obj.Root_, name);
+            rmfield(obj.PrivateData_, name);
         end
 
         function [partial, missing] = ispartial(obj, varargin)
             %ISPARTIAL Check for missing required configuration values.
-            [partial, missing] = ispartial(obj.Root_, varargin{:});
+            [partial, missing] = ispartial(obj.PrivateData_, varargin{:});
         end
 
         function dump(obj)
             %DUMP Write the root dictionary as YAML to the command window.
-            dump(obj.Root_);
+            dump(obj.PrivateData_);
         end
 
         function save(obj,options)
@@ -217,10 +220,10 @@ classdef file < ana.config.branch
             closeFile = onCleanup(@() fclose(fd)); %#ok<NASGU>
             if ~isempty(obj.Version_)
                 fprintf(fd, "%s\n", ana.file.yaml.dump(struct('version', obj.Version_)));
-            elseif isempty(fieldnames(obj.Root_))
+            elseif isempty(fieldnames(obj.PrivateData_))
                 fprintf(fd, "{}\n");
             end
-            dump(obj.Root_, fd);
+            dump(obj.PrivateData_, fd);
         end
     end
 end

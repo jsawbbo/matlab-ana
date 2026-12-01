@@ -294,15 +294,29 @@ classdef scheme
             %
 
             priv = ana.config.scheme.private();
-            if ~isfield(priv.index, index)
-                error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", index)
+            if isfield(priv.index, index)
+                res = priv.index.(index);
+                if ~isa(res, 'ana.fs.path')
+                    return
+                elseif isfile(res)
+                    res = ana.file.yaml.load(res);
+                    priv.index.(index) = res;
+                    return
+                end
             end
 
-            res = priv.index.(index);
-            if isa(res,'ana.fs.path')
-                res = ana.file.yaml.load(res);
-                priv.index.(index) = res;
+            % Bundled schemes are available before the first catalog scan.
+            if ~isempty(regexp(char(index), '^/[\w-]+(?:/[\w-]+)*$', 'once'))
+                filename = ana.os.paths('toolboxdir') / "scheme" / (extractAfter(string(index), 1) + ".yml");
+                if isfile(filename)
+                    res = ana.file.yaml.load(filename);
+                    if ~isfield(res, 'index') || strcmp(res.index, index)
+                        priv.index.(index) = res;
+                        return
+                    end
+                end
             end
+            error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", index)
         end
     end
 
@@ -325,7 +339,7 @@ classdef scheme
             for k = 1:numel(obj.Scheme.content)
                 child = obj.Scheme.content{k};
 
-                if isequal(child.key, key)
+                if strcmp(child.key, key)
                     sch = ana.config.scheme(child);
                     return;
                 end

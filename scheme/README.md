@@ -102,6 +102,10 @@ Each configuration node is described in list form under ``content`` as:
 The ``node key`` is a single word. Both navigation paths and node keys appear in the configuration (see e.g. ``ana.config.file``) 
 as structure-like keys. It is recommended to use Matlab identifiers.
 
+A dictionary child may declare ``aliases`` as a list of alternate keys accepted
+for lookup and assignment. Aliases should be unique within the dictionary and
+distinct from its keys. Returned mappings and saved files use the canonical ``key``.
+
 There are thre fundamental branch types:
 - **dict** (ana.config.node.dict), 
 - **table** (ana.config.node.table), 

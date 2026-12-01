@@ -1,8 +1,9 @@
-classdef table < ana.config.node.base & matlab.mixin.indexing.RedefinesParen
+classdef table < ana.config.node.base & ana.concept.paren
     %ana.config.node.table       Structure-array like node.
     %
-    %   FIXME
-    %
+    %   Parentheses return a dictionary node for a single row and a cell
+    %   array of row nodes for a multiple or empty selection. Assigning a
+    %   field at the next row index appends a row.
 
     %% HELPER
     methods (Hidden, Access=protected)
@@ -211,68 +212,75 @@ classdef table < ana.config.node.base & matlab.mixin.indexing.RedefinesParen
         end
     end
 
-    %% RedefinesParen
+    %% PARENTHESES INDEXING
     methods (Access=protected)
-        function varargout = parenReference(obj, indexOp)
-            idx = indexOp(1).Indices;
-            selected = obj.PrivateData_(idx{:});
-
-            if isscalar(selected)
-                result = selected{1};
-            else
-                result = selected;
+        function value = doParenGet(obj, indices)
+            value = obj.PrivateData_(indices{:});
+            if isscalar(value)
+                value = value{1};
             end
+        end
 
-            if isscalar(indexOp)
-                varargout{1} = result;
-            else
-                [varargout{1:nargout}] = result.(indexOp(2:end));
-            end
+        function obj = doParenSet(obj, indices, value)
+            setSelection(obj, indices, value);
+        end
+
+        function obj = doParenDelete(obj, indices)
+            obj.PrivateData_(indices{:}) = [];
         end
 
         function obj = parenAssign(obj, indexOp, varargin)
-            idx = [indexOp(1).Indices{:}];
-            value = varargin{1};
-            assert(numel(idx) == numel(value));
+            positions = rowAssignmentPositions(obj, indexOp);
+            if isempty(positions)
+                obj = parenAssign@ana.concept.paren(obj, indexOp, varargin{:});
+                return
+            end
 
-            if isscalar(indexOp)
-                if isscalar(value)
-                    if isa(value,'ana.config.node.base')
-                        value = value.get();
-                    end
-                    obj.set(idx,value);
+            for k = 1:numel(positions)
+                position = positions(k);
+                next = numel(obj) + 1;
+                if position > next
+                    error("ANA:runtime:invalidIndex", "index out of range")
+                elseif position == next
+                    row = ana.config.node.dict(Parent=obj, Scheme=obj.PrivateScheme_);
                 else
-                    for k = 1:numel(idx)
-                        if isa(value,'ana.config.node.base')
-                            value{k} = value{k}.get();
-                        end
-                        obj.set(idx(k),value{k});
-                    end
+                    row = obj.PrivateData_{position};
                 end
-            else
-                for k = 1:numel(idx)
-                    if idx(k) > numel(obj.PrivateData_)
-                        if idx(k) > numel(obj.PrivateData_)+1
-                            error("ANA:runtime:invalidIndex", "index out of range")
-                        end
-                        tmp = ana.config.node.dict(Parent=obj,Scheme=obj.PrivateScheme_);
-                        obj.PrivateData_{idx(k)} = tmp;
-                    else
-                        tmp = obj.PrivateData_{idx(k)};
-                    end
-                    tmp.(indexOp(2:end)) = varargin{k};
+                row.(indexOp(2:end)) = varargin{k};
+                if position == next
+                    obj.PrivateData_{position} = row;
                 end
             end
-            % TODO:
-            % - if new entry is created, it needs to run the initialize() function first
         end
 
-        function obj = parenDelete(obj, indexOp)
-            obj.PrivateData_(indexOp.Indices{:}) = [];
+        function n = parenListLength(obj, indexOp, indexContext)
+            if indexContext == matlab.indexing.IndexingContext.Assignment
+                positions = rowAssignmentPositions(obj, indexOp);
+                if ~isempty(positions)
+                    n = numel(positions);
+                    return
+                end
+            end
+            n = parenListLength@ana.concept.paren(obj, indexOp, indexContext);
         end
+    end
 
-        function n = parenListLength(~, indexOp, ~)
-            n = numel(indexOp(1).Indices{:});
+    methods (Access=private)
+        function positions = rowAssignmentPositions(obj, indexOp)
+            % Handle chained writes that append a row or address each row
+            % directly. Ordinary multiple selections are cell arrays.
+            positions = [];
+            if isscalar(indexOp)
+                return
+            end
+
+            indices = indexOp(1).Indices;
+            if isscalar(indices) && isnumeric(indices{1})
+                selected = indices{1};
+                if any(selected(:) > numel(obj)) || (numel(selected) > 1 && indexOp(2).Type == "Dot")
+                    positions = selected;
+                end
+            end
         end
     end
     

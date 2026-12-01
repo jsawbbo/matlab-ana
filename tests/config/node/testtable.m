@@ -233,7 +233,11 @@ classdef testtable < matlab.unittest.TestCase
         function indexedFieldAssignmentUpdatesRow(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 1));
+            row = obj(1);
+            leaf = row.x;
             obj(1).x = 12;
+            testCase.verifyTrue(obj(1) == row);
+            testCase.verifyTrue(row.x == leaf);
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 12);
         end
 
@@ -241,6 +245,20 @@ classdef testtable < matlab.unittest.TestCase
             obj = ana.config.node.table();
             obj(1).x = 12;
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 12);
+        end
+
+        function indexedFieldAssignmentUpdatesMultipleRows(testCase)
+            obj = ana.config.node.table();
+            obj.set({struct('x',1), struct('x',2)});
+            [obj([1 2]).x] = deal(6, 8);
+            testCase.verifyEqual(obj(1).x.get(), 6);
+            testCase.verifyEqual(obj(2).x.get(), 8);
+        end
+
+        function failedIndexedFieldAssignmentDoesNotAppendRow(testCase)
+            obj = ana.config.node.table(Scheme=testtable.rowScheme());
+            testCase.verifyError(@() appendInvalidRow(obj), 'ANA:runtime');
+            testCase.verifyTrue(isempty(obj));
         end
 
         function parenDeletionRemovesRowAndShifts(testCase)
@@ -354,3 +372,11 @@ classdef testtable < matlab.unittest.TestCase
         end
     end
 end
+
+function appendInvalidRow(obj)
+    obj(end+1).count = "invalid";
+end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski
