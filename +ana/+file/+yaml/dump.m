@@ -72,13 +72,17 @@ function result = convertScalar_struct(data)
 end
 
 function result = convertIntegerOrLogical(data)
-    switch class(data)
-        case {"uint32", "uint64"};  javaType = "math.BigInteger";   converter = @convertScalar_uint32_uint64;
-        case "int64";               javaType = "lang.Long";         converter = @(data) convertScalar_integer(data, javaType);
-        case "logical";             javaType = "lang.Boolean";      converter = @(data) convertScalar_integer(data, javaType);
-        case "struct";              javaType = "util.LinkedHashMap"; converter = @convertScalar_struct;
-        case "ana.type.dict";       javaType = "util.LinkedHashMap"; converter = @convertScalar_struct;
-        otherwise;                  javaType = "lang.Integer";      converter = @(data) convertScalar_integer(data, javaType);
+    if isa(data, "ana.type.dict")
+        javaType = "util.LinkedHashMap"; 
+        converter = @convertScalar_struct;
+    else
+        switch class(data)
+            case {"uint32", "uint64"};  javaType = "math.BigInteger";   converter = @convertScalar_uint32_uint64;
+            case "int64";               javaType = "lang.Long";         converter = @(data) convertScalar_integer(data, javaType);
+            case "logical";             javaType = "lang.Boolean";      converter = @(data) convertScalar_integer(data, javaType);
+            case "struct";              javaType = "util.LinkedHashMap"; converter = @convertScalar_struct;
+            otherwise;                  javaType = "lang.Integer";      converter = @(data) convertScalar_integer(data, javaType);
+        end
     end
 
     % Dump MATLAB scalars (i.e. 2-D arrays with one element) as scalars.
