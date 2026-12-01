@@ -26,7 +26,7 @@ classdef dict < ana.config.node.base & ...
                 if (options.Level > 0) && (i == 1) && ~parent_list
                     fprintf(fd,"\n");
                 end
-                node = obj.PrivateData_(key{i});
+                node = obj.PrivateData_.(key{i});
                 noindent = (i == 1) && parent_list;
                 
                 % comment
@@ -78,7 +78,7 @@ classdef dict < ana.config.node.base & ...
                             node = ana.config.node.leaf(Parent=obj,Scheme=child);
                     end
 
-                    obj.PrivateData_(child.key) = node;
+                    obj.PrivateData_.(child.key()) = node;
                 end
             end
         end
@@ -117,7 +117,7 @@ classdef dict < ana.config.node.base & ...
                 res = struct();
                 fn = fieldnames(obj.PrivateData_);
                 for k = 1:numel(fn)
-                    node = obj.PrivateData_(fn{k});
+                    node = obj.PrivateData_.(fn{k});
                     res.(fn{k}) = node.get();
                 end
             catch 
@@ -185,7 +185,7 @@ classdef dict < ana.config.node.base & ...
                         value = varargin{k+1};
     
                         if isfield(obj.PrivateData_, key)
-                            node = obj.PrivateData_(key);
+                            node = obj.PrivateData_.(key);
                             node.set(value);
                         else
                             [valid,msg] = obj.validate(key);
@@ -205,19 +205,19 @@ classdef dict < ana.config.node.base & ...
                                     node = ana.config.node.dict(Parent=obj,Scheme=sch);
                                     node.set(value);
     
-                                    obj.PrivateData_(key) = node;
+                                    obj.PrivateData_.(key) = node;
                                 elseif iscell(value)
                                     node = ana.config.node.list(Parent=obj,Scheme=sch);
                                     node.set(value);
     
-                                    obj.PrivateData_(key) = node;
+                                    obj.PrivateData_.(key) = node;
                                 elseif isa(value, 'ana.config.node.base') % FIXME should only accept derived classes...
-                                    obj.PrivateData_(key) = value;
+                                    obj.PrivateData_.(key) = value;
                                 else
                                     error("ANA:runtime:invalidType", "trying to assign invalid type for key '%s'", key)
                                 end
                             else
-                                obj.PrivateData_(key) = ana.config.node.leaf(value,Parent=obj,Scheme=sch);
+                                obj.PrivateData_.(key) = ana.config.node.leaf(value,Parent=obj,Scheme=sch);
                             end
                         end
                     end
@@ -291,7 +291,7 @@ classdef dict < ana.config.node.base & ...
 
             % regular indexing
             if isfield(obj.PrivateData_, field)
-                retval = obj.PrivateData_(field);
+                retval = obj.PrivateData_.(field);
                 
                 if numel(indexOp) > 1
                     retval = retval.(indexOp(2:end));
@@ -310,7 +310,7 @@ classdef dict < ana.config.node.base & ...
             if isscalar(indexOp)
                 obj.set(field, value);
             else
-                node = obj.PrivateData_(field);
+                node = obj.PrivateData_.(field);
                 node.(indexOp(2:end)) = value;
             end
         end

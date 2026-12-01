@@ -433,6 +433,12 @@ classdef scheme
             % Classify the document before supplying an internal default type.
             if isfield(doc, 'config')
                 obj.Kind_ = 'config';
+
+                if isfield(doc,'type') && ~strcmp(doc.type, 'dict')
+                    error("ANA:Scheme:InvalidConfigType", ...
+                        "Configuration schemes must use type 'dict'.")
+                end
+                doc.type = 'dict';
             elseif isfield(doc, 'type')
                 obj.Kind_ = 'type';
             else
@@ -440,9 +446,6 @@ classdef scheme
             end
 
             % default type
-            if ~isfield(doc,'type')
-                doc.type = 'dict';
-            end
 
             % default label
             if ~isfield(doc.meta, 'label')

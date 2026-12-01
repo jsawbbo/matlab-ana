@@ -1,7 +1,7 @@
 version: "1.0"
 
 index: /ana/dialogs
-type: table
+type: dict
 meta:
     label: Dialogs
     comment: |
@@ -11,16 +11,16 @@ config:
     ui: ana.config.ui.dialogs
     file: "{config}/dialogs.yml"
 content:
--   key: id
-    type: string
+-   key: disabled
+    type: dict
     meta:
-        label: Dialog ID
--   key: enabled
-    type: logical
-    meta:
-        label: Enabled
--   key: comment
-    type: string
-    meta:
-        label: Comment
-       
+        label: Disabled dialogs
+    -   key: id
+        type: string
+        meta:
+            label: Dialog ID
+    -   key: comment
+        type: string
+        meta:
+            label: Comment
+           

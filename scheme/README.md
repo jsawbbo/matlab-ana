@@ -64,7 +64,7 @@ Configuration schemes refer to an actual configuration file. In addition to the 
 contains the ``config`` entry:
 
     [key]: <navigation-key>
-    type: <data-type>
+    [type]: dict
     meta:
         <meta-information>
     config:
