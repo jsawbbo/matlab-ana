@@ -41,7 +41,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
 
                 % value
                 try
-                    node.save_(fd,Level=options.Level+1,Comment=follow_comments);
+                    save_(node,fd,Level=options.Level+1,Comment=follow_comments);
                 catch me
                     % FIXME what should we do?
                     rethrow(me)

@@ -26,7 +26,7 @@ classdef table < ana.config.node.base & ana.concept.paren
                     end
 
                     fprintf(fd, "- ");
-                    node.save_(fd,Level=options.Level,Comment=options.Comment);
+                    save_(node,fd,Level=options.Level,Comment=options.Comment);
                 end
             end
         end        

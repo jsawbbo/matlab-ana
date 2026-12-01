@@ -35,7 +35,7 @@ classdef base < handle
     %% HELPER
     methods
         function disp(obj)
-            obj.save_(1,Level=1,Comment=false);
+            save_(obj,1,Level=1,Comment=false);
             fprintf("\n")
         end
 
@@ -112,7 +112,7 @@ classdef base < handle
                 obj
                 fd (1,1) double = 1
             end
-            obj.save_(fd,Level=0);
+            save_(obj,fd,Level=0);
         end
 
         function res = get(obj)

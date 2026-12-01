@@ -39,6 +39,16 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(row.count.get(), 2);
         end
 
+        function displaysRowsAndNestedDictionaries(testCase)
+            obj = ana.config.node.table();
+            obj.set(struct('nested', struct('count', 17)));
+
+            output = evalc('display(obj)');
+
+            testCase.verifyTrue(contains(output, '- nested:'));
+            testCase.verifyTrue(contains(output, 'count: 17'));
+        end
+
         function getMaterializesRowAsPlainStruct(testCase)
             obj = ana.config.node.table();
             obj.set(struct('name', "alpha", 'count', 2));

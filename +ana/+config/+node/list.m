@@ -23,7 +23,7 @@ classdef list < ana.config.node.base & ana.concept.paren
 
                     fprintf(fd, "- ");
                     node = obj.PrivateData_{k};
-                    node.save_(fd,Level=options.Level);
+                    save_(node,fd,Level=options.Level);
                     fprintf(fd, "\n");
                 end
             end
