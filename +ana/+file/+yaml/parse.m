@@ -50,13 +50,13 @@ end
 function result = convertMap(map, convertToArray)
     result = struct();
 
-    keys = string(map.keySet().toArray())';
+    keys = cellstr(string(map.keySet().toArray()));
     if ~all(cellfun(@isvarname,keys))
         result = ana.type.dict();
     end
 
     for i = 1:map.size()
-        value = map.get(java.lang.String(keys(i)));
+        value = map.get(java.lang.String(keys{i}));
         result.(keys{i}) = convert(value, convertToArray);
     end
 end

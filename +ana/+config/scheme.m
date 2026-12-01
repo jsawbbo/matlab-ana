@@ -75,7 +75,7 @@ classdef scheme
                         % generate index
                         for k = 1:numel(store.catalog)
                             item = store.catalog(k);
-                            store.index(item.index) = ana.fs.path(item.path);
+                            store.index.(item.index) = ana.fs.path(item.path);
                         end
                     catch me
                         store.catalog = ana.config.scheme.newcatalog();

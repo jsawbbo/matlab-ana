@@ -271,11 +271,9 @@ classdef list < ana.config.node.base & matlab.mixin.indexing.RedefinesParen
             res = false;
 
             % check list
-            required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
-            if ~isempty(required) && required
-                if isempty(obj.PrivateData_)
-                    res = true;
-                end
+            if ~isempty(obj.PrivateScheme_)
+                required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
+                res = ~isempty(required) && required && isempty(obj.PrivateData_);
             end
 
             % book keeping

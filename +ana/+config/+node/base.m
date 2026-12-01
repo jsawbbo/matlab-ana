@@ -106,9 +106,13 @@ classdef base < handle
             end
         end
 
-        function dump(obj)
-            %DUMP       Dump contents (YAML).
-            obj.save_(1,Level=0);
+        function dump(obj, fd)
+            %DUMP Write node contents as YAML to an open file or standard output.
+            arguments
+                obj
+                fd (1,1) double = 1
+            end
+            obj.save_(fd,Level=0);
         end
 
         function res = get(obj)

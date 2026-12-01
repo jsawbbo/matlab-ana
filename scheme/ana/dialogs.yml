@@ -15,6 +15,7 @@ content:
     type: dict
     meta:
         label: Disabled dialogs
+    content:
     -   key: id
         type: string
         meta:

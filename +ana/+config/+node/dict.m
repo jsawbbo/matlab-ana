@@ -30,7 +30,7 @@ classdef dict < ana.config.node.base & ...
                 noindent = (i == 1) && parent_list;
                 
                 % comment
-                if options.Comment
+                if options.Comment && ~isempty(node.PrivateScheme_)
                     follow_comments = node.PrivateScheme_.comment(fd,Column=indent_column);
                 else
                     follow_comments = options.Comment;
@@ -142,6 +142,7 @@ classdef dict < ana.config.node.base & ...
             %   sets individual key-value pairs in the table.
             %
             %     node.set(struct)
+            %     node.set(ana.type.dict)
             %     node.set({key=value,...})
             %
             %   resets the map and stores the key-value pairs in the table.
@@ -165,7 +166,7 @@ classdef dict < ana.config.node.base & ...
             try
                 if isscalar(varargin)
                     s = varargin{1};
-                    if isstruct(s) && isscalar(s)
+                    if (isstruct(s) && isscalar(s)) || isa(s, 'ana.type.dict')
                         obj.initialize();
 
                         fn = fieldnames(s);
@@ -201,7 +202,7 @@ classdef dict < ana.config.node.base & ...
                             
                             T = ana.config.scheme.typeid(value);
                             if isempty(T)
-                                if isstruct(value)
+                                if isstruct(value) || isa(value, 'ana.type.dict')
                                     node = ana.config.node.dict(Parent=obj,Scheme=sch);
                                     node.set(value);
     
@@ -315,14 +316,10 @@ classdef dict < ana.config.node.base & ...
             end
         end
         
-        function n = dotListLength(obj, indexOp, ~)
-            field = indexOp(1).Name;
-            if isfield(obj.PrivateData_, field)
-                % always returning one node
-                n = 1;
-            else
-                error("ANA:runtime:invalidKey", "Field '%s' not found.", field);
-            end
+        function n = dotListLength(~, ~, ~)
+            % A dictionary key represents one node. Lookup and assignment
+            % handle missing keys and method calls themselves.
+            n = 1;
         end
     end
     

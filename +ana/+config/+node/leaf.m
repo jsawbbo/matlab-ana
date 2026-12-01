@@ -204,6 +204,11 @@ classdef leaf < ana.config.node.base
                 key = {}
             end
 
+            if isempty(obj.PrivateScheme_)
+                res = false;
+                return
+            end
+
             % check
             required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
             if isempty(required) || ~required
