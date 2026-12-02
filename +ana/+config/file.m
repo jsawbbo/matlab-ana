@@ -3,6 +3,8 @@ classdef file < ana.config.branch
     %
     %   A file exposes the child nodes of its root dictionary directly.
     %   Use get() to retrieve their values as ordinary MATLAB data.
+    %   Reopening a filename returns the same live handle, including any
+    %   unsaved changes. Configurations without a filename are independent.
 
     %% PROPERTIES
     properties (SetAccess=protected)
@@ -17,11 +19,7 @@ classdef file < ana.config.branch
     %% SCHEME
     methods (Access = protected)
         function initialize(obj)
-            sch = obj.PrivateScheme_;
-            if ~isempty(sch) && (~strcmp(kind(sch), 'config') || ~strcmp(type(sch), 'dict'))
-                error("ANA:Config:InvalidFileScheme", "A configuration file requires a dictionary configuration scheme.")
-            end
-            obj.PrivateData_ = ana.config.node.dict(Scheme=sch);
+            obj.PrivateData_ = ana.config.node.dict(Scheme=obj.PrivateScheme_);
         end
 
         function value = doGet(obj, name)
@@ -43,14 +41,13 @@ classdef file < ana.config.branch
             %FILE Open a configuration file or initialize its scheme defaults.
             %   Supply a filename with Scheme=, or use a registered scheme
             %   index to select the scheme and its configured filename.
+            %   An explicit scheme on a reopened file must match its current
+            %   scheme. Parent= may attach an open file that has no parent.
             arguments
                 path (1,:) = []         % File path or scheme index.
                 options.Parent = []     % Parent branch.
                 options.Scheme = []     % Scheme.
             end
-
-            % singleton
-            %TODO: implement singleton behavior (config is listed in ana.session)
 
             location = [];
             if isempty(options.Scheme) && ~isempty(path) && (ischar(path) || isstring(path))
@@ -69,37 +66,66 @@ classdef file < ana.config.branch
             end
 
             obj@ana.config.branch(location, Scheme=options.Scheme);
-            initialize(obj);
 
             sch = obj.PrivateScheme_;
-            if ~isempty(sch)
-                if isfield(sch.Scheme, 'version')
-                    obj.Version_ = version(sch);
-                end
-                if isempty(path)
-                    settings = config(sch);
-                    parts = index(obj);
-                    if isfield(settings, 'file')
-                        path = settings.file;
-                    elseif ~isempty(parts)
-                        path = ana.os.paths('configdir') / (fullfile(parts{:}) + ".yml");
-                    end
+            if ~isempty(sch) && (~strcmp(sch.kind(), 'config') || ~strcmp(sch.type(), 'dict'))
+                error("ANA:Config:InvalidFileScheme", "A configuration file requires a dictionary configuration scheme.")
+            end
+            if ~isempty(sch) && isempty(path)
+                settings = sch.config();
+                parts = obj.index();
+                if isfield(settings, 'file')
+                    path = settings.file;
+                elseif ~isempty(parts)
+                    path = ana.os.paths('configdir') / (fullfile(parts{:}) + ".yml");
                 end
             end
 
+            key = '';
             if ~isempty(path)
                 filename = ana.fs.path(path);
-                if isequal(alias(filename), "config")
+                if isequal(filename.alias(), "config")
                     % This alias is available while the session starts up.
                     aliases = struct('config', ana.os.paths('configdir'));
-                    filename = resolve(filename, MustExist=false, Aliases=aliases);
+                    filename = filename.resolve(MustExist=false, Aliases=aliases);
                 else
-                    filename = resolve(filename, MustExist=false);
+                    filename = filename.resolve(MustExist=false);
                 end
                 if isempty(filename)
                     error("ANA:Config:UnresolvedFilename", "Could not resolve configuration filename '%s'.", string(path))
                 end
                 obj.PrivateFilename_ = filename;
+
+                % Subclasses can still be initializing after this constructor returns.
+                if strcmp(class(obj), 'ana.config.file')
+                    key = ana.config.file.filenameKey(filename);
+                    files = ana.config.file.instances();
+                    if files.isKey(key)
+                        cached = files(key);
+                        if ~isa(cached, 'ana.config.file')
+                            error("ANA:Config:RecursiveFileOpen", "Configuration file '%s' is already being initialized.", key)
+                        elseif isvalid(cached)
+                            if ~isempty(sch) && (isempty(cached.PrivateScheme_) || ...
+                                    ~isequaln(sch.Scheme, cached.PrivateScheme_.Scheme))
+                                error("ANA:Config:ConflictingFileScheme", "Configuration file '%s' is already open with a different scheme.", key)
+                            end
+                            if ~isempty(options.Parent)
+                                attachTo(cached, options.Parent);
+                            end
+                            obj = cached;
+                            return
+                        end
+                    end
+
+                    % Reserve the filename while defaults or YAML are being loaded.
+                    files(key) = [];
+                    reservation = onCleanup(@() ana.config.file.releaseReservation(files, key));
+                end
+            end
+
+            initialize(obj);
+            if ~isempty(sch) && isfield(sch.Scheme, 'version')
+                obj.Version_ = sch.version();
             end
 
             if ~isempty(obj.PrivateFilename_) && isfile(obj.PrivateFilename_)
@@ -113,11 +139,14 @@ classdef file < ana.config.branch
                     end
                     data = rmfield(data, 'version');
                 end
-                set(obj, data);
+                set(obj, data.(obj.Index));
             end
 
             if ~isempty(options.Parent)
                 attachTo(obj, options.Parent);
+            end
+            if ~isempty(key)
+                files(key) = obj;
             end
         end
 
@@ -224,6 +253,31 @@ classdef file < ana.config.branch
                 fprintf(fd, "{}\n");
             end
             dump(obj.PrivateData_, fd);
+        end
+    end
+
+    methods (Static, Access=private)
+        function files = instances()
+            % Hold configurations for the lifetime of the MATLAB session.
+            persistent registry
+            if isempty(registry)
+                registry = containers.Map('KeyType', 'char', 'ValueType', 'any');
+            end
+            files = registry;
+        end
+
+        function key = filenameKey(filename)
+            key = char(string(filename));
+            if usejava('jvm')
+                filePath = java.io.File(key);
+                key = char(filePath.getCanonicalPath());
+            end
+        end
+
+        function releaseReservation(files, key)
+            if files.isKey(key) && ~isa(files(key), 'ana.config.file')
+                files.remove(key);
+            end
         end
     end
 end

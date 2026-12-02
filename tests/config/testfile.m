@@ -31,9 +31,11 @@ classdef testfile < matlab.unittest.TestCase
             cfg = ana.config.file(Scheme=scheme);
             set(cfg, struct('inner', struct('count', 17)));
             save(cfg);
+            expected = get(cfg);
+            delete(cfg);
 
             reloaded = ana.config.file(filename, Scheme=scheme);
-            testCase.verifyEqual(get(reloaded), get(cfg));
+            testCase.verifyEqual(get(reloaded), expected);
             testCase.verifyFalse(isfield(reloaded, 'version'));
             data = ana.file.yaml.load(filename);
             testCase.verifyEqual(data.version, "1.0");
@@ -45,13 +47,70 @@ classdef testfile < matlab.unittest.TestCase
             cfg = ana.config.file(filename);
             cfg.enabled = true;
             save(cfg);
+            delete(cfg);
 
             reloaded = ana.config.file(filename);
             testCase.verifyEqual(get(reloaded), struct('enabled', true));
             rmfield(reloaded, 'enabled');
             save(reloaded);
+            delete(reloaded);
             current = ana.config.file(filename);
             testCase.verifyEmpty(fieldnames(current));
+        end
+
+        function reusesAnOpenFileAndItsUnsavedValues(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            scheme = testfile.scheme();
+            scheme.config.file = filename;
+            cfg = ana.config.file(Scheme=scheme);
+            cfg.inner.count = 42;
+
+            otherSpelling = string(folder.Folder) + "/./settings.yml";
+            reopened = ana.config.file(otherSpelling);
+            testCase.verifyTrue(reopened == cfg);
+            clear cfg reopened
+
+            reopened = ana.config.file(filename, Scheme=scheme);
+            testCase.verifyEqual(reopened.inner.count.get(), 42);
+            testCase.verifyFalse(isfile(filename));
+        end
+
+        function keepsDifferentFilesAndFilenameLessConfigsIndependent(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            first = ana.config.file(fullfile(folder.Folder, 'first.yml'), Scheme=testfile.scheme());
+            second = ana.config.file(fullfile(folder.Folder, 'second.yml'), Scheme=testfile.scheme());
+            testCase.verifyFalse(first == second);
+
+            first = ana.config.file();
+            second = ana.config.file();
+            testCase.verifyFalse(first == second);
+        end
+
+        function rejectsConflictingSchemeForOpenFile(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            scheme = testfile.scheme();
+            cfg = ana.config.file(filename, Scheme=scheme);
+            scheme.version = "2.0";
+            testCase.verifyError(@() ana.config.file(filename, Scheme=scheme), ...
+                'ANA:Config:ConflictingFileScheme');
+            testCase.verifyTrue(ana.config.file(filename) == cfg);
+        end
+
+        function attachesCachedFileToOneParent(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            cfg = ana.config.file(filename, Scheme=testfile.scheme());
+            parent = ana.config.branch('project');
+            attached = ana.config.file(filename, Parent=parent);
+            testCase.verifyTrue(attached == cfg);
+            testCase.verifyTrue(parent.settings == cfg);
+
+            otherParent = ana.config.branch('project');
+            testCase.verifyError(@() ana.config.file(filename, Parent=otherParent), ...
+                'ANA:Config:InvalidBranchParent');
+            testCase.verifyEmpty(fieldnames(otherParent));
         end
 
         function exposesBundledStorageTableAndPreservesItsScheme(testCase)
@@ -103,6 +162,23 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyError(@() ana.config.file(filename, Scheme=testfile.scheme(), Parent=parent), ...
                 'ANA:Config:InvalidFileContents');
             testCase.verifyEmpty(fieldnames(parent));
+
+            writelines("{}", filename);
+            cfg = ana.config.file(filename, Scheme=testfile.scheme(), Parent=parent);
+            testCase.verifyTrue(parent.settings == cfg);
+        end
+
+        function rejectsRecursiveInitializationAndAllowsRetry(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            scheme = testfile.scheme();
+            scheme.content{1}.content{1}.meta.default = struct( ...
+                'eval', "ana.config.file(""" + filename + """)");
+            testCase.verifyError(@() ana.config.file(filename, Scheme=scheme), ...
+                'ANA:Config:RecursiveFileOpen');
+
+            cfg = ana.config.file(filename, Scheme=testfile.scheme());
+            testCase.verifyEqual(cfg.inner.count.get(), 3);
         end
     end
 
