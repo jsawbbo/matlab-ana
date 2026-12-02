@@ -1,5 +1,12 @@
 classdef (Abstract) base < handle
-    %ana.config.node.base   Common parent for configuration nodes and branches.
+    %ana.config.node.base   Base class for configuration nodes and branches.
+    %
+    %   The configuration in ANA is organized hierarchically, i.e. in a tree format.
+    %   We distinguish between branches and data nodes.
+    %
+    %   Branches represent the organizational structure of configurations, whereas nodes represent 
+    %   the scheme-defined configuration data. Both may be hierarchical, but only nodes represent 
+    %   configuration entries.
     %
     
     %% PROPERTIES
@@ -14,9 +21,8 @@ classdef (Abstract) base < handle
     methods (Hidden,Access = protected)
         function res = indent_(~,level)
             %INDENT_    Returns target column for indentation.
+            %
             res = ana.default.YAMLIndentation*level;
-            % TODO:
-            % - make this configurable
         end
 
         function writeYamlKey_(obj, fd, name, level)
@@ -42,20 +48,7 @@ classdef (Abstract) base < handle
         save_(obj, fd, options)
     end
 
-    methods (Abstract)
-        %GET        Return the contents as MATLAB values.
-        %
-        res = get(obj)
-
-        %ISPARTIAL  Check for missing required values and report their paths.
-        %
-        %   MISSING collects paths already reported. KEY gives this node's
-        %   path, which containers extend when checking their children.
-        %   
-        [res, missing] = ispartial(obj, missing, key)
-    end
-
-    %% HELPER
+    %% GENERAL
     methods
         function disp(obj)
             save_(obj,1,Level=1,Comment=false);
@@ -70,7 +63,7 @@ classdef (Abstract) base < handle
     %% SCHEME
     methods (Access = protected)
         function res = initialize(obj) %#ok<STOUT,MANU>
-            %INIT   Initialize (if scheme is present)
+            %INITIALIZE     Initialize (if scheme is present)
             error("ANA:logic:requiresImplementation", "Internal error: method requires implementation.")
         end
 
@@ -83,7 +76,7 @@ classdef (Abstract) base < handle
             %   On failure it also returns a reason for failure (as string).
             %
             error("ANA:logic:requiresImplementation", "Internal error: method requires implementation.")
-        end        
+        end
     end
 
     %% OPERATORS
@@ -94,10 +87,62 @@ classdef (Abstract) base < handle
         end
     end
 
+    %% I/O
+    methods
+        function dump(obj, fd)
+            %DUMP   Write node contents as YAML to an open file or standard output.
+            %
+            arguments
+                obj
+                fd (1,1) double = 1
+            end
+            save_(obj,fd,Level=0);
+        end
+    end
+
+    %% GET/SET
+    methods (Abstract)
+        %ISPARTIAL  Check for missing required values and report their paths.
+        %
+        % Syntax:
+        %   [partial,missing] = obj.ispartial();
+        %
+        % Input arguments missing and key are used internally.
+        % 
+        % This function returns the truth-value `partial` and a cell list of
+        % `missing` nodes by path (e.g. "ana.storage.searchpath").
+        %
+        [partial, missing] = ispartial(obj, missing, key)
+
+        %GET        Return the contents as MATLAB values.
+        %
+        res = get(obj)
+    end
+
+    methods
+        function set(obj,varargin)
+            %SET    Set entries.
+            %
+            error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
+        end
+
+        function clear(obj)
+            %CLEAR  Clear content.
+            %
+            % Clear or re-initialize contents to default values.
+            %
+            % This is the same as
+            %
+            %   obj.set([])
+            %
+            obj.initialize();
+        end
+    end
+
     %% PUBLIC
     methods
         function obj = base(options)
-            %base   Construct an instance of this class
+            %BASE       Construct an instance of this class
             %
             arguments
                 options.Parent = [];
@@ -113,7 +158,7 @@ classdef (Abstract) base < handle
         end
 
         function res = root(obj)
-            %ROOT   Find root node.
+            %ROOT       Find root node.
             %
             arguments
                 obj 
@@ -123,33 +168,6 @@ classdef (Abstract) base < handle
             while ~isempty(res.PrivateParent_)
                 res = res.PrivateParent_;
             end
-        end
-
-        function dump(obj, fd)
-            %DUMP Write node contents as YAML to an open file or standard output.
-            arguments
-                obj
-                fd (1,1) double = 1
-            end
-            save_(obj,fd,Level=0);
-        end
-
-        function clear(obj)
-            %CLEAR  Clear content.
-            %
-            % Clear or re-initialize contents to default values.
-            %
-            % This is the same as
-            %
-            %   obj.set([])
-            %
-            obj.initialize();
-        end
-
-        function set(obj,varargin)
-            %SET    Set entries.
-            %
-            error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
         end
     end
 end

@@ -3,6 +3,7 @@ classdef branch < ana.config.node.base & ana.type.dict
     %
     %   Branches organize the configuration tree. Each dictionary entry
     %   is an immediate child branch.
+    %
 
     %% PROPERTIES
     properties(SetAccess = protected)
@@ -15,10 +16,12 @@ classdef branch < ana.config.node.base & ana.type.dict
 
     methods
         function obj = branch(location, options)
-            %BRANCH Construct a branch from an index path or a branch scheme.
+            %BRANCH     Construct a branch from an index path or a branch scheme.
+            %
             %   A scheme can be supplied as a struct or ana.config.scheme.
             %   Scheme= also accepts a registered scheme index. Parent=
             %   attaches the branch to its parent during construction.
+            %
             arguments
                 location = []
                 options.Parent = []

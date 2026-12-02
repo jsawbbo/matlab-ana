@@ -17,7 +17,7 @@ classdef list < ana.config.node.base & ana.concept.paren
             if ~isempty(obj)
                 for k = 1:numel(obj)
                     if options.Level > 0
-                        indent_s = pad("", 2*(options.Level-1));
+                        indent_s = pad("", ana.default.YAMLIndentation*(options.Level-1));
                         fprintf(fd, "\n%s",indent_s);
                     end
 

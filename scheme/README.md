@@ -21,9 +21,12 @@ It takes the  form of a path (e.g., /ana/storage). If omitted, the index is auto
 the location of the scheme file within the directory hierarchy.
 
 It is followed by the body that depends on the kind of the scheme, which is either a
-1. ``branch scheme`` - defining a node in the scheme hierarchy, without describing data,
-2. ``type scheme`` - defining a reusable data structure, including validation rules, or,
-3. ``configuration scheme`` - defining a persistent configuration based on a particular structure.
+1. ``configuration scheme`` - defining a persistent configuration based on a particular structure,
+2. ``branch scheme`` - defining a node in the scheme hierarchy, without describing data, or,
+3. ``type scheme`` - defining a reusable data structure, including validation rules.
+
+
+
 
 #### Branch schemes
 
