@@ -37,6 +37,10 @@ source of truth for implemented APIs; this document provides design guidance.
 - Follow the existing `+ana` package hierarchy and lowercase package/class
   naming. Follow local conventions for public properties, private backing
   properties (e.g. `PrivateData_`) and method names.
+- Prefer `obj.method()` where it works. Keep protected `save_` calls in
+  function notation because custom dot dispatch can treat them as field lookups.
+- Prefer avoiding `private/` directories. Use one when a shared helper removes
+  duplication, as `setSelection` does for the list and table nodes.
 - Document public functions and methods with MATLAB help comments. Explain
   contracts, non-obvious behavior and limitations rather than restating code.
 - Prefer built-in MATLAB functionality where it provides the required semantics.
@@ -47,6 +51,15 @@ source of truth for implemented APIs; this document provides design guidance.
   outputs, handle identity and value-class assignment semantics explicitly.
 - Do not add defensive checks for every conceivable misuse at the expense of
   readability or performance. Validate meaningful API boundaries.
+
+End new MATLAB implementation files with this footer.
+
+```matlab
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski
+```
 
 ## Architecture and established design decisions
 
@@ -74,6 +87,10 @@ contract, not merely an implementation convenience.
   write-back preserves child identity and validation behavior. Preserve
   `ana.type.dict` as `HandleCompatible` because configuration branches inherit
   from it.
+- `ana.concept.paren` provides shared parentheses indexing for the list and
+  table nodes. Chained assignment writes the modified selection back at the
+  original subscripts. `doParenGet` and `doParenSet` must use compatible
+  representations and preserve existing child handles during write-back.
 - Pay attention to `nargout`, indexing-list length, chained assignments and
   forwarding of remaining indexing operations. Do not assume ordinary `subsref`
   behavior automatically carries over to custom indexing mixins.
@@ -90,21 +107,31 @@ and dumping, `ana.type.node`, filesystem alias expansion/collapse and
 
 Configuration is intended to be schema-driven, verifiable and documented.
 
-- `ana.config.branch` is a handle subclass of `ana.type.dict`. It organizes the
-  navigation hierarchy and stores only immediate child branches, keyed by their
-  local names. Attachment, replacement and removal must keep parent links
-  consistent and preserve an acyclic tree.
+- `ana.config.branch` inherits from the abstract handle class
+  `ana.config.node.base` and from `ana.type.dict`. It organizes the navigation
+  hierarchy and stores only immediate child branches, keyed by their local
+  names. `ana.config.file` inherits the same node contract through `branch`.
+  Attachment, replacement and removal must keep parent links consistent and
+  preserve an acyclic tree. `root()` follows the shared parent chain.
 - Construct a branch from a navigation index or a branch scheme. Keep the
   scheme's registry index distinct from its navigation key when both are
   supplied. Determine the scheme kind independently of any default node type
   supplied during normalization.
 - A plain branch is ready after construction. `ana.config.file` owns
   initialization of configuration nodes and attaches to its parent after
-  initialization and loading succeed. It exposes its root content directly
-  under the name assigned by its parent. The root node may be a dictionary,
-  a table or another supported node type.
-- Preserve the distinction between configuration representation and ordinary
-  MATLAB data returned by conversion methods such as `get()`.
+  initialization and loading succeed. A file has a dictionary root and
+  exposes its child nodes directly. `set()` applies the scheme when one is
+  supplied, including when recreating a removed child. `get()` returns plain
+  MATLAB values.
+- `ana.config.file` owns one live instance per resolved filename. Reopening
+  returns the same handle, including unsaved edits. Filename-less
+  configurations remain independent.
+- Named configuration files save their dictionary under the local `Index`.
+  Unnamed files use a flat mapping, and the loader accepts older flat files.
+  Format branch and file mapping keys with the existing YAML writer.
+- Dictionary aliases resolve to the same node. Returned mappings and saved
+  YAML use canonical keys. In `/ana/storage`, `storage` is an alias for the
+  `searchpath` table.
 - Keep configuration formats declarative and as language-independent as practical.
   MATLAB-specific executable instructions should be identified explicitly as such,
   not presented as generic format semantics.
@@ -209,7 +236,6 @@ Configuration is intended to be schema-driven, verifiable and documented.
 
 The following are design directions, not authorization to implement them:
 
-- A shared parenthesis indexing concept and further consolidation of dispatch.
 - Schema-driven configuration GUIs, including apply/cancel/reset semantics.
 - Temporary log capture for recoverable plugin failures.
 - Filesystem caching and broader project/data organization infrastructure.
