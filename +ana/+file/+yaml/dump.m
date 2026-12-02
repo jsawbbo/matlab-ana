@@ -9,8 +9,8 @@ function result = dump(data,options)
     %  https://www.javadoc.io/doc/org.yaml/snakeyaml/1.19/org/yaml/snakeyaml/DumperOptions.html)
     arguments
         data
-        options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = "block"
-        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = 2
+        options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = ana.default.YAMLStyle
+        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = ana.default.YAMLIndentation
     end
 
     ana.external("snakeyaml");

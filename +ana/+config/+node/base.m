@@ -1,5 +1,6 @@
 classdef (Abstract) base < handle
-    %ana.config.node.base Common parent for configuration nodes and branches.
+    %ana.config.node.base   Common parent for configuration nodes and branches.
+    %
     
     %% PROPERTIES
     properties (SetAccess=protected)
@@ -13,14 +14,16 @@ classdef (Abstract) base < handle
     methods (Hidden,Access = protected)
         function res = indent_(~,level)
             %INDENT_    Returns target column for indentation.
-            res = 2*level;
+            res = ana.default.YAMLIndentation*level;
             % TODO:
             % - make this configurable
         end
 
         function writeYamlKey_(obj, fd, name, level)
-            %WRITEYAMLKEY_ Write a mapping key before streaming its value.
+            %WRITEYAMLKEY_      Write a mapping key before streaming its value.
+            %
             % Dump a one-entry mapping so SnakeYAML formats the name as a key.
+            %
             entry = ana.type.dict(string(name), {struct()});
             header = ana.file.yaml.dump(entry);
             suffix = " {}" + newline;
@@ -34,17 +37,21 @@ classdef (Abstract) base < handle
     end
 
     methods (Abstract, Hidden, Access=protected)
-        %SAVE_ Emit node contents as YAML at the requested indentation level.
+        %SAVE_      Emit node contents as YAML at the requested indentation level.
+        %
         save_(obj, fd, options)
     end
 
     methods (Abstract)
-        %GET Return the contents as MATLAB values.
+        %GET        Return the contents as MATLAB values.
+        %
         res = get(obj)
 
-        %ISPARTIAL Check for missing required values and report their paths.
+        %ISPARTIAL  Check for missing required values and report their paths.
+        %
         %   MISSING collects paths already reported. KEY gives this node's
         %   path, which containers extend when checking their children.
+        %   
         [res, missing] = ispartial(obj, missing, key)
     end
 

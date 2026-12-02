@@ -14,7 +14,7 @@ function bootstrap()
         initialized = true;
 
         t = toc();
-        if t > 1
+        if t > 2
             warning("ana:AuthorWarning:Duration", "Author warning: bootstrap took too long.");
         end
     end
