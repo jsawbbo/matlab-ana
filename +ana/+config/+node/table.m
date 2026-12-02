@@ -16,7 +16,7 @@ classdef table < ana.config.node.base & ana.concept.paren
             end
 
             if ~isempty(obj)
-                indent_column = obj.indent_(options.Level-1);
+                indent_column = ana.default.YAMLIndentation*(options.Level-1);
                 for k = 1:numel(obj)
                     node = obj.PrivateData_{k};
                     

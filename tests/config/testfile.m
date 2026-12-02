@@ -63,7 +63,6 @@ classdef testfile < matlab.unittest.TestCase
             scheme.key = '/project/on';
             cfg = ana.config.file(filename, Scheme=scheme);
             cfg.save();
-
             data = ana.file.yaml.load(filename);
             testCase.verifyEqual(data.on, cfg.get());
         end

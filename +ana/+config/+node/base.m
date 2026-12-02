@@ -18,30 +18,6 @@ classdef (Abstract) base < handle
     end
 
     %% INTERNAL
-    methods (Hidden,Access = protected)
-        function res = indent_(~,level)
-            %INDENT_    Returns target column for indentation.
-            %
-            res = ana.default.YAMLIndentation*level;
-        end
-
-        function writeYamlKey_(obj, fd, name, level)
-            %WRITEYAMLKEY_      Write a mapping key before streaming its value.
-            %
-            % Dump a one-entry mapping so SnakeYAML formats the name as a key.
-            %
-            entry = ana.type.dict(string(name), {struct()});
-            header = ana.file.yaml.dump(entry);
-            suffix = " {}" + newline;
-            assert(endsWith(header, suffix), "ANA:Config:InvalidYamlKey", ...
-                "Could not format the YAML mapping key '%s'.", name);
-            header = extractBefore(header, strlength(header) - strlength(suffix) + 1);
-
-            indent = pad("", obj.indent_(level));
-            fprintf(fd, "%s%s", indent, replace(header, newline, newline + indent));
-        end
-    end
-
     methods (Abstract, Hidden, Access=protected)
         %SAVE_      Emit node contents as YAML at the requested indentation level.
         %
@@ -78,6 +54,11 @@ classdef (Abstract) base < handle
             error("ANA:logic:requiresImplementation", "Internal error: method requires implementation.")
         end
     end
+
+    % methods (Abstract, Access = protected)
+    %     [valid,reason] = validate(obj,item)
+    %     res = initialize(obj)
+    % end
 
     %% OPERATORS
     methods

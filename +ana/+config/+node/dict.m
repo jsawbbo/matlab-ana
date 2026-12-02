@@ -15,7 +15,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
             end
 
             parent_list = isa(obj.PrivateParent_, "ana.config.node.list") || isa(obj.PrivateParent_, "ana.config.node.table");
-            indent_column = obj.indent_(options.Level);
+            indent_column =ana.default.YAMLIndentation*options.Level;
             indent_s = pad("", indent_column);
             key = fieldnames(obj.PrivateData_);
             N = length(key);
@@ -37,7 +37,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 if ~noindent
                     fprintf(fd, indent_s);
                 end
-                fprintf(fd, "%s:", key{i});
+                fprintf(fd, "%s:", ana.file.yaml.key2str(key{i}));
 
                 % value
                 try

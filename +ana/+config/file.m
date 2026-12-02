@@ -278,10 +278,10 @@ classdef file < ana.config.branch
                 fprintf(fd, "%s\n", ana.file.yaml.dump(struct('version', obj.Version_)));
             end
             if isempty(obj.Index)
-                save_(obj, fd);
+                obj.save_(fd);
             else
-                writeYamlKey_(obj, fd, obj.Index, 0);
-                save_(obj, fd, Level=1);
+                fprintf(fd, "%s:", ana.file.yaml.key2str(obj.Index));
+                obj.save_(fd, Level=1);
                 fprintf(fd, "\n");
             end
         end
