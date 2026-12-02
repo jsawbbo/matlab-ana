@@ -1,6 +1,5 @@
-classdef base < handle
-    %ana.config.node.base               Configuration node base class.
-    %
+classdef (Abstract) base < handle
+    %ana.config.node.base Common parent for configuration nodes and branches.
     
     %% PROPERTIES
     properties (SetAccess=protected)
@@ -19,17 +18,34 @@ classdef base < handle
             % - make this configurable
         end
 
-        function save_(obj,fd,options)
-            %SAVE_      Emit node in YAML format.
-            arguments
-                obj (1,1) 
-                fd (1,1) double 
-                options.Level (1,1) {mustBeInteger,mustBeGreaterThan(options.Level,-1)} = 0
-                options.Comment (1,1) {mustBeNumericOrLogical} = false
-            end
+        function writeYamlKey_(obj, fd, name, level)
+            %WRITEYAMLKEY_ Write a mapping key before streaming its value.
+            % Dump a one-entry mapping so SnakeYAML formats the name as a key.
+            entry = ana.type.dict(string(name), {struct()});
+            header = ana.file.yaml.dump(entry);
+            suffix = " {}" + newline;
+            assert(endsWith(header, suffix), "ANA:Config:InvalidYamlKey", ...
+                "Could not format the YAML mapping key '%s'.", name);
+            header = extractBefore(header, strlength(header) - strlength(suffix) + 1);
 
-            error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
+            indent = pad("", obj.indent_(level));
+            fprintf(fd, "%s%s", indent, replace(header, newline, newline + indent));
         end
+    end
+
+    methods (Abstract, Hidden, Access=protected)
+        %SAVE_ Emit node contents as YAML at the requested indentation level.
+        save_(obj, fd, options)
+    end
+
+    methods (Abstract)
+        %GET Return the contents as MATLAB values.
+        res = get(obj)
+
+        %ISPARTIAL Check for missing required values and report their paths.
+        %   MISSING collects paths already reported. KEY gives this node's
+        %   path, which containers extend when checking their children.
+        [res, missing] = ispartial(obj, missing, key)
     end
 
     %% HELPER
@@ -69,10 +85,6 @@ classdef base < handle
             %UPLUS      Dereference Matlab value.
             res = obj.get();
         end
-    end
-
-    %% PROTECTED
-    methods (Access=protected)
     end
 
     %% PUBLIC
@@ -115,12 +127,6 @@ classdef base < handle
             save_(obj,fd,Level=0);
         end
 
-        function res = get(obj)
-            %GET    Get content(s) as Matlab value.
-            %
-            error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
-        end
-
         function clear(obj)
             %CLEAR  Clear content.
             %
@@ -136,22 +142,6 @@ classdef base < handle
         function set(obj,varargin)
             %SET    Set entries.
             %
-            error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
-        end
-        
-        function [res,missing] = ispartial(obj,missing,key)
-            %ISPARTIAL      Check if configuration does not fulfill requirements.
-            %
-            %   A configuration should only be saved if requirements are fulfilled (see "Rules" in <a
-            %   href="https://github.com/jsawbbo/matlab-ana/blob/main/scheme/README.md">scheme/README.md</a>).
-            %   This method checks if there are unsatisfied requirements.
-            %
-            arguments
-                obj ana.config.node.base
-                missing = {}
-                key = {}
-            end
-
             error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
         end
     end

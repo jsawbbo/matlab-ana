@@ -5,6 +5,7 @@ classdef file < ana.config.branch
     %   Use get() to retrieve their values as ordinary MATLAB data.
     %   Reopening a filename returns the same live handle, including any
     %   unsaved changes. Configurations without a filename are independent.
+    %   Named files save their dictionary under the local branch index.
 
     %% PROPERTIES
     properties (SetAccess=protected)
@@ -12,14 +13,13 @@ classdef file < ana.config.branch
     end
 
     properties (Access=private)
-        PrivateData_
         Version_ = []
     end
 
     %% SCHEME
     methods (Access = protected)
         function initialize(obj)
-            obj.PrivateData_ = ana.config.node.dict(Scheme=obj.PrivateScheme_);
+            obj.PrivateData_ = ana.config.node.dict(Parent=obj, Scheme=obj.PrivateScheme_);
         end
 
         function value = doGet(obj, name)
@@ -32,6 +32,28 @@ classdef file < ana.config.branch
 
         function obj = doSet(obj, name, value)
             obj.PrivateData_.(name) = value;
+        end
+    end
+
+    methods (Hidden, Access=protected)
+        function save_(obj, fd, options)
+            %SAVE_ Emit the dictionary contents at the caller's indentation.
+            arguments
+                obj
+                fd (1,1) double
+                options.Level (1,1) {mustBeInteger,mustBeNonnegative} = 0
+                options.Comment (1,1) {mustBeNumericOrLogical} = true
+            end
+            root = obj.PrivateData_;
+            if isempty(root.fieldnames())
+                if options.Level == 0
+                    fprintf(fd, "{}\n");
+                else
+                    fprintf(fd, " {}");
+                end
+            else
+                save_(root, fd, Level=options.Level, Comment=options.Comment);
+            end
         end
     end
 
@@ -130,7 +152,7 @@ classdef file < ana.config.branch
 
             if ~isempty(obj.PrivateFilename_) && isfile(obj.PrivateFilename_)
                 data = ana.file.yaml.load(obj.PrivateFilename_);
-                if ~(isstruct(data) && isscalar(data)) && ~isa(data, 'ana.type.dict')
+                if ~ana.config.file.isMapping(data)
                     error("ANA:Config:InvalidFileContents", "A configuration file must contain a YAML mapping.")
                 end
                 if isfield(data, 'version')
@@ -139,7 +161,16 @@ classdef file < ana.config.branch
                     end
                     data = rmfield(data, 'version');
                 end
-                set(obj, data.(obj.Index));
+                % Unwrap named files while accepting older flat mappings.
+                if ~isempty(obj.Index) && isfield(data, obj.Index) && isscalar(fieldnames(data))
+                    payload = data.(obj.Index);
+                    if ana.config.file.isMapping(payload)
+                        data = payload;
+                    elseif ~obj.isfield(obj.Index)
+                        error("ANA:Config:InvalidFileContents", "Configuration '%s' must contain a YAML mapping.", obj.Index)
+                    end
+                end
+                obj.set(data);
             end
 
             if ~isempty(options.Parent)
@@ -169,11 +200,6 @@ classdef file < ana.config.branch
             set(obj.PrivateData_, []);
         end
 
-        function data = uplus(obj)
-            %UPLUS Retrieve the configuration values, as with get().
-            data = get(obj);
-        end
-
         function data = struct(obj)
             %STRUCT Convert the configuration values to a structure.
             data = struct(get(obj));
@@ -194,14 +220,15 @@ classdef file < ana.config.branch
             rmfield(obj.PrivateData_, name);
         end
 
-        function [partial, missing] = ispartial(obj, varargin)
+        function [partial, missing] = ispartial(obj, missing, key)
             %ISPARTIAL Check for missing required configuration values.
-            [partial, missing] = ispartial(obj.PrivateData_, varargin{:});
-        end
-
-        function dump(obj)
-            %DUMP Write the root dictionary as YAML to the command window.
-            dump(obj.PrivateData_);
+            arguments
+                obj
+                missing = {}
+                key = {}
+            end
+            root = obj.PrivateData_;
+            [partial, missing] = root.ispartial(missing, key);
         end
 
         function save(obj,options)
@@ -249,14 +276,22 @@ classdef file < ana.config.branch
             closeFile = onCleanup(@() fclose(fd)); %#ok<NASGU>
             if ~isempty(obj.Version_)
                 fprintf(fd, "%s\n", ana.file.yaml.dump(struct('version', obj.Version_)));
-            elseif isempty(fieldnames(obj.PrivateData_))
-                fprintf(fd, "{}\n");
             end
-            dump(obj.PrivateData_, fd);
+            if isempty(obj.Index)
+                save_(obj, fd);
+            else
+                writeYamlKey_(obj, fd, obj.Index, 0);
+                save_(obj, fd, Level=1);
+                fprintf(fd, "\n");
+            end
         end
     end
 
     methods (Static, Access=private)
+        function tf = isMapping(data)
+            tf = (isstruct(data) && isscalar(data)) || isa(data, 'ana.type.dict');
+        end
+
         function files = instances()
             % Hold configurations for the lifetime of the MATLAB session.
             persistent registry

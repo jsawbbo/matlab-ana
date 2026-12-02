@@ -5,6 +5,8 @@ classdef testbranch < matlab.unittest.TestCase
             child = ana.config.branch('storage', Parent=root);
 
             testCase.verifyTrue(isa(root, 'ana.type.dict'));
+            testCase.verifyTrue(isa(root, 'ana.config.node.base'));
+            testCase.verifyTrue(child.root() == root);
             testCase.verifyEqual(root.Index, "settings");
             testCase.verifyEqual(index(root), ["project", "settings"]);
             testCase.verifyEqual(index(child), ["project", "settings", "storage"]);
@@ -77,9 +79,36 @@ classdef testbranch < matlab.unittest.TestCase
             result = ana.file.yaml.load(filename);
             testCase.verifyEqual(result, struct('project', struct('settings', struct())));
         end
+
+        function exposesNodeValuesAndYaml(testCase)
+            branch = ana.config.branch();
+            branch.project = ana.config.branch();
+            expected = struct('project', struct());
+
+            testCase.verifyEqual(branch.get(), expected);
+            testCase.verifyEqual(ana.file.yaml.parse(string(evalc('dump(branch)'))), expected);
+            testCase.verifyFalse(branch.ispartial());
+            baseClass = meta.class.fromName('ana.config.node.base');
+            testCase.verifyTrue(baseClass.Abstract);
+        end
+
+        function preservesYamlSensitiveKeys(testCase)
+            branch = ana.config.branch();
+            name = "feature: flags";
+            branch.project = ana.config.branch();
+            branch.project.(name) = ana.config.branch();
+
+            data = ana.file.yaml.parse(string(evalc('dump(branch)')));
+            project = data.project;
+            testCase.verifyEqual(project.(name), struct());
+        end
     end
 end
 
 function assign(parent, name, child)
     parent.(name) = child;
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski

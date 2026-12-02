@@ -1,4 +1,4 @@
-classdef branch < handle & ana.type.dict
+classdef branch < ana.config.node.base & ana.type.dict
     %ana.config.branch      Configuration branch.
     %
     %   Branches organize the configuration tree. Each dictionary entry
@@ -7,9 +7,6 @@ classdef branch < handle & ana.type.dict
     %% PROPERTIES
     properties(SetAccess = protected)
         Index = strings(1,0)            % Branch index (local part only).
-
-        PrivateParent_ = [];            % Parent branch.
-        PrivateScheme_ = [];            % Scheme node (if available).
     end
 
     properties (Access = private)
@@ -43,6 +40,9 @@ classdef branch < handle & ana.type.dict
                     error("ANA:Config:InvalidBranchScheme", "Expected a scheme for this kind of branch.")
                 end
                 obj.PrivateScheme_ = sch;
+                if strcmp(kind, 'config')
+                    obj.PrivateType_ = sch.type();
+                end
                 if isempty(location)
                     doc = sch.Scheme;
                     if isfield(doc, 'key')
@@ -66,6 +66,44 @@ classdef branch < handle & ana.type.dict
             end
         end
 
+        function disp(obj)
+            disp@ana.type.dict(obj);
+        end
+
+        function display(obj) %#ok<DISPLAY>
+            ana.type.display(obj, inputname(1));
+        end
+
+        function data = get(obj)
+            %GET Return the values of the branch's immediate children.
+            names = obj.fieldnames();
+            if all(cellfun(@isvarname, names))
+                data = struct();
+            else
+                data = ana.type.dict();
+            end
+            for k = 1:numel(names)
+                child = doGet(obj, names{k});
+                data.(names{k}) = child.get();
+            end
+        end
+
+        function [partial, missing] = ispartial(obj, missing, key)
+            %ISPARTIAL Check the branch's children for missing required values.
+            arguments
+                obj
+                missing = {}
+                key = {}
+            end
+            partial = false;
+            names = obj.fieldnames();
+            for k = 1:numel(names)
+                child = doGet(obj, names{k});
+                [childPartial, missing] = child.ispartial(missing, [key; names(k)]);
+                partial = partial || childPartial;
+            end
+        end
+
         function res = index(obj)
             %INDEX Get the navigation path as a row vector of string segments.
             if isempty(obj.PrivateParent_)
@@ -83,6 +121,39 @@ classdef branch < handle & ana.type.dict
                 child = doGet(obj, name);
                 obj = rmfield@ana.type.dict(obj, name);
                 child.PrivateParent_ = [];
+            end
+        end
+    end
+
+    methods (Hidden, Access=protected)
+        function save_(obj, fd, options)
+            %SAVE_ Emit the child nodes as a YAML mapping.
+            arguments
+                obj
+                fd (1,1) double
+                options.Level (1,1) {mustBeInteger,mustBeNonnegative} = 0
+                options.Comment (1,1) {mustBeNumericOrLogical} = true
+            end
+            names = obj.fieldnames();
+            if isempty(names)
+                if options.Level == 0
+                    fprintf(fd, "{}\n");
+                else
+                    fprintf(fd, " {}");
+                end
+                return
+            end
+
+            for k = 1:numel(names)
+                if k > 1 || options.Level > 0
+                    fprintf(fd, "\n");
+                end
+                writeYamlKey_(obj, fd, names{k}, options.Level);
+                child = doGet(obj, names{k});
+                save_(child, fd, Level=options.Level+1, Comment=options.Comment);
+            end
+            if options.Level == 0
+                fprintf(fd, "\n");
             end
         end
     end

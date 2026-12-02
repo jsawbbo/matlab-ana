@@ -6,11 +6,13 @@ classdef testfile < matlab.unittest.TestCase
             parent = ana.config.branch('project');
             cfg = ana.config.file(filename, Scheme=testfile.scheme(), Parent=parent);
 
+            testCase.verifyTrue(isa(cfg, 'ana.config.node.base'));
             testCase.verifyTrue(parent.settings == cfg);
             testCase.verifyEqual(index(cfg), ["project", "settings"]);
             testCase.verifyEqual(fieldnames(cfg), {'inner'});
             testCase.verifyTrue(isfield(cfg, 'inner'));
             count = cfg.inner.count;
+            testCase.verifyTrue(count.root() == parent);
             testCase.verifyEqual(get(count), 3);
 
             parent.settings.inner.count = 8;
@@ -39,6 +41,31 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyFalse(isfield(reloaded, 'version'));
             data = ana.file.yaml.load(filename);
             testCase.verifyEqual(data.version, "1.0");
+            testCase.verifyEqual(data.settings, expected);
+            testCase.verifyFalse(isfield(data, 'inner'));
+        end
+
+        function savesEmptyNamedDictionaryAsMapping(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            cfg = ana.config.file(filename, Scheme=testfile.scheme());
+            cfg.rmfield('inner');
+            cfg.save();
+
+            data = ana.file.yaml.load(filename);
+            testCase.verifyEqual(data.settings, struct());
+        end
+
+        function savesYamlKeywordAsStringKey(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            scheme = testfile.scheme();
+            scheme.key = '/project/on';
+            cfg = ana.config.file(filename, Scheme=scheme);
+            cfg.save();
+
+            data = ana.file.yaml.load(filename);
+            testCase.verifyEqual(data.on, cfg.get());
         end
 
         function supportsAnUnschemedMapping(testCase)
