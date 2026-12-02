@@ -46,7 +46,7 @@ classdef session < handle
 
 
     %% PROPERTIES
-    properties(Access=protected)
+    properties(SetAccess=protected)
         Config ana.config.branch            % Configuration tree.
     end
 
@@ -82,9 +82,9 @@ classdef session < handle
                 configdir = ana.os.paths('configdir');
                 storage = ana.config.file(configdir/"storage.yml", Scheme="/ana/storage");
 
-                %TODO:
-                % obj.Config.ana = ana.config.branch(Scheme="/ana");
-                % obj.Config.ana.storage = storage;
+                % setup Config
+                obj.Config.ana = ana.config.branch(Scheme="/ana");
+                obj.Config.ana.storage = storage;
 
                 % fill standard aliases from general config
                 searchpath = storage.searchpath;
