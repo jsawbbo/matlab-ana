@@ -1,6 +1,8 @@
 function save(filename,data,options)
     %ana.file.yaml.save     Save a YAML file.
     %
+    % Indentation sets the number of spaces per block level (default 2).
+    %
     % See also: ana.file.yaml.dump
     %
     
@@ -8,10 +10,11 @@ function save(filename,data,options)
         filename (1, :) 
         data
         options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = "block"
+        options.Indentation = 2
     end
     
     filename = ana.fs.path(filename);
-    yamlString = ana.file.yaml.dump(data, Style=options.Style);
+    yamlString = ana.file.yaml.dump(data, Style=options.Style, Indentation=options.Indentation);
 
     folder = fileparts(filename);
     if strlength(folder) > 1 && ~isfolder(folder)

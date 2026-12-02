@@ -1,7 +1,8 @@
 function result = dump(data,options)
     %ana.file.yaml.dump     Dump to YAML formatted string.
     %
-    %  This functions dumps Matlab types to a YAML format.
+    %   Converts MATLAB data to YAML. Indentation sets the number of spaces
+    %   per block level (2 through 9, default 2).
     %
     %TODO:
     %- add more dumper options (see
@@ -9,6 +10,7 @@ function result = dump(data,options)
     arguments
         data
         options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = "block"
+        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = 2
     end
 
     ana.external("snakeyaml");
@@ -23,6 +25,7 @@ function result = dump(data,options)
         exception.rethrow;
     end
     dumperOptions = DumperOptions();
+    dumperOptions.setIndent(int32(options.Indentation));
     setFlowStyle(dumperOptions, options.Style);
     result = Yaml(dumperOptions).dump(javaData);
     result = string(result);
