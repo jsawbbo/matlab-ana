@@ -10,7 +10,7 @@ function result = dump(data,options)
     arguments
         data
         options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = ana.default.YAMLStyle
-        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = ana.default.YAMLIndentation
+        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = ana.default.Indentation
     end
 
     ana.external("snakeyaml");

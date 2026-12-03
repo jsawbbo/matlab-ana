@@ -10,7 +10,7 @@ function save(filename,data,options)
         filename (1, :) 
         data
         options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = ana.default.YAMLStyle
-        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = ana.default.YAMLIndentation
+        options.Indentation (1,1) double {mustBeMember(options.Indentation, 2:9)} = ana.default.Indentation
     end
     
     filename = ana.fs.path(filename);

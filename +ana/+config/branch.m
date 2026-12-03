@@ -151,7 +151,7 @@ classdef branch < ana.config.node.base & ana.type.dict
                 if k > 1 || options.Level > 0
                     fprintf(fd, "\n");
                 end
-                indent_s = pad("", ana.default.YAMLIndentation*options.Level);
+                indent_s = pad("", ana.default.Indentation*options.Level);
                 fprintf(fd, "%s%s:", indent_s, ana.file.yaml.key2str(names{k}));
                 child = doGet(obj, names{k});
                 save_(child, fd, Level=options.Level+1, Comment=options.Comment);

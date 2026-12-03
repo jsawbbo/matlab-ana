@@ -584,7 +584,7 @@ classdef scheme
             meta = obj.Scheme.meta;
             if isfield(meta,'comment')
                 column_s = pad("", options.Column);
-                indent_s = pad("", options.Level*ana.default.YAMLIndentation); 
+                indent_s = pad("", options.Level*ana.default.Indentation); 
                 comment = strrep(meta.comment, sprintf('\r'), '');
                 lines = strsplit(comment, '\n', CollapseDelimiters=false);
                 if strlength(lines(end)) == 0
