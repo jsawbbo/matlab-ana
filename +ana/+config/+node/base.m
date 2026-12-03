@@ -17,14 +17,14 @@ classdef (Abstract) base < handle
         PrivateData_ = [];              % Representation of encapsulated data.
     end
 
-    %% INTERNAL
+    %% HELPER
     methods (Abstract, Hidden, Access=protected)
         %SAVE_      Emit node contents as YAML at the requested indentation level.
         %
         save_(obj, fd, options)
     end
 
-    %% GENERAL
+    %% MATLAB
     methods
         function disp(obj)
             save_(obj,1,Level=1,Comment=false);
@@ -37,47 +37,26 @@ classdef (Abstract) base < handle
     end        
 
     %% SCHEME
-    methods (Access = protected)
-        function res = initialize(obj) %#ok<STOUT,MANU>
-            %INITIALIZE     Initialize (if scheme is present)
-            error("ANA:logic:requiresImplementation", "Internal error: method requires implementation.")
-        end
+    methods (Abstract, Hidden, Access = protected)
+        %INITIALIZE     Initialize (if scheme is present).
+        %
+        res = initialize(obj)
 
-        function [valid,reason] = validate(obj,item) %#ok<STOUT,INUSD>
-            %VALIDATE   Validate an assignment.
-            %
-            %   This method shall return the validity of a set() operation, where
-            %   the argument (`item`) depends on the node type.
-            %
-            %   On failure it also returns a reason for failure (as string).
-            %
-            error("ANA:logic:requiresImplementation", "Internal error: method requires implementation.")
-        end
+        %VALIDATE   Validate an assignment.
+        %
+        %   This method shall return the validity of a set() operation, where
+        %   the argument (`item`) depends on the node type.
+        %
+        %   On failure it also returns a reason for failure (as string).
+        %
+        [valid,reason] = validate(obj,item)
     end
-
-    % methods (Abstract, Access = protected)
-    %     [valid,reason] = validate(obj,item)
-    %     res = initialize(obj)
-    % end
 
     %% OPERATORS
     methods
         function res = uplus(obj)
             %UPLUS      Dereference Matlab value.
             res = obj.get();
-        end
-    end
-
-    %% I/O
-    methods
-        function dump(obj, fd)
-            %DUMP   Write node contents as YAML to an open file or standard output.
-            %
-            arguments
-                obj
-                fd (1,1) double = 1
-            end
-            save_(obj,fd,Level=0);
         end
     end
 
@@ -98,15 +77,12 @@ classdef (Abstract) base < handle
         %GET        Return the contents as MATLAB values.
         %
         res = get(obj)
+
+        %SET        Set contents from MATLAB values.
+        set(obj,varargin)
     end
 
     methods
-        function set(obj,varargin)
-            %SET    Set entries.
-            %
-            error("ANA:logic:requiresImplementation", "Internal error: function or method should but is not implemented.")
-        end
-
         function clear(obj)
             %CLEAR  Clear content.
             %
@@ -149,6 +125,16 @@ classdef (Abstract) base < handle
             while ~isempty(res.PrivateParent_)
                 res = res.PrivateParent_;
             end
+        end
+
+        function res = dump(obj, fd)
+            %DUMP   Write node contents as YAML to an open file or standard output.
+            %
+            arguments
+                obj
+                fd (1,1) double = 1
+            end
+            save_(obj,fd,Level=0);
         end
     end
 end

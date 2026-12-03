@@ -3,6 +3,7 @@ classdef list < ana.config.node.base & ana.concept.paren
     %
     %   Parentheses return a child node for a single element and a cell
     %   array of child nodes for a multiple or empty selection.
+    %
 
     %% HELPER
     methods (Hidden, Access=protected)
