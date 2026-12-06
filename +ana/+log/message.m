@@ -42,12 +42,12 @@ function message(level, fmt, varargin)
         fprintf(formattedMessage);
     end
 
-    fd = ana.session().LogFile;
-    if ~isempty(fd)
-        try
-            fprintf(fd, formattedMessage);
-        catch
+    try
+        fd = ana.session().LogFile;
+        if ~isempty(fd)
+                fprintf(fd, formattedMessage);
         end
+    catch
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar

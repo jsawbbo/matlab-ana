@@ -9,7 +9,7 @@ function runtests(options)
     
     failures = struct('Folder', {}, 'Test', {}, 'Result', {});
     previous = [];
-    folders = [];
+    folders = []; %#ok<NASGU>
 
     % directories 
     if ~isempty(options.Directories)
@@ -43,8 +43,6 @@ function runtests(options)
     for k = 1:numel(folders)
         folder = folders(k);
 
-        fprintf("======== %s:\n", folder);
-
         % execute suite
         if ~isempty(previous)
             idx = [previous.Folder] == folder;
@@ -55,9 +53,10 @@ function runtests(options)
         end
 
         if isempty(suite)
-            warning("No matching tests found in %s", folder);
             continue
         end
+
+        fprintf("======== %s:\n", folder);
 
         results = run(suite);
 
@@ -89,6 +88,10 @@ function runtests(options)
 end
 
 function folders = findtests(path, folders)
+    if exist(path + "/disabled","file")
+        return
+    end
+    
     list = dir(path);
     for k = 1:numel(list)
         if list(k).isdir
@@ -97,8 +100,9 @@ function folders = findtests(path, folders)
                 otherwise
                     nextpath = path + "/" + string(list(k).name);
                     folders = findtests(nextpath, folders);
-                    folders = [nextpath; folders(:)];
             end
         end
     end
+
+    folders = [folders; path];
 end

@@ -5,12 +5,11 @@ classdef leaf < ana.config.node.base
 
     %% HELPER
     methods (Hidden, Access=protected)
-        function save_(obj,fd,options)
+        function serialize_(obj,wr,options)
             arguments
-                obj
-                fd (1,1) double
-                options.Level (1,1) {mustBeInteger,mustBeGreaterThan(options.Level,-1)} = 0
-                options.Comment (1,1) {mustBeNumericOrLogical} = true
+                obj ana.config.node.leaf
+                wr (1,1) ana.io.writer
+                options.Comment (1,1) {mustBeNumericOrLogical} = true %#ok<INUSA>
             end
 
             assert(~isa(obj.PrivateData_, 'ana.config.node.base'));
@@ -25,57 +24,34 @@ classdef leaf < ana.config.node.base
                 N = length(lines);
                 switch (extract(s,1))
                     case "-"
-                        indent_s = pad("", ana.default.Indentation*(options.Level-1));
-                        fprintf(fd,"\n");
+                        wr.indent(-1);
+                        wr.putln();
                         for i = 1:N
-                            fprintf(fd,"%s%s",indent_s,lines(i));
+                            wr.put("%s",lines(i));
                             if i < N
-                                fprintf(fd,"\n");
+                                wr.putln();
                             end
                         end
+                        wr.indent(+1);
                     case {"|",">"}
-                        indent_s = pad("", ana.default.Indentation*options.Level);
-                        fprintf(fd," %s\n", lines(1));
+                        wr.putln(" %s\n", lines(1));
                         for i = 2:N
-                            fprintf(fd,"%s%s",indent_s,strtrim(lines(i)));
+                            wr.put("%s",strtrim(lines(i)));
                             if i < N
-                                fprintf(fd,"\n");
+                                wr.putln();
                             end
                         end
                     otherwise
                         error("ANA:logic:requiresImplementation", "internal error: unexpected YAML format")
                 end
             else
-                fprintf(fd, " %s", s);
+                wr.put(" %s", s);
             end
         end
     end
     
     %% SCHEME
     methods (Access = protected)
-        function initialize(obj)
-            obj.PrivateData_ = [];
-            if ~isempty(obj.PrivateScheme_)
-                meta = obj.PrivateScheme_.meta();
-                if ~isempty(meta)
-                    meta = obj.PrivateScheme_.meta;
-                    if isfield(meta,"default")
-                        default = meta.default;
-
-                        if isstruct(default)
-                            if isfield(default,"eval")
-                                default = eval(meta.default.eval);
-                            else
-                                error("ANA:internal", "internal error: should not happend...")
-                            end
-                        end
-
-                        obj.PrivateData_ = default;
-                    end
-                end
-            end
-        end
-
         function [valid,reason] = validate(obj,value)
             if isa(value,"ana.config.node.base")
                 value = value.get();
@@ -127,75 +103,6 @@ classdef leaf < ana.config.node.base
                 end
             end
         end        
-    end
-
-    %% PUBLIC
-    methods
-        function obj = leaf(value,options)
-            arguments
-                value  = {}
-                options.Parent = [];
-                options.Scheme = [];
-            end
-
-            obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
-
-            if nargin == 0
-                obj.PrivateData_ = [];
-
-                obj.initialize();
-            elseif iscell(value)
-                error("ANA:scheme:invalidType", "cannot assign a cell to a leaf");
-            else
-                [valid,reason] = obj.validate(value);
-                if ~valid
-                    error("ANA:runtime", reason)
-                end
-
-                obj.PrivateData_ = value;
-            end
-        end
-
-        function res = get(obj,varargin)
-            %GET    Get content(s) as Matlab value.
-            %
-            % See also: ana.config.node.base.uplus
-            res = obj.PrivateData_;
-        end       
-
-        function obj = set(obj,value)
-            %SET    Set value.
-            %
-            %
-            %See also: ana.config.node.leaf.clear
-
-            % clear
-            if isequal(value,[])
-                obj.initialize();
-                return
-            end
-
-            % fix type
-            if ~isempty(obj.PrivateType_)
-                switch(obj.PrivateType_)
-                    case 'datetime'
-                        value = ana.type.datetime(value);
-                    otherwise
-                        % all good
-                end
-            end
-
-            % validate and assign
-            [valid,reason] = obj.validate(value);
-            if ~valid
-                error("ANA:runtime", reason)
-            end
-            if isa(value,"ana.config.node.leaf")
-                obj.PrivateData_ = value.get();
-            else
-                obj.PrivateData_ = value;
-            end
-        end
 
         function [res,missing] = ispartial(obj,missing,key)
             arguments
@@ -220,6 +127,97 @@ classdef leaf < ana.config.node.base
             % book keeping
             if res
                 missing{end+1} = strjoin(key,'.') + ":leaf";
+            end
+        end
+    end
+
+    %% GET/SET
+    methods
+        function reset(obj)
+            obj.PrivateData_ = [];
+
+            if obj.hasscheme()
+                meta = obj.PrivateScheme_.meta();
+                if isfield(meta,"default")
+                    default = meta.default;
+
+                    if ana.type.dict.iscompatible(default)
+                        if isfield(default,"eval")
+                            default = eval(meta.default.eval);
+                        else
+                            error("ANA:Config:UnexpectedScheme", "Internal error: unexpected scheme layout.")
+                        end
+                    end
+
+                    obj.PrivateData_ = default;
+                end
+            end
+        end
+
+        function res = get(obj,varargin)
+            %GET    Get content(s) as Matlab value.
+            %
+            % See also: ana.config.node.base.uplus
+            res = obj.PrivateData_;
+        end       
+
+        function obj = set(obj,value)
+            %SET    Set value.
+            %
+            %See also: ana.config.node.leaf.clear
+
+            % clear
+            if isequal(value,[])
+                obj.initialize();
+                return
+            end
+
+            % fix type
+            if ~isempty(obj.PrivateType_)
+                switch(obj.PrivateType_)
+                    case 'datetime'
+                        value = ana.type.datetime(value);
+                    otherwise
+                        % all good
+                end
+            end
+
+            % validate and assign
+            [valid,reason] = obj.validate(value);
+            if ~valid
+                error("ANA:Config:ValidationFailed", reason)
+            end
+            if isa(value,"ana.config.node.leaf")
+                obj.PrivateData_ = value.get();
+            else
+                obj.PrivateData_ = value;
+            end
+        end
+
+    end
+
+    %% PUBLIC
+    methods
+        function obj = leaf(value,options)
+            arguments
+                value  = {}
+                options.Parent = [];
+                options.Scheme = [];
+            end
+
+            obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
+
+            if nargin == 0
+                obj.reset();
+            elseif iscell(value)
+                error("ANA:Config:InvalidType", "Cannot assign a cell to a leaf");
+            else
+                [valid,reason] = obj.validate(value);
+                if ~valid
+                    error("ANA:Config:ValidationFailed", reason)
+                end
+
+                obj.PrivateData_ = value;
             end
         end
     end

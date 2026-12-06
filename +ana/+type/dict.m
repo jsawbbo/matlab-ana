@@ -24,6 +24,15 @@ classdef (HandleCompatible) dict < ana.concept.dot & ...
         PrivateData_ dictionary = dictionary(string.empty(1,0), cell.empty(1,0))
     end
 
+    %% 
+    methods (Static)
+        function res = iscompatible(s)
+            %ISCOMPATIBLE   Check if value is compatible with a dictionary.
+            %
+            res = (isstruct(s) && isscalar(s)) || isa(s, 'ana.type.dict');
+        end
+    end
+
     %% Helper
     methods
         function disp(obj)

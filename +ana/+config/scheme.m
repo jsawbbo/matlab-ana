@@ -374,6 +374,56 @@ classdef scheme
         end
     end
 
+    %% HELPER
+    methods(Hidden)
+        function follow = comment(obj,wr,options)
+            %COMMENT    Serialize comment.
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+                wr (1,1) ana.io.writer
+                options.Column (1,1)        % Target column for comments
+            end
+
+            assert(~isempty(obj.Scheme));
+
+            follow = true;
+            meta = obj.Scheme.meta;
+            if isfield(meta,'comment')
+                column_s = pad("", options.Column);
+                comment = strrep(meta.comment, sprintf('\r'), '');
+                lines = strsplit(comment, '\n', CollapseDelimiters=false);
+                if strlength(lines(end)) == 0
+                    lines = lines(1:end-1);
+                end
+
+                switch (obj.Scheme.type)
+                    case "category"
+                        cats = obj.Scheme.meta.rules;
+                        lines = ["Categories: " + strjoin([cats.value], ", "); ""; lines(:)];
+                end
+
+                for k = 1:numel(lines)
+                    fprintf(fd, "%s# %s%s\n", column_s, indent_s, lines{k});
+                end
+
+                switch (obj.Scheme.type)
+                    case "table"
+                        fprintf(fd, "%s# \n", column_s);
+                        fprintf(fd, "%s# %sEntries:\n", column_s, indent_s);
+
+                        for k = 1:numel(obj.Scheme.content)
+                            node = ana.config.scheme(obj.Scheme.content{k});
+                            fprintf(fd, "%s# %s- ""%s""\n", column_s, indent_s, node.Scheme.key);
+                            node.comment(fd,Column=options.Column,Level=options.Level+1);
+                        end
+
+                        follow = false;
+                end
+            end
+        end
+    end
+
     %% PUBLIC
     methods
         function obj = scheme(doc)
@@ -565,55 +615,6 @@ classdef scheme
                 end
             else
                 res = ana.config.scheme(res);
-            end
-        end
-
-        function follow = comment(obj,fd,options)
-            %COMMENT    Emit comment.
-            %
-            arguments
-                obj (1,1) ana.config.scheme
-                fd (1,1) double 
-                options.Column (1,1)        % Target column for comments
-                options.Level (1,1) = 0     % Nested comment level
-            end
-
-            assert(~isempty(obj.Scheme));
-
-            follow = true;
-            meta = obj.Scheme.meta;
-            if isfield(meta,'comment')
-                column_s = pad("", options.Column);
-                indent_s = pad("", options.Level*ana.default.Indentation); 
-                comment = strrep(meta.comment, sprintf('\r'), '');
-                lines = strsplit(comment, '\n', CollapseDelimiters=false);
-                if strlength(lines(end)) == 0
-                    lines = lines(1:end-1);
-                end
-
-                switch (obj.Scheme.type)
-                    case "category"
-                        cats = obj.Scheme.meta.rules;
-                        lines = ["Categories: " + strjoin([cats.value], ", "); ""; lines(:)];
-                end
-
-                for k = 1:numel(lines)
-                    fprintf(fd, "%s# %s%s\n", column_s, indent_s, lines{k});
-                end
-
-                switch (obj.Scheme.type)
-                    case "table"
-                        fprintf(fd, "%s# \n", column_s);
-                        fprintf(fd, "%s# %sEntries:\n", column_s, indent_s);
-
-                        for k = 1:numel(obj.Scheme.content)
-                            node = ana.config.scheme(obj.Scheme.content{k});
-                            fprintf(fd, "%s# %s- ""%s""\n", column_s, indent_s, node.Scheme.key);
-                            node.comment(fd,Column=options.Column,Level=options.Level+1);
-                        end
-
-                        follow = false;
-                end
             end
         end
     end

@@ -4,10 +4,10 @@ classdef testindentation < matlab.unittest.TestCase
             data = struct('outer', struct('inner', "value"));
 
             defaultLines = splitlines(ana.file.yaml.dump(data));
-            customLines = splitlines(ana.file.yaml.dump(data, Indentation=4));
+            customLines = splitlines(ana.file.yaml.dump(data, Indentation=7));
 
-            testCase.verifyEqual(defaultLines(2), "  inner: value");
-            testCase.verifyEqual(customLines(2), "    inner: value");
+            testCase.verifyEqual(defaultLines(2), pad("",ana.default.Indentation) + "inner: value");
+            testCase.verifyEqual(customLines(2), "       inner: value");
         end
 
         function saveWritesRequestedIndentation(testCase)

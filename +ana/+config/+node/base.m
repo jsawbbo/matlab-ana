@@ -19,16 +19,22 @@ classdef (Abstract) base < handle
 
     %% HELPER
     methods (Abstract, Hidden, Access=protected)
-        %SAVE_      Emit node contents as YAML at the requested indentation level.
+        %SERIALIZE_     Serialize node contents in YAML format.
         %
-        save_(obj, fd, options)
+        % This method serializes the content using ana.io.writer. 
+        %
+        % Options:
+        %   Comment     Boolean value indication if comments should appear in the output.
+        %
+        serialize_(obj, writer, options)
     end
 
     %% MATLAB
-    methods
+    methods(Hidden)
         function disp(obj)
-            save_(obj,1,Level=1,Comment=false);
-            fprintf("\n")
+            wr = ana.io.writer(FileID=1);
+            obj.serialize_(wr,Comment=false);
+            wr.putln();
         end
 
         function display(obj) %#ok<DISPLAY>
@@ -38,10 +44,6 @@ classdef (Abstract) base < handle
 
     %% SCHEME
     methods (Abstract, Hidden, Access = protected)
-        %INITIALIZE     Initialize (if scheme is present).
-        %
-        res = initialize(obj)
-
         %VALIDATE   Validate an assignment.
         %
         %   This method shall return the validity of a set() operation, where
@@ -50,6 +52,26 @@ classdef (Abstract) base < handle
         %   On failure it also returns a reason for failure (as string).
         %
         [valid,reason] = validate(obj,item)
+
+        %ISPARTIAL  Check for missing required values and report their paths.
+        %
+        % Syntax:
+        %   [partial,missing] = obj.ispartial();
+        %
+        % Input arguments missing and key are used internally.
+        % 
+        % This function returns the truth-value `partial` and a cell list of
+        % `missing` nodes by path (e.g. "ana.storage.searchpath").
+        %
+        [partial, missing] = ispartial(obj, missing, key)
+    end
+
+    methods(Hidden)
+        function res = hasscheme(obj)
+            %HASSCHEME  Check if a scheme is used.
+            %
+            res = ~isempty(obj.PrivateScheme_);
+        end
     end
 
     %% OPERATORS
@@ -62,38 +84,41 @@ classdef (Abstract) base < handle
 
     %% GET/SET
     methods (Abstract)
-        %ISPARTIAL  Check for missing required values and report their paths.
+        %SET        Assign contents from MATLAB values.
         %
-        % Syntax:
-        %   [partial,missing] = obj.ispartial();
+        % The implementation is node-type dependent. For a leaf, for example,
+        % this is
         %
-        % Input arguments missing and key are used internally.
-        % 
-        % This function returns the truth-value `partial` and a cell list of
-        % `missing` nodes by path (e.g. "ana.storage.searchpath").
+        %     obj.set(value)
         %
-        [partial, missing] = ispartial(obj, missing, key)
-
-        %GET        Return the contents as MATLAB values.
+        % while for a dict, this becomes
         %
-        res = get(obj)
-
-        %SET        Set contents from MATLAB values.
+        %     obj.set(key,value)
+        %
+        % Empty values are treated as values, not as instructions to
+        % remove contents.
+        %
+        % See also: get, clear, reset
         set(obj,varargin)
-    end
 
-    methods
-        function clear(obj)
-            %CLEAR  Clear content.
-            %
-            % Clear or re-initialize contents to default values.
-            %
-            % This is the same as
-            %
-            %   obj.set([])
-            %
-            obj.initialize();
-        end
+        %CLEAR      Remove contents.
+        %
+        % The implementation is node-type dependent. For container nodes,
+        % arguments may identify individual entries to be removed.
+        %
+        % Unlike reset(), this method does not restore scheme-defined
+        % defaults.
+        %
+        % See also: set, reset
+        clear(obj,varargin)
+
+        %RESET      Restore initial contents.
+        %
+        % This method resets the node contents according to the scheme.
+        % Without a scheme, the contents are cleared.
+        %
+        % See also: set, clear
+        reset(obj)
     end
 
     %% PUBLIC
@@ -118,7 +143,7 @@ classdef (Abstract) base < handle
             %ROOT       Find root node.
             %
             arguments
-                obj 
+                obj ana.config.node.base
             end
 
             res = obj;
@@ -127,14 +152,18 @@ classdef (Abstract) base < handle
             end
         end
 
-        function res = dump(obj, fd)
-            %DUMP   Write node contents as YAML to an open file or standard output.
+        function res = dump(obj,options)
+            %DUMP   Serialize node contents to a string.
             %
             arguments
-                obj
-                fd (1,1) double = 1
+                obj ana.config.node.base
+                options.Comment {mustBeNumericOrLogical} = false
             end
-            save_(obj,fd,Level=0);
+
+            wr = ana.io.writer();
+            obj.serialize_(wr,Comment=options.Comment);
+
+            res = string(wr);
         end
     end
 end
