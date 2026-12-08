@@ -161,7 +161,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                     end
                 elseif bitand(numel(varargin),1) == 0
                     for k = 1:2:nargin-1
-                        key = canonicalNames(obj, varargin{k});
+                        key = varargin{k};
                         value = varargin{k+1};
     
                         if isfield(obj.PrivateData_, key)
@@ -249,11 +249,11 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
     %% DOT ACCESS
     methods(Access=protected)
         function value = doGet(obj, name)
-            value = obj.PrivateData_.(canonicalNames(obj, name));
+            value = obj.PrivateData_.(name);
         end
 
         function tf = doHas(obj, name)
-            tf = isfield(obj.PrivateData_, canonicalNames(obj, name));
+            tf = isfield(obj.PrivateData_, name);
         end
 
         function obj = doSet(obj, name, value)
@@ -267,22 +267,6 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
     end
 
     methods (Access=private)
-        function names = canonicalNames(obj, names)
-            sch = obj.PrivateScheme_;
-            names = string(names);
-            if isempty(sch) || all(isfield(obj.PrivateData_, names), 'all') || ~isfield(sch.Scheme, 'content')
-                return
-            end
-
-            children = sch.Scheme.content;
-            for k = 1:numel(children)
-                child = children{k};
-                if isfield(child, 'aliases')
-                    names(ismember(names, string(child.aliases))) = string(child.key);
-                end
-            end
-        end
-
         function node = createChild(obj, sch)
             switch type(sch)
                 case "dict"
@@ -303,7 +287,6 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         end
         
         function obj = rmfield(obj, field)
-            field = canonicalNames(obj, field);
             if isfield(obj.PrivateData_, field)
                 obj.PrivateData_ = rmfield(obj.PrivateData_, field);
             end
