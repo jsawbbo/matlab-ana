@@ -24,7 +24,8 @@ classdef (Abstract) base < handle
     %% MATLAB
     methods(Hidden)
         function disp(obj)
-            wr = ana.io.writer(FileID=1);
+            wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
+            wr.indent(1);
             obj.serialize_(wr,Comment=false);
             wr.putln();
         end
@@ -138,7 +139,7 @@ classdef (Abstract) base < handle
                 options.Comment (1,1) {mustBeNumericOrLogical} = false
             end
 
-            wr = ana.io.writer();
+            wr = ana.io.writer(Indentation=ana.default.Indentation);
             obj.serialize_(wr,Comment=options.Comment);
 
             res = string(wr);

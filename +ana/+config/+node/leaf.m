@@ -53,13 +53,15 @@ classdef leaf < ana.config.node.base
                         end
                         wr.indent(+1);
                     case {"|",">"}
-                        wr.putln("%s\n", lines(1));
+                        wr.putln("%s", lines(1));
+                        wr.indent(1);
                         for i = 2:N
                             wr.put("%s",strtrim(lines(i)));
                             if i < N
                                 wr.putln();
                             end
                         end
+                        wr.indent(-1);
                     otherwise
                         error("ANA:logic:requiresImplementation", "internal error: unexpected YAML format")
                 end
