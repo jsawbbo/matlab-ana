@@ -180,6 +180,15 @@ classdef writer < handle
             end
         end
 
+        function obj = ensureln(obj)
+            %ENSURELN   Add a newline if not a line start.
+            %
+            if ~obj.AtLineStart_ 
+                obj.emit_(newline);
+                obj.AtLineStart_ = true;
+            end
+        end
+
         function obj = indent(obj, delta)
             %INDENT     Change indentation level.
             %

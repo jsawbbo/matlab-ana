@@ -90,6 +90,13 @@ classdef (Abstract, HandleCompatible) paren < matlab.mixin.indexing.RedefinesPar
             end
         end
     end
+
+    methods
+        function [varargout] = cat(varargin)
+            error("ANA:Concept:UnsupportedOperation", ...
+                "Concatenation is not supported for objects of this class.")
+        end
+    end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later

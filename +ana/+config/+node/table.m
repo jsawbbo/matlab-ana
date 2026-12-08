@@ -5,44 +5,52 @@ classdef table < ana.config.node.base & ana.concept.paren
     %   array of row nodes for a multiple or empty selection. Assigning a
     %   field at the next row index appends a row.
 
-    %% HELPER
-    methods (Hidden, Access=protected)
-        function save_(obj,fd,options)
+    %% MATLAB
+    methods(Hidden)
+        function disp(obj)
+            wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
+            wr.indent(2);
+            obj.serialize_(wr,Comment=false);
+            wr.putln();
+        end
+    end
+
+    %% INTERNAL
+    methods (Access=protected)
+        function serialize_(obj,wr,options)
             arguments
-                obj
-                fd (1,1) double
-                options.Level (1,1) {mustBeInteger,mustBeGreaterThan(options.Level,-1)} = 0
+                obj ana.config.node.table
+                wr (1,1) ana.io.writer
                 options.Comment (1,1) {mustBeNumericOrLogical} = true
             end
-
-            if ~isempty(obj)
-                indent_column = ana.default.Indentation*(options.Level-1);
-                for k = 1:numel(obj)
-                    node = obj.PrivateData_{k};
-                    
-                    if options.Level > 0
-                        indent_s = pad("", indent_column);
-                        fprintf(fd, "\n%s",indent_s);
-                    end
-
-                    fprintf(fd, "- ");
-                    save_(node,fd,Level=options.Level,Comment=options.Comment);
-                end
+        
+            if obj.isempty()
+                wr.put("[]");
+                return
             end
-        end        
-    end
-    
-    %% SCHEME
-    methods (Access = protected)
-        function initialize(obj)
-            obj.PrivateData_ = {};
-            if ~isempty(obj.PrivateScheme_)
-                obj.PrivateType_ = obj.PrivateScheme_.type();
-                % TODO 
-                % - allow a list to have default entries?
+        
+            % Sequences start one level up, unless already at root level.
+            level = wr.Level;
+            wr.indent(-1);
+        
+            for k = 1:numel(obj)
+                wr.ensureln();
+                wr.put(pad("-",wr.Indentation));
+                wr.indent(+1);
+        
+                node = obj.PrivateData_{k};
+                serialize_(node,wr,Comment=options.Comment);
+        
+                wr.indent(-1);
+            end
+        
+            if level > 0
+                wr.indent(+1);
             end
         end
-
+    end
+    
+    methods
         function [valid,reason] = validate(obj,value)
             reason = [];
 
@@ -62,6 +70,34 @@ classdef table < ana.config.node.base & ana.concept.paren
                 end
             end
         end        
+
+        function [complete,missing] = iscomplete(obj,missing,key)
+            arguments
+                obj ana.config.node.list
+                missing = {}
+                key = {}
+            end
+
+            complete = true;
+
+            % check list
+            if obj.hasscheme()
+                required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
+                complete = ~(~isempty(required) && required && isempty(obj.PrivateData_));
+            end
+
+            % book keeping
+            if ~complete
+                missing{end+1} = strjoin(key,'.');
+                return
+            end
+
+            % check children
+            for k = 1:numel(obj)
+                [tmp,missing] = obj.PrivateData_{k}.iscomplete(missing, [key;{sprintf("(%d)",k)}]);
+                complete = complete && tmp;
+            end
+        end
     end
 
     %% PUBLIC
@@ -75,7 +111,7 @@ classdef table < ana.config.node.base & ana.concept.paren
             end
 
             obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
-            obj.initialize();
+            obj.reset();
         end
 
         function res = get(obj,varargin)
@@ -95,7 +131,7 @@ classdef table < ana.config.node.base & ana.concept.paren
             % - return struct-array if variable names allow it
         end              
 
-        function obj = set(obj,varargin)
+        function set(obj,varargin)
             %SET    Set entry.
             %
             % Usage:
@@ -105,7 +141,7 @@ classdef table < ana.config.node.base & ana.concept.paren
             %
             %   inserts individual key-value pairs at given index or replaces it.
             %
-            %     node.set({{key=value,...},... })
+            %     node.set({{"key", value,...},... })
             %     node.set({struct,... })
             %     node.set(struct)
             %
@@ -115,7 +151,7 @@ classdef table < ana.config.node.base & ana.concept.paren
 
             % clear
             if isscalar(varargin) && isequal(varargin{1},[])
-                obj.initialize();
+                obj.reset();
                 return
             end
 
@@ -124,7 +160,7 @@ classdef table < ana.config.node.base & ana.concept.paren
 
             % validate and assign
             if isscalar(varargin)
-                obj.initialize();
+                obj.reset();
                 s = varargin{1};
                 if isstruct(s)
                     for k = 1:numel(s)
@@ -179,40 +215,31 @@ classdef table < ana.config.node.base & ana.concept.paren
             end
         end
 
-        function [res,missing] = ispartial(obj,missing,key)
-            arguments
-                obj ana.config.node.base
-                missing = {}
-                key = {}
-            end
+        function reset(obj)
+            obj.PrivateType_ = 'dict';
+            obj.PrivateData_ = {};
 
-            res = false;
-
-            % check list
             if ~isempty(obj.PrivateScheme_)
-                required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
-                res = ~isempty(required) && required && isempty(obj.PrivateData_);
+                % FIXME
             end
+        end
 
-            % book keeping
-            if res
-                missing{end+1} = strjoin(key,'.') + ":table";
-                return
+        function clear(obj,idx)
+            arguments
+                obj ana.config.node.table
+                idx = []
             end
-
-            % check children
-            res = false;
-            for k = 1:numel(obj)
-                [partial,missing] = obj.PrivateData_{k}.ispartial(missing, [key;{sprintf("(%d)",k)}]);
-                if partial
-                    res = true;
-                    return
-                end
+        
+            if nargin == 1
+                % TODO: remove parent links
+                obj.PrivateData_ = {};
+            else
+                obj.PrivateData_(idx) = [];
             end
         end
     end
 
-    %% PARENTHESES INDEXING
+    %% PAREN
     methods (Access=protected)
         function value = doParenGet(obj, indices)
             value = obj.PrivateData_(indices{:});
@@ -226,73 +253,11 @@ classdef table < ana.config.node.base & ana.concept.paren
         end
 
         function obj = doParenDelete(obj, indices)
-            obj.PrivateData_(indices{:}) = [];
-        end
-
-        function obj = parenAssign(obj, indexOp, varargin)
-            positions = rowAssignmentPositions(obj, indexOp);
-            if isempty(positions)
-                obj = parenAssign@ana.concept.paren(obj, indexOp, varargin{:});
-                return
-            end
-
-            for k = 1:numel(positions)
-                position = positions(k);
-                next = numel(obj) + 1;
-                if position > next
-                    error("ANA:runtime:invalidIndex", "index out of range")
-                elseif position == next
-                    row = ana.config.node.dict(Parent=obj, Scheme=obj.PrivateScheme_);
-                else
-                    row = obj.PrivateData_{position};
-                end
-                row.(indexOp(2:end)) = varargin{k};
-                if position == next
-                    obj.PrivateData_{position} = row;
-                end
-            end
-        end
-
-        function n = parenListLength(obj, indexOp, indexContext)
-            if indexContext == matlab.indexing.IndexingContext.Assignment
-                positions = rowAssignmentPositions(obj, indexOp);
-                if ~isempty(positions)
-                    n = numel(positions);
-                    return
-                end
-            end
-            n = parenListLength@ana.concept.paren(obj, indexOp, indexContext);
+            obj.clear(indices{:});
         end
     end
 
-    methods (Access=private)
-        function positions = rowAssignmentPositions(obj, indexOp)
-            % Handle chained writes that append a row or address each row
-            % directly. Ordinary multiple selections are cell arrays.
-            positions = [];
-            if isscalar(indexOp)
-                return
-            end
-
-            indices = indexOp(1).Indices;
-            if isscalar(indices) && isnumeric(indices{1})
-                selected = indices{1};
-                if any(selected(:) > numel(obj)) || (numel(selected) > 1 && indexOp(2).Type == "Dot")
-                    positions = selected;
-                end
-            end
-        end
-    end
-    
     methods (Access=public)
-        function out = value(obj)
-            out = obj.PrivateData_;
-        end
-        
-        function out = cat(dim,varargin)
-            error("ANA:internal:requiresImplementation", "Internal error: function or method should but is not implemented.")
-        end
-
         function data = cell(obj)
             data = obj.PrivateData_;
         end
@@ -317,12 +282,6 @@ classdef table < ana.config.node.base & ana.concept.paren
             tf = isempty(obj.PrivateData_);
         end
     end
-
-    methods (Static, Access=public)
-        function obj = empty()
-            obj = ana.config.node.table();
-        end
-    end   
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later

@@ -18,7 +18,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
     % See also: ana.config.node.base, ana.config.node.leaf, ana.type.dict
 
     %% INTERNAL
-    methods (Hidden,Access=protected)
+    methods (Access=protected)
         function serialize_(obj,wr,options)
             arguments
                 obj ana.config.node.dict
@@ -26,17 +26,18 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 options.Comment (1,1) {mustBeNumericOrLogical} = true
             end
 
-            parent_list = isa(obj.PrivateParent_, "ana.config.node.list") || isa(obj.PrivateParent_, "ana.config.node.table");
-
             keys = fieldnames(obj.PrivateData_);
-            N = length(keys);
-            for i = 1:N
-                if (wr.Level > 0) && (i == 1) && ~parent_list
-                    wr.putln();
-                end
-                node = obj.PrivateData_.(keys{i});
-                noindent = (i == 1) && parent_list;
-                
+
+            if isempty(keys)
+                wr.put("{}");
+                return
+            end
+
+            for k = 1:numel(keys)
+                wr.ensureln();
+
+                node = obj.PrivateData_.(keys{k});
+
                 % comment
                 if options.Comment && node.hasscheme()
                     follow_comments = node.PrivateScheme_.comment(wr,Column=wr.Level);
@@ -45,25 +46,27 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 end
 
                 % key
-                if ~noindent
-                    wr.indent(-1);
-                end
-                wr.put("%s: ", ana.file.yaml.key2str(keys{i}));
-                if ~noindent
-                    wr.indent(+1);
-                end
+                wr.put("%s: ", ana.file.yaml.key2str(keys{k}));
 
                 % value
                 wr.indent(+1);
                 serialize_(node,wr,Comment=follow_comments);
                 wr.indent(-1);
-        
-                % finalize
-                if (i < N) || (wr.Level == 0)
-                    wr.putln();
-                end
             end
-        end        
+        end
+
+        function node = build_(obj,sch)
+            switch type(sch)
+                case "dict"
+                    node = ana.config.node.dict(Parent=obj, Scheme=sch);
+                case "table"
+                    node = ana.config.node.table(Parent=obj, Scheme=sch);
+                case "list"
+                    node = ana.config.node.list(Parent=obj, Scheme=sch);
+                otherwise
+                    node = ana.config.node.leaf(Parent=obj, Scheme=sch);
+            end
+        end
     end
     
     methods 
@@ -245,7 +248,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                         end
                         
                         if ~isempty(sch)
-                            node = obj.build(obj, sch);
+                            node = obj.build_(sch);
                             node.set(value);
                             obj.PrivateData_.(key) = node;
                         elseif isempty(ana.config.typeid(value))
@@ -310,7 +313,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 content = obj.PrivateScheme_.content();
                 for k = 1:numel(content)
                     child = content{k};
-                    obj.PrivateData_.(child.key()) = obj.build(obj, child);
+                    obj.PrivateData_.(child.key()) = obj.build_(child);
                 end
             end
         end

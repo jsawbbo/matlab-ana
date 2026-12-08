@@ -87,21 +87,6 @@ classdef (Abstract) base < handle
         end
     end
 
-    methods(Static)
-        function node = build(obj,sch)
-            switch type(sch)
-                case "dict"
-                    node = ana.config.node.dict(Parent=obj, Scheme=sch);
-                case "table"
-                    node = ana.config.node.table(Parent=obj, Scheme=sch);
-                case "list"
-                    node = ana.config.node.list(Parent=obj, Scheme=sch);
-                otherwise
-                    node = ana.config.node.leaf(Parent=obj, Scheme=sch);
-            end
-        end
-    end
-
     %% OPERATORS
     methods
         function res = uplus(obj)

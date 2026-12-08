@@ -114,6 +114,14 @@ classdef leaf < ana.config.node.base
                 end
             end
 
+            % check arrays
+            if ~isscalar(value) && ~isnumeric(value) && ~islogical(value) ...
+                    && ~(ischar(value) && (isrow(value) || isempty(value)))
+                valid = false;
+                reason = "Only numeric and logical values may be array-valued.";
+                return
+            end
+            
             % check, if 'value' is an acceptable type
             T = ana.config.typeid(value);
             if isempty(T)
@@ -202,9 +210,18 @@ classdef leaf < ana.config.node.base
                 value = []
                 options.Parent = [];
                 options.Scheme = [];
+                options.Type (1,1) string = "*"
             end
         
             obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
+            if obj.hasscheme()
+                obj.PrivateType_ = obj.PrivateScheme_.type();
+                if isempty(obj.PrivateType_)
+                    obj.PrivateType_ = options.Type;
+                end
+            else
+                obj.PrivateType_ = options.Type;
+            end
         
             if nargin == 0
                 obj.reset();
