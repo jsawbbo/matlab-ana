@@ -347,33 +347,6 @@ classdef scheme
         end
     end
 
-    methods(Static)
-        function id = typeid(value)
-            %TYPEID   Infer type of Matlab value.
-            if islogical(value)
-                id = "logical";
-            elseif isnumeric(value)
-                if isempty(value)
-                    id = "*";
-                elseif isinteger(value)
-                    id = "integral";
-                else
-                    id = "numeric";
-                end
-            elseif ischar(value) || isstring(value)
-                id = "string";
-            elseif isa(value,"ana.fs.path")
-                id = "path";
-            elseif isa(value,"ana.type.url")
-                id = "url";
-            elseif isa(value,"datetime") || isa(value,"ana.type.datetime")
-                id = "datetime";
-            else
-                id = [];
-            end
-        end
-    end
-
     %% HELPER
     methods(Hidden)
         function follow = comment(obj,wr,options)
@@ -582,6 +555,27 @@ classdef scheme
             %
             assert(~isempty(obj.Scheme));
             res = obj.Scheme.meta;
+        end
+
+        function [value,defined] = default(obj)
+            %DEFAULT    Get default value.
+            %
+            assert(~isempty(obj.Scheme));
+            value = [];
+            defined = false;
+
+            meta = obj.Scheme.meta;
+            if isfield(meta,"default")
+                value = meta.default;
+                defined = true;
+                if ana.type.dict.iscompatible(value)
+                    if isfield(value,"eval")
+                        value = eval(meta.default.eval);
+                    else
+                        error("ANA:Config:UnexpectedScheme", "Internal error: unexpected scheme layout.")
+                    end
+                end
+            end
         end
 
         function res = config(obj)

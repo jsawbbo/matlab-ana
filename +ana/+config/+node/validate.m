@@ -1,5 +1,5 @@
 function [valid, reason] = validate(value, type, rules)
-    %VALIDATE       Config value validation in leafs.
+    %ana.config.node.validate       Config value validation in leafs.
     %
     % This function validates values in the configuration based on the 
     % meta information given in a scheme.

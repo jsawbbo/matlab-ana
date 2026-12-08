@@ -1,23 +1,42 @@
 classdef leaf < ana.config.node.base
-    %ana.config.node.leaf      Representation of a value.
+    %ana.config.node.leaf      Representation of a configuration value.
     %
-    % See also: ana.config.node.base
+    %   A leaf is a terminal node in the configuration hierarchy.
+    %   Unlike container nodes, it does not contain subordinate
+    %   configuration nodes.
+    %
+    %   A leaf encapsulates a value of a supported configuration type.
+    %   The value may be scalar or array-valued. Supported types are
+    %   identified by ana.config.typeid.
+    %
+    %   Leaves may be constructed and manipulated independently of a
+    %   scheme. Without a scheme, a leaf may hold any supported
+    %   configuration value, and its type may change upon assignment.
+    %
+    %   An associated scheme may constrain the type and contents of
+    %   the value, specify a default value, require the presence of
+    %   a value and provide documentation.
+    %
+    % See also: ana.config.node.base, ana.config.typeid
 
-    %% HELPER
-    methods (Hidden, Access=protected)
+    %% INTERNAL
+    methods (Access=protected)
         function serialize_(obj,wr,options)
             arguments
                 obj ana.config.node.leaf
                 wr (1,1) ana.io.writer
                 options.Comment (1,1) {mustBeNumericOrLogical} = true %#ok<INUSA>
             end
-
             assert(~isa(obj.PrivateData_, 'ana.config.node.base'));
+
             if isobject(obj.PrivateData_)
                 value = string(obj.PrivateData_);
             else
                 value = obj.PrivateData_;
             end
+
+            %TODO: this needs some rigorous testing for how YAML is interpreted in block context
+
             s = strtrim(ana.file.yaml.dump(value));
             lines = strsplit(s,"\n",CollapseDelimiters=false);
             if length(lines) > 1
@@ -34,7 +53,7 @@ classdef leaf < ana.config.node.base
                         end
                         wr.indent(+1);
                     case {"|",">"}
-                        wr.putln(" %s\n", lines(1));
+                        wr.putln("%s\n", lines(1));
                         for i = 2:N
                             wr.put("%s",strtrim(lines(i)));
                             if i < N
@@ -45,34 +64,68 @@ classdef leaf < ana.config.node.base
                         error("ANA:logic:requiresImplementation", "internal error: unexpected YAML format")
                 end
             else
-                wr.put(" %s", s);
+                wr.put("%s", s);
             end
         end
     end
-    
-    %% SCHEME
-    methods (Access = protected)
-        function [valid,reason] = validate(obj,value)
+
+    methods
+        function [valid,reason,value] = validate(obj,value)
+            %VALIDATE   Validate a prospective assignment.
+            %
+            %   Checks whether the supplied value is of a supported
+            %   configuration type and compatible with the type
+            %   constraints of the leaf.
+            %
+            %   If a scheme is associated with the leaf, additional
+            %   scheme-defined constraints are evaluated.
+            %
+            %   The contents of the leaf remain unchanged.
+            %
+            %   If validation fails, the method also returns a string
+            %   describing the reason for failure.
+            %
+            %   The optional third output argument returns the normalized
+            %   value, i.e. the representation that would be stored by
+            %   set() upon successful validation.
+            %
+            arguments
+                obj ana.config.node.leaf
+                value
+            end
+
+            % normalize value
             if isa(value,"ana.config.node.base")
                 value = value.get();
             end
 
+            if ~isempty(obj.PrivateType_) && ~isequal(value,[])
+                switch (obj.PrivateType_)
+                    case "datetime"
+                        try
+                            value = ana.type.datetime(value);
+                        catch me
+                            valid = false;
+                            reason = string(me.message);
+                            return
+                        end
+                end
+            end
+
             % check, if 'value' is an acceptable type
-            T = ana.config.scheme.typeid(value);
+            T = ana.config.typeid(value);
             if isempty(T)
                 valid = false;
-                reason = "invalid value type";
+                reason = "Invalid value type.";
                 return;
             end
             
             % check, what can be assigned
             reason = [];
-            if isempty(obj.PrivateType_) || strcmp(obj.PrivateType_, "*")
+            if isempty(obj.PrivateType_) || strcmp(obj.PrivateType_, "*") || strcmp(T, "*")
                 valid = true;
             else
                 switch (obj.PrivateType_)
-                    case "*"
-                        valid = true;
                     case "path"
                         valid = strcmp(T,"path") || strcmp(T,"string");
                     case "url"
@@ -84,13 +137,19 @@ classdef leaf < ana.config.node.base
                 end
                 
                 if ~valid
-                    reason = "data type cannot be changed";
+                    reason = "Data type cannot be changed.";
                     return
                 end
             end
 
             % additional checks in the scheme's meta struct
-            if ~isempty(obj.PrivateScheme_)
+            %TODO: 
+            % - this could be
+            %    if obj.hasscheme()
+            %        [valid,reason] = obj.PrivateScheme_.validate(value);
+            %    end
+            % - maybe also have obj.PrivateScheme_.isrequired()
+            if obj.hasscheme()
                 meta = obj.PrivateScheme_.meta();
                 if ~isempty(meta)
                     if isfield(meta, "rules")
@@ -99,126 +158,106 @@ classdef leaf < ana.config.node.base
                         rules = struct();
                     end
 
+                    % rule-based validation, see also scheme/README.md
                     [valid,reason] = ana.config.node.validate(value, obj.PrivateType_, rules);
                 end
             end
         end        
 
-        function [res,missing] = ispartial(obj,missing,key)
+        function [res,missing] = iscomplete(obj,missing,key)
             arguments
-                obj ana.config.node.base
+                obj ana.config.node.leaf
                 missing = {}
                 key = {}
             end
 
-            if isempty(obj.PrivateScheme_)
-                res = false;
+            if ~obj.hasscheme()
+                res = true;
                 return
             end
 
             % check
             required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
             if isempty(required) || ~required
-                res = false;
+                res = true;
             else
-                res = isequal(obj.PrivateData_,[]);
+                res = ~isequal(obj.PrivateData_,[]);
             end
 
             % book keeping
-            if res
+            if ~res
                 missing{end+1} = strjoin(key,'.') + ":leaf";
+                %TODO: The documentation promises paths, whereas the implementation returns type-annotated paths
             end
         end
-    end
-
-    %% GET/SET
-    methods
-        function reset(obj)
-            obj.PrivateData_ = [];
-
-            if obj.hasscheme()
-                meta = obj.PrivateScheme_.meta();
-                if isfield(meta,"default")
-                    default = meta.default;
-
-                    if ana.type.dict.iscompatible(default)
-                        if isfield(default,"eval")
-                            default = eval(meta.default.eval);
-                        else
-                            error("ANA:Config:UnexpectedScheme", "Internal error: unexpected scheme layout.")
-                        end
-                    end
-
-                    obj.PrivateData_ = default;
-                end
-            end
-        end
-
-        function res = get(obj,varargin)
-            %GET    Get content(s) as Matlab value.
-            %
-            % See also: ana.config.node.base.uplus
-            res = obj.PrivateData_;
-        end       
-
-        function obj = set(obj,value)
-            %SET    Set value.
-            %
-            %See also: ana.config.node.leaf.clear
-
-            % clear
-            if isequal(value,[])
-                obj.initialize();
-                return
-            end
-
-            % fix type
-            if ~isempty(obj.PrivateType_)
-                switch(obj.PrivateType_)
-                    case 'datetime'
-                        value = ana.type.datetime(value);
-                    otherwise
-                        % all good
-                end
-            end
-
-            % validate and assign
-            [valid,reason] = obj.validate(value);
-            if ~valid
-                error("ANA:Config:ValidationFailed", reason)
-            end
-            if isa(value,"ana.config.node.leaf")
-                obj.PrivateData_ = value.get();
-            else
-                obj.PrivateData_ = value;
-            end
-        end
-
     end
 
     %% PUBLIC
     methods
         function obj = leaf(value,options)
+            %LEAF       Construct an instance of this class.
+            %
             arguments
-                value  = {}
+                value = []
                 options.Parent = [];
                 options.Scheme = [];
             end
-
+        
             obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
-
+        
             if nargin == 0
                 obj.reset();
-            elseif iscell(value)
-                error("ANA:Config:InvalidType", "Cannot assign a cell to a leaf");
             else
-                [valid,reason] = obj.validate(value);
-                if ~valid
-                    error("ANA:Config:ValidationFailed", reason)
-                end
-
-                obj.PrivateData_ = value;
+                obj.set(value);
             end
+        end
+    end
+
+    methods
+        function res = get(obj)
+            arguments
+                obj ana.config.node.leaf
+            end
+
+            res = obj.PrivateData_;
+        end       
+
+        function set(obj,value)
+            arguments
+                obj ana.config.node.leaf
+                value
+            end
+
+            [valid,reason,value] = obj.validate(value);
+            if ~valid
+                error("ANA:Config:ValidationFailed", "%s", reason)
+            end
+
+            obj.PrivateData_ = value;
+        end
+
+        function clear(obj)
+            arguments
+                obj ana.config.node.leaf
+            end
+
+            obj.PrivateData_ = [];
+        end
+
+        function reset(obj)
+            arguments
+                obj ana.config.node.leaf
+            end
+        
+            if obj.hasscheme()
+                [value,defined] = obj.PrivateScheme_.default();
+                if defined
+                    obj.set(value);
+                    return
+                end
+            end
+        
+            obj.clear();
         end
     end
 end
