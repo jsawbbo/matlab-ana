@@ -188,8 +188,7 @@ classdef leaf < ana.config.node.base
 
             % book keeping
             if ~res
-                missing{end+1} = strjoin(key,'.') + ":leaf";
-                %TODO: The documentation promises paths, whereas the implementation returns type-annotated paths
+                missing{end+1} = strjoin(key,'.');
             end
         end
     end

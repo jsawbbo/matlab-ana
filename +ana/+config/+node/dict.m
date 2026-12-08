@@ -1,85 +1,126 @@
 classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
-    %ana.config.node.dict       A key-value pair mapping.
+    %ana.config.node.dict       Representation of a key-value mapping.
     %
+    %   A dictionary is a container node in the configuration hierarchy.
+    %   It contains subordinate configuration nodes identified by unique
+    %   string keys. The subordinate nodes may be of different node types.
     %
-    % 
+    %   Individual nodes are accessed through dot indexing, whereas get()
+    %   returns their contents as a scalar structure or an ana.type.dict
+    %   instance, depending on the compatibility of the keys with MATLAB
+    %   structure field names.
+    %
+    %   Dictionaries may be constructed and manipulated independently
+    %   of a scheme. An associated scheme defines the admissible keys,
+    %   the structure and constraints of subordinate nodes, their default
+    %   contents and documentation.
+    %
+    % See also: ana.config.node.base, ana.config.node.leaf, ana.type.dict
 
-    %% HELPER
+    %% INTERNAL
     methods (Hidden,Access=protected)
-        function save_(obj,fd,options)
+        function serialize_(obj,wr,options)
             arguments
-                obj
-                fd (1,1) double
-                options.Level (1,1) {mustBeInteger,mustBeGreaterThan(options.Level,-1)} = 0
+                obj ana.config.node.dict
+                wr (1,1) ana.io.writer
                 options.Comment (1,1) {mustBeNumericOrLogical} = true
             end
 
             parent_list = isa(obj.PrivateParent_, "ana.config.node.list") || isa(obj.PrivateParent_, "ana.config.node.table");
-            indent_column =ana.default.Indentation*options.Level;
-            indent_s = pad("", indent_column);
-            key = fieldnames(obj.PrivateData_);
-            N = length(key);
+
+            keys = fieldnames(obj.PrivateData_);
+            N = length(keys);
             for i = 1:N
-                if (options.Level > 0) && (i == 1) && ~parent_list
-                    fprintf(fd,"\n");
+                if (wr.Level > 0) && (i == 1) && ~parent_list
+                    wr.putln();
                 end
-                node = obj.PrivateData_.(key{i});
+                node = obj.PrivateData_.(keys{i});
                 noindent = (i == 1) && parent_list;
                 
                 % comment
-                if options.Comment && ~isempty(node.PrivateScheme_)
-                    follow_comments = node.PrivateScheme_.comment(fd,Column=indent_column);
+                if options.Comment && node.hasscheme()
+                    follow_comments = node.PrivateScheme_.comment(wr,Column=wr.Level);
                 else
                     follow_comments = options.Comment;
                 end
 
                 % key
                 if ~noindent
-                    fprintf(fd, indent_s);
+                    wr.indent(-1);
                 end
-                fprintf(fd, "%s:", ana.file.yaml.key2str(key{i}));
+                wr.put("%s: ", ana.file.yaml.key2str(keys{i}));
+                if ~noindent
+                    wr.indent(+1);
+                end
 
                 % value
-                try
-                    save_(node,fd,Level=options.Level+1,Comment=follow_comments);
-                catch me
-                    % FIXME what should we do?
-                    rethrow(me)
-                end
+                wr.indent(+1);
+                serialize_(node,wr,Comment=follow_comments);
+                wr.indent(-1);
         
                 % finalize
-                if (i < N) || (options.Level == 0)
-                    fprintf(fd, "\n");
+                if (i < N) || (wr.Level == 0)
+                    wr.putln();
                 end
             end
         end        
     end
     
-    %% SCHEME
-    methods (Access = protected)
-        function initialize(obj)
-            obj.PrivateData_ = ana.type.dict;
-            if ~isempty(obj.PrivateScheme_)
-                content = obj.PrivateScheme_.content();
-                for k = 1:numel(content)
-                    child = content{k};
-                    obj.PrivateData_.(child.key()) = createChild(obj, child);
-                end
-            end
-        end
-
+    methods 
         function [valid,reason] = validate(obj,key)
+            %VALIDATE   Validate a prospective key assignment.
+            %
+            %   Checks whether the supplied key is admissible according
+            %   to the associated scheme. Without a scheme, no
+            %   scheme-defined restrictions are imposed.
+            %
+            %   Validation of the value to be assigned is the
+            %   responsibility of the subordinate configuration node.
+            %
+            %   If validation fails, the method also returns a string
+            %   describing the reason for failure.
+            %
+             
             reason = [];
-            sch = obj.PrivateScheme_;
-            if isempty(sch)
-                valid = true;
-            else
-                valid = ~isempty(sch.get(key));
+
+            if obj.hasscheme()
+                valid = ~isempty(obj.PrivateScheme_.get(key));
                 if ~valid
-                    reason = sprintf("key '%s' is not in scheme", key);
+                    reason = sprintf("Key '%s' is not in scheme.", key);
                 end
+            else
+                valid = true;
             end
         end        
+
+        function [complete,missing] = iscomplete(obj,missing,key)
+            arguments
+                obj ana.config.node.dict
+                missing = {}
+                key = {}
+            end
+
+            complete = true;
+
+            %TODO: needs to be in the documentation, that "required" has no meaning for dict itself
+            % required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
+
+            % assemble list of keys
+            nodes = obj.PrivateData_;
+            names = fieldnames(nodes);
+
+            if obj.hasscheme()
+                %TODO: add keys to names, that are required in the scheme
+            end
+
+            % check existing
+            for k = 1:numel(names)
+                name = names{k};
+                node = nodes.(name);
+                [tmp,missing] = node.iscomplete(missing,[key;{name}]);
+                complete = complete && tmp;
+            end
+        end
     end
     
     %% PUBLIC
@@ -92,11 +133,18 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
             end
 
             obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
-            obj.initialize();
+            obj.reset();
         end
+    end
 
+    methods
         function res = get(obj)
             %GET Get the values of the nodes under their canonical keys.
+            %
+            arguments
+                obj ana.config.node.dict
+            end
+
             names = fieldnames(obj.PrivateData_);
             values = cell(size(names));
             for k = 1:numel(names)
@@ -111,138 +159,160 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
             end
         end
 
-        function obj = set(obj,varargin)
-            %SET    Set key-value pairs.
+        function set(obj,varargin)
+            %SET    Assign key-value pairs.
             %
-            % Usage:
+            % Syntax:
+            %   obj.set(key,value,...)
+            %   obj.set(key=value,...)
             %
-            %     node.set(key=value,...)
+            %   Assigns individual key-value pairs without modifying
+            %   other entries.
             %
-            %   sets individual key-value pairs in the table.
+            %   obj.set(struct)
+            %   obj.set(dict)
+            %   obj.set({key,value,...})
             %
-            %     node.set(struct)
-            %     node.set(ana.type.dict)
-            %     node.set({key=value,...})
+            %   Replaces the dictionary contents with the supplied
+            %   key-value mapping.
             %
-            %   resets the map and stores the key-value pairs in the table.
+            %   Empty values are treated as values, not as instructions
+            %   to remove entries. Use clear() to remove entries and
+            %   reset() to restore scheme-defined default contents.
             %
-            %See also: ana.config.node.dict.clear
-
-            persistent scope
-            if isempty(scope)
-                scope = 0;
-            else
-                scope = scope + 1;
+            %   An empty numeric array ([]) is interpreted as the absence
+            %   of a mapping and leaves the dictionary contents unchanged.
+            %
+            %   Assignment to an existing key does not change the kind
+            %   of the associated node. The assigned value must be
+            %   compatible with that node.
+            %
+            %   To associate a different kind of node with an existing
+            %   key, remove the entry first.
+            %
+            %   Existing configuration nodes without a parent may be
+            %   associated with new keys. The dictionary becomes the
+            %   parent of such nodes.
+            %
+            % See also: get, clear, reset
+            arguments
+                obj ana.config.node.dict
+            end
+            arguments(Repeating)
+                varargin
             end
 
-            % clear
+            % ignoring []
             if isscalar(varargin) && isequal(varargin{1},[])
-                obj.initialize();
                 return
             end
 
             % validate and assign
-            try
-                if isscalar(varargin)
-                    s = varargin{1};
-                    if (isstruct(s) && isscalar(s)) || isa(s, 'ana.type.dict')
-                        obj.initialize();
+            if isscalar(varargin)
+                s = varargin{1};
+                if ana.type.dict.iscompatible(s)
+                    obj.clear();
 
-                        fn = fieldnames(s);
-                        for k = 1:numel(fn)
-                            obj.set(fn{k},s.(fn{k}));
-                        end
-                    elseif iscell(s)
-                        obj.initialize();
-                        
-                        obj.set(s{:});
+                    fn = fieldnames(s);
+                    for k = 1:numel(fn)
+                        obj.set(fn{k},s.(fn{k}));
+                    end
+                elseif iscell(s)
+                    obj.clear();
+                    
+                    obj.set(s{:});
+                else
+                    error("ANA:Config:InvalidArgument", "Argument not recognized.")
+                end
+            elseif bitand(numel(varargin),1) == 0
+                for k = 1:2:numel(varargin)
+                    key = varargin{k};
+                    value = varargin{k+1};
+
+                    if isfield(obj.PrivateData_, key)
+                        node = obj.PrivateData_.(key);
+                        node.set(value);
                     else
-                        error("ANA:logic:invalidArgument", "argument not recognized")
-                    end
-                elseif bitand(numel(varargin),1) == 0
-                    for k = 1:2:nargin-1
-                        key = varargin{k};
-                        value = varargin{k+1};
-    
-                        if isfield(obj.PrivateData_, key)
-                            node = obj.PrivateData_.(key);
-                            node.set(value);
-                        else
-                            [valid,msg] = obj.validate(key);
-                            if ~valid
-                                error("ANA:runtime:validationFailed", msg)
-                            end
+                        [valid,msg] = obj.validate(key);
+                        if ~valid
+                            error("ANA:Config:ValidationFailed", "%s", msg)
+                        end
 
-                            if isempty(obj.PrivateScheme_)
-                                sch = [];
-                            else
-                                sch = obj.PrivateScheme_.get(key);
-                            end
-                            
-                            if ~isempty(sch)
-                                node = createChild(obj, sch);
-                                node.set(value);
+                        if obj.hasscheme()
+                            sch = obj.PrivateScheme_.get(key);
+                        else
+                            sch = [];
+                        end
+                        
+                        if ~isempty(sch)
+                            node = obj.build(obj, sch);
+                            node.set(value);
+                            obj.PrivateData_.(key) = node;
+                        elseif isempty(ana.config.typeid(value))
+                            if ana.type.dict.iscompatible(value)
+                                node = ana.config.node.dict(Parent=obj,Scheme=sch);
+                                node.set(value);            %VALIDATE   Validate a prospective key assignment.
+                                %
+                                %   Checks whether the supplied key is admissible according
+                                %   to the associated scheme. Without a scheme, no
+                                %   scheme-defined restrictions are imposed.
+                                %
+                                %   Validation of the value to be assigned is the
+                                %   responsibility of the subordinate configuration node.
+                                %
+                                %   If validation fails, the method also returns a string
+                                %   describing the reason for failure.
+                                %
+
                                 obj.PrivateData_.(key) = node;
-                            elseif isempty(ana.config.scheme.typeid(value))
-                                if isstruct(value) || isa(value, 'ana.type.dict')
-                                    node = ana.config.node.dict(Parent=obj,Scheme=sch);
-                                    node.set(value);
-    
-                                    obj.PrivateData_.(key) = node;
-                                elseif iscell(value)
-                                    node = ana.config.node.list(Parent=obj,Scheme=sch);
-                                    node.set(value);
-    
-                                    obj.PrivateData_.(key) = node;
-                                elseif isa(value, 'ana.config.node.base') % FIXME should only accept derived classes...
-                                    obj.PrivateData_.(key) = value;
-                                else
-                                    error("ANA:runtime:invalidType", "trying to assign invalid type for key '%s'", key)
+                            elseif iscell(value)
+                                node = ana.config.node.list(Parent=obj,Scheme=sch);
+                                node.set(value);
+
+                                obj.PrivateData_.(key) = node;
+                            elseif isa(value, 'ana.config.node.base') % FIXME should only accept derived classes...
+                                if ~isempty(value.PrivateParent_)
+                                    error("ANA:Config:AlreadyAssociated", "Value to be assigned already has a parent.")
                                 end
+                                value.PrivateParent_ = obj;
+                                obj.PrivateData_.(key) = value;
                             else
-                                obj.PrivateData_.(key) = ana.config.node.leaf(value,Parent=obj,Scheme=sch);
+                                error("ANA:Config:InvalidType", "Trying to assign invalid type for key '%s'.", key)
                             end
+                        else
+                            obj.PrivateData_.(key) = ana.config.node.leaf(value,Parent=obj,Scheme=sch);
                         end
                     end
-                else
-                    error("ANA:runtime:invalidArgument", "invalid arguments")
                 end
-    
-                if scope == 0
-                    % nothing to be done
-                else
-                    scope = scope - 1;
-                end
-            catch me
-                scope = 0;
-                rethrow(me);
+            else
+                error("ANA:Config:InvalidArgument", "Invalid argument count.")
             end
         end
 
-        function [res,missing] = ispartial(obj,missing,key)
+        function clear(obj,key)
             arguments
-                obj ana.config.node.base
-                missing = {}
-                key = {}
+                obj ana.config.node.dict
+                key = []
             end
-
-            %TODO: needs to be in the documentation, that "required" has no meaning for dict itself
-            % required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
-
-            % check
-            res = false;
-            nodes = obj.PrivateData_;
-            names = fieldnames(nodes);
-
-            for k = 1:numel(names)
-                name = names{k};
-                node = nodes.(name);
-                [partial,missing] = node.ispartial(missing,[key;{name}]);
-                res = res || partial;
+        
+            if nargin == 1
+                %TODO should we remove the parent link?
+                obj.PrivateData_ = ana.type.dict();
+            elseif isfield(obj.PrivateData_,key)
+                obj.PrivateData_ = rmfield(obj.PrivateData_,key);
             end
+        end
 
-            % book keeping
-            % nothing to do, reports are generated by children
+        function reset(obj)
+            obj.clear();
+
+            if obj.hasscheme()
+                content = obj.PrivateScheme_.content();
+                for k = 1:numel(content)
+                    child = content{k};
+                    obj.PrivateData_.(child.key()) = obj.build(obj, child);
+                end
+            end
         end
     end
 
@@ -266,21 +336,6 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         end
     end
 
-    methods (Access=private)
-        function node = createChild(obj, sch)
-            switch type(sch)
-                case "dict"
-                    node = ana.config.node.dict(Parent=obj, Scheme=sch);
-                case "table"
-                    node = ana.config.node.table(Parent=obj, Scheme=sch);
-                case "list"
-                    node = ana.config.node.list(Parent=obj, Scheme=sch);
-                otherwise
-                    node = ana.config.node.leaf(Parent=obj, Scheme=sch);
-            end
-        end
-    end
-    
     methods
         function fields = fieldnames(obj)
             fields = fieldnames(obj.PrivateData_);
@@ -288,6 +343,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         
         function obj = rmfield(obj, field)
             if isfield(obj.PrivateData_, field)
+                % FIXME see "remove parent" in clear
                 obj.PrivateData_ = rmfield(obj.PrivateData_, field);
             end
         end
