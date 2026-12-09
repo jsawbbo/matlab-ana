@@ -85,9 +85,8 @@ contract, not merely an implementation convenience.
 - Chained assignment through `ana.concept.dot` reads the child, applies the
   rest of the indexing operations and writes the child back through the setter.
   When adopting the mixin in a handle-based container, verify that this
-  write-back preserves child identity and validation behavior. Preserve
-  `ana.type.dict` as `HandleCompatible` because configuration branches inherit
-  from it.
+  write-back preserves child identity and validation behavior.
+- Preserve `ana.type.dict` as `HandleCompatible`.
 - `ana.concept.paren` provides shared parentheses indexing for the list and
   table nodes. Chained assignment writes the modified selection back at the
   original subscripts. `doParenGet` and `doParenSet` must use compatible
@@ -108,14 +107,14 @@ and dumping, `ana.type.node`, filesystem alias expansion/collapse and
 
 Configuration is intended to be schema-driven, verifiable and documented.
 
-- `ana.config.branch` inherits from the abstract handle class
-  `ana.config.node.base` and from `ana.type.dict`. It organizes the navigation
-  hierarchy and stores only immediate child branches, keyed by their local
-  names. `ana.config.file` inherits the same node contract through `branch`.
+- `ana.config.common` provides parent and optional scheme association for
+  branches and data nodes. `parent()` returns the immediate parent or `[]`.
+- `ana.config.branch` organizes the navigation hierarchy and stores immediate
+  child branches keyed by local name. `ana.config.file` inherits from `branch`.
   Attachment, replacement and removal must keep parent links consistent and
   preserve an acyclic tree.
-- `parent()` returns the immediate parent or `[]`. `dump()` returns YAML text
-  through the `serialize_` hook and `ana.io.writer`.
+- For data nodes, `dump()` returns YAML text through the `serialize_` hook and
+  `ana.io.writer`.
 - `validate()` checks a prospective assignment without changing contents.
   `iscomplete()` checks required contents. `clear()` removes contents, and
   `reset()` restores scheme defaults or clears contents in the absence of a
@@ -150,6 +149,9 @@ Configuration is intended to be schema-driven, verifiable and documented.
 ### Filesystem and storage
 
 - Use existing `ana.fs.path` and `ana.fs.alias` abstractions where appropriate.
+- `ana.fs.path()` and empty inputs create a path with no components. Use `"."`
+  for the current working directory and `"/"` for the root. Resolving an empty
+  path returns `[]`.
 - Preserve distinctions between relative paths, absolute paths, drive-qualified
   paths, network shares and aliases. Consider Windows and Linux behavior.
 - Aliases represent logical storage locations and should support portable
