@@ -37,12 +37,13 @@ source of truth for implemented APIs; this document provides design guidance.
 - Follow the existing `+ana` package hierarchy and lowercase package/class
   naming. Follow local conventions for public properties, private backing
   properties (e.g. `PrivateData_`) and method names.
-- Prefer `obj.method()` where it works. Keep protected `save_` calls in
-  function notation because custom dot dispatch can treat them as field lookups.
+- Prefer `obj.method()` where it works. Use function notation when custom dot
+  dispatch would treat a nonpublic method name as a key.
 - Prefer avoiding `private/` directories. Use one when a shared helper removes
   duplication, as `setSelection` does for the list and table nodes.
-- Document public functions and methods with MATLAB help comments. Explain
-  contracts, non-obvious behavior and limitations rather than restating code.
+- Add MATLAB help comments to every new function and method, including private
+  and local helpers. Explain its purpose, contract, and any non-obvious behavior
+  or limitations.
 - Prefer built-in MATLAB functionality where it provides the required semantics.
   Avoid undocumented internals and unnecessary dependencies.
 - Check the MATLAB release requirements and toolbox dependencies before using
@@ -112,7 +113,14 @@ Configuration is intended to be schema-driven, verifiable and documented.
   hierarchy and stores only immediate child branches, keyed by their local
   names. `ana.config.file` inherits the same node contract through `branch`.
   Attachment, replacement and removal must keep parent links consistent and
-  preserve an acyclic tree. `root()` follows the shared parent chain.
+  preserve an acyclic tree.
+- `parent()` returns the immediate parent or `[]`. `dump()` returns YAML text
+  through the `serialize_` hook and `ana.io.writer`.
+- `validate()` checks a prospective assignment without changing contents.
+  `iscomplete()` checks required contents. `clear()` removes contents, and
+  `reset()` restores scheme defaults or clears contents in the absence of a
+  scheme. On a dictionary, list, or table, `set([])` leaves the contents
+  unchanged when `[]` is supplied in place of the entire mapping or sequence.
 - Construct a branch from a navigation index or a branch scheme. Keep the
   scheme's registry index distinct from its navigation key when both are
   supplied. Determine the scheme kind independently of any default node type
@@ -129,9 +137,9 @@ Configuration is intended to be schema-driven, verifiable and documented.
 - Named configuration files save their dictionary under the local `Index`.
   Unnamed files use a flat mapping, and the loader accepts older flat files.
   Format branch and file mapping keys with the existing YAML writer.
-- Dictionary aliases resolve to the same node. Returned mappings and saved
-  YAML use canonical keys. In `/ana/storage`, `storage` is an alias for the
-  `searchpath` table.
+- Use the declared scheme key for lookup, assignment, and serialization of
+  configuration entries. For example, `/ana/storage` exposes its table as
+  `searchpath`.
 - Keep configuration formats declarative and as language-independent as practical.
   MATLAB-specific executable instructions should be identified explicitly as such,
   not presented as generic format semantics.
