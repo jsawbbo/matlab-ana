@@ -1,4 +1,4 @@
-classdef (Abstract) base < handle
+classdef (Abstract) base < ana.config.common
     %ana.config.node.base   Base class for configuration nodes and branches.
     %
     %   Configurations in ANA are organized hierarchically as trees.
@@ -15,8 +15,6 @@ classdef (Abstract) base < handle
 
     %% PROPERTIES
     properties (SetAccess=protected)
-        PrivateParent_ = [];            % Parent node.
-        PrivateScheme_ = [];            % Scheme node (if available).
         PrivateType_ = [];              % Node or data type.
         PrivateData_ = [];              % Representation of encapsulated data.
     end
@@ -79,30 +77,6 @@ classdef (Abstract) base < handle
         [complete, missing] = iscomplete(obj, missing, key)
     end
 
-    methods(Access=protected)
-        function unlink(obj)
-            %UNLINK     Remove the reference to the parent node.
-            %
-            %   Clears the parent reference without modifying the
-            %   contents of the parent. Intended for use by container
-            %   nodes when removing subordinate nodes.
-            %
-            arguments
-                obj ana.config.node.base
-            end
-
-            obj.PrivateParent_ = [];
-        end
-    end
-
-    methods
-        function res = hasscheme(obj)
-            %HASSCHEME  Check if a scheme is used.
-            %
-            res = ~isempty(obj.PrivateScheme_);
-        end
-    end
-
     %% OPERATORS
     methods
         function res = uplus(obj)
@@ -121,24 +95,7 @@ classdef (Abstract) base < handle
                 options.Scheme = [];
             end
 
-            obj.PrivateParent_ = options.Parent;
-
-            if ~isempty(options.Scheme)
-                obj.PrivateScheme_ = ana.config.scheme(options.Scheme);
-                obj.PrivateType_ = obj.PrivateScheme_.type();
-            end
-        end
-
-        function res = parent(obj)
-            %PARENT   Return the parent node.
-            %
-            %   Returns an empty array if the node has no parent.
-            %
-            arguments
-                obj ana.config.node.base
-            end
-
-            res = obj.PrivateParent_;
+            obj@ana.config.common(Parent=options.Parent,Scheme=options.Scheme);
         end
 
         function res = dump(obj,options)

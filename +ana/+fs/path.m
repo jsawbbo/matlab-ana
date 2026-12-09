@@ -56,7 +56,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             for i = 2:numel(varargin)
                 p = ana.fs.path(varargin{i});
                 if ~p.isrelative()
-                    error("ANA:runtime", "cannot concatenate non-relative paths.")
+                    error("ANA:Path:RelativePathsExpected", "Cannot concatenate non-relative paths.")
                 end
                 out.Parts = [out.Parts,p.Parts];
             end
@@ -149,7 +149,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             end
 
             if ~part.isrelative()
-                error("ANA:runtime", "expected a relative path")
+                error("ANA:Path:RelativePathsExpected", "Expected a relative path.")
             end
 
             res = obj;
@@ -175,7 +175,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
 
             loc = obj.resolve();
             if isempty(loc)
-                error("ana.fs.path:NoSuchLocation", "The file '%s' could not be resolved.", string(obj))
+                error("ANA:Path:NoSuchLocation", "The file '%s' could not be resolved.", string(obj))
             end
 
             res = string(loc);
@@ -209,7 +209,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                             case 'file'
                                 pathname = pathname.Path;
                             otherwise
-                                error("ANA:runtime", "not a filesystem path: '" + string(pathname) + "'")
+                                error("ANA:Path:InvalidPath", "Not a filesystem path: '" + string(pathname) + "'.")
                         end
                     else
                         pathname = string(pathname);

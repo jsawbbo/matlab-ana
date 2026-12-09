@@ -121,7 +121,7 @@ classdef table < ana.config.node.sequence
         
             % TODO:
             % - Return a structure array if all records have compatible
-            %   field names and identical field sets.
+            %   field names and identical field sets. -> see branch
         end
 
         function set(obj,varargin)
@@ -238,6 +238,26 @@ classdef table < ana.config.node.sequence
 
             obj.clear();
         end
+
+        function names = fieldnames(obj)
+            %FIELDNAMES     Get all field names.
+            %
+            arguments
+                obj ana.config.node.table
+            end
+
+            names = {};
+            if obj.hasscheme()
+                % FIXME (see dict.iscomplete)
+            else
+                for k = 1:numel(obj)
+                    child = obj(k);
+                    childNames = child.fieldnames();
+                    names = union(names, childNames, 'stable');
+                end
+            end
+        end
+            
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
