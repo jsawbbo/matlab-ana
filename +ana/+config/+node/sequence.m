@@ -83,7 +83,7 @@ classdef (Abstract) sequence < ana.config.node.base & ana.concept.paren
 
             % check children
             for k = 1:numel(obj)
-                [tmp,missing] = obj.PrivateData_{k}.iscomplete(missing, [key;{sprintf("(%d)",k)}]);
+                [tmp,missing] = obj.PrivateData_{k}.iscomplete(missing, [key;{sprintf('(%d)',k)}]);
                 complete = complete && tmp;
             end
         end

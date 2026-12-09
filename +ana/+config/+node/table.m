@@ -25,26 +25,72 @@ classdef table < ana.config.node.sequence
     %           ana.config.node.list
 
     %% INTERNAL
+    methods (Access=private)
+        function sch = recordScheme_(obj)
+            %RECORDSCHEME_ Use the table's column definitions as a dictionary scheme.
+            %
+
+            %TODO: 
+            %- ana.config.scheme may be a more appropriate place for this
+            sch = [];
+            if obj.hasscheme()
+                tableDoc = obj.PrivateScheme_.Scheme;
+
+                if isfield(tableDoc.meta,'label')
+                    label = tableDoc.meta.label;
+                else
+                    label = "Record";
+                end
+
+                recordDoc = struct(type="dict",...
+                    meta=struct(...
+                        label=label));
+
+                if isfield(tableDoc, 'content')
+                    recordDoc.content = tableDoc.content;
+                else
+                    error("ANA:Config:MissingContent", "Scheme definition for table lacks content.")
+                end
+
+                sch = ana.config.scheme(recordDoc);
+            end
+        end
+    end
+
     methods
         function [valid,reason] = validate(obj,value)
+            %VALIDATE Check the format and scheme constraints of a prospective record.
+            %
+            %   Accepts a mapping or a cell array of key-value pairs. When
+            %   a scheme is present, checks the fields with a separate
+            %   dictionary so the table and its records are unchanged.
+            arguments
+                obj ana.config.node.table
+                value
+            end
+            
             reason = [];
+            valid = ana.type.dict.iscompatible(value) || ...
+                (iscell(value) && bitand(numel(value),1) == 0);
+            if ~valid
+                reason = "Expected a mapping or key-value pairs.";
+                return
+            end
 
-            T = ana.config.scheme.typeid(value);
-            if isempty(obj.PrivateType_)
-                obj.PrivateType_ = T;
-            else
-                switch (obj.PrivateType_)
-                    case "*"
-                        valid = true;
-                    otherwise
-                        valid = strcmp(T, obj.PrivateType_);
-                end
-
-                if ~valid
-                    reason = "invalid type";
+            if obj.hasscheme()
+                record = ana.config.node.dict(Scheme=obj.recordScheme_());
+                try
+                    record.set(value);
+                catch me
+                    if ~ismember(string(me.identifier), ...
+                            ["ANA:Config:ValidationFailed", "ANA:Config:InvalidArgument", "ANA:Config:InvalidType"])
+                        rethrow(me)
+                    end
+                    valid = false;
+                    reason = string(me.message);
                 end
             end
-        end        
+        end
     end
 
     %% PUBLIC
@@ -124,38 +170,28 @@ classdef table < ana.config.node.sequence
                 return
             end
 
-            % get scheme
-            if obj.hasscheme()
-                sch = obj.PrivateScheme_.content();
-            else
-                sch = [];
-            end
+            sch = obj.recordScheme_();
 
             % validate and assign
             if isscalar(varargin)
-                obj.clear();
-                s = varargin{1};
-                if isstruct(s)
-                    for k = 1:numel(s)
-                        node = ana.config.node.dict(Parent=obj,Scheme=sch);
-                        node.set(s(k));
-
-                        obj.PrivateData_{k} = node;
-                    end
-                elseif iscell(s)
-                    for k = 1:numel(s)
-                        node = ana.config.node.dict(Parent=obj,Scheme=sch);
-                        if iscell(s{k}) ||  ana.type.dict.iscompatible(s{k})
-                            node.set(s{k});
-                        else
-                            error("ANA:Config:InvalidArgument", "Argument type not recognized.")
-                        end
-
-                        obj.PrivateData_{k} = node;
-                    end
-                else
+                records = varargin{1};
+                if isstruct(records)
+                    records = num2cell(records);
+                elseif ~iscell(records)
                     error("ANA:Config:InvalidArgument", "Argument type not recognized.")
                 end
+                nodes = {};
+                for k = 1:numel(records)
+                    value = records{k};
+                    if ~iscell(value) && ~ana.type.dict.iscompatible(value)
+                        error("ANA:Config:InvalidArgument", "Argument type not recognized.")
+                    end
+                    node = ana.config.node.dict(Parent=obj,Scheme=sch);
+                    node.set(value);
+                    nodes{k} = node; %#ok<AGROW>
+                end
+                obj.clear();
+                obj.PrivateData_ = nodes;
             elseif bitand(numel(varargin),1) == 0
                 for k = 1:2:numel(varargin)
                     idx = varargin{k};
@@ -188,11 +224,19 @@ classdef table < ana.config.node.sequence
         end
 
         function reset(obj)
-            obj.clear();
+            arguments
+                obj ana.config.node.table
+            end
 
             if obj.hasscheme()
-                % FIXME
+                [value,defined] = obj.PrivateScheme_.default();
+                if defined && ~isequal(value, [])
+                    obj.set(value);
+                    return
+                end
             end
+
+            obj.clear();
         end
     end
 end

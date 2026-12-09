@@ -171,6 +171,24 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(obj.get(), {});
         end
 
+        function resetRestoresDefaultRecords(testCase)
+            sch = testtable.rowScheme();
+            defaults = {struct('name', "first", 'count', 1), ...
+                        struct('name', "second", 'count', 2)};
+            sch.meta.default = defaults;
+            obj = ana.config.node.table(Scheme=sch);
+            testCase.verifyEqual(obj.get(), defaults);
+
+            obj.clear();
+            testCase.verifyEmpty(obj.get());
+            obj.set(1, {'name', "edited", 'count', 3});
+            obj.reset();
+
+            testCase.verifyEqual(obj.get(), defaults);
+            row = obj(1);
+            testCase.verifyTrue(row.parent() == obj);
+        end
+
         function setExistingRowReplacesItsContents(testCase)
             obj = ana.config.node.table();
             obj.set({struct('x',1), struct('x',2)});
@@ -315,7 +333,7 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 25);
         end
 
-        %% Schema-backed rows (in-memory synthetic schema)
+        %% Scheme-backed rows (in-memory synthetic scheme)
         function unschemedTableRowAllowsLeafTypeChange(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 2));
@@ -352,8 +370,12 @@ classdef testtable < matlab.unittest.TestCase
 
         function schemeRejectsIncompatibleFieldType(testCase)
             obj = ana.config.node.table(Scheme=testtable.rowScheme());
-            testCase.verifyError(@() obj.set(struct('name', 123, 'count', 2)), ...
+            original = struct('name', "original", 'count', 1);
+            obj.set(original);
+            rows = {struct('name', "valid", 'count', 2), struct('name', 123, 'count', 3)};
+            testCase.verifyError(@() obj.set(rows), ...
                 'ANA:Config:ValidationFailed');
+            testCase.verifyEqual(obj.get(), {original});
         end
 
         function schemeRejectsExistingFieldTypeChange(testCase)
@@ -382,17 +404,65 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEmpty(obj.get());
         end
 
-        function completenessChecksRequiredRowsAndTheirContents(testCase)
+        function validateUsesRecordSchemeWithoutChangingContents(testCase)
+            obj = ana.config.node.table(Scheme=testtable.rowScheme());
+            original = struct('name', "original", 'count', 1);
+            obj.set(original);
+            row = obj(1);
+
+            testCase.verifyTrue(obj.validate({'name', "candidate", 'count', 2}));
+            [valid, reason] = obj.validate(struct('count', "bad"));
+            testCase.verifyFalse(valid);
+            testCase.verifyNotEmpty(reason);
+            testCase.verifyFalse(obj.validate(struct('other', 3)));
+            testCase.verifyTrue(obj(1) == row);
+            testCase.verifyEqual(obj.get(), {original});
+        end
+
+        function requiredTableMustContainRecords(testCase)
             sch = testtable.rowScheme();
             sch.meta.rules.required = true;
-            sch.content{2}.meta.rules.required = true;
             obj = ana.config.node.table(Scheme=sch);
+        
             testCase.verifyFalse(obj.iscomplete());
+        
             obj.set(struct('count', 2));
             testCase.verifyTrue(obj.iscomplete());
-            count = obj(1).count;
-            count.clear();
+        
+            obj.clear();
             testCase.verifyFalse(obj.iscomplete());
+        end
+        
+        function completenessChecksRequiredRecordFields(testCase)
+            sch = testtable.rowScheme();
+            sch.content{2}.meta.rules.required = true;
+            obj = ana.config.node.table(Scheme=sch);
+        
+            testCase.verifyTrue(obj.iscomplete());
+        
+            obj.set(struct('count', 2));
+            testCase.verifyTrue(obj.iscomplete());
+        
+            row = obj(1);
+            count = row.count;
+            count.clear();
+        
+            testCase.verifyFalse(obj.iscomplete());
+        
+            count.set(2);
+            testCase.verifyTrue(obj.iscomplete());
+        end
+
+        function completenessDetectsAbsentRequiredRecordFields(testCase)
+            sch = testtable.rowScheme();
+            sch.content{2}.meta.rules.required = true;
+            obj = ana.config.node.table(Scheme=sch);
+
+            obj.set(struct('name',"alpha"));
+            testCase.verifyFalse(obj.iscomplete());
+
+            obj.set(1, {'count',2});
+            testCase.verifyTrue(obj.iscomplete());
         end
     end
 
