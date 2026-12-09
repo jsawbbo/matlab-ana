@@ -14,9 +14,10 @@ classdef scheme
     % For further information, see <a href="https://github.com/jsawbbo/matlab-ana/blob/main/scheme/README.md">scheme/README.md</a>.
 
     %TODO:
-    %- scheme could be a handle class - shouldn't it?
     %- make indentation configurable (start with making it a constant here)?
     %- add support for units
+    %- scan toolbox.yml (see scan())
+    %- implement lint() (see below)
         
     %% PROPERTIES
     properties (SetAccess = private)
@@ -102,6 +103,21 @@ classdef scheme
     end
 
     methods(Static)
+        function res = lint(filename)
+            %LINT   Check a scheme for potential issues and deficiencies.
+            %
+            %   Unlike validation, linting identifies issues that do not
+            %   necessarily render a scheme invalid, such as missing
+            %   documentation or presentation metadata.
+            %
+            arguments
+                filename (1,1) ana.fs.path
+            end
+
+            % FIXME
+            res = ana.file.yaml.load(+filename);
+        end
+
         function scan()
             %SCAN       Scan or re-scan scheme hierarchy.
             %
@@ -289,9 +305,13 @@ classdef scheme
             ana.file.yaml.save(cfgdir / "internal" / "schemes.yml", priv.catalog);
         end
 
-        function res = load(index)
+        function res = load(index,options)
             %LOAD       Load scheme file index.
             %
+            arguments
+                index (1,1) string 
+                options.Lint = false
+            end
 
             priv = ana.config.scheme.private();
             if isfield(priv.index, index)
@@ -299,7 +319,11 @@ classdef scheme
                 if ~isa(res, 'ana.fs.path')
                     return
                 elseif isfile(res)
-                    res = ana.file.yaml.load(res);
+                    if options.Lint
+                        res = ana.config.scheme.lint(res);
+                    else
+                        res = ana.file.yaml.load(res);
+                    end
                     priv.index.(index) = res;
                     return
                 end
@@ -317,33 +341,6 @@ classdef scheme
                 end
             end
             error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", index)
-        end
-    end
-
-    %% SCHEME
-    methods
-        function sch = get(obj,key)
-            %GET        Get child content by key.
-            %
-            
-            sch = [];
-
-            if obj.isempty() || ~isfield(obj.Scheme, 'content')
-                return
-            end
-
-            if ~iscell(obj.Scheme.content)
-                return
-            end
-
-            for k = 1:numel(obj.Scheme.content)
-                child = obj.Scheme.content{k};
-
-                if strcmp(child.key, key)
-                    sch = ana.config.scheme(child);
-                    return;
-                end
-            end
         end
     end
 
@@ -400,7 +397,7 @@ classdef scheme
     %% PUBLIC
     methods
         function obj = scheme(doc)
-            %SCHEME     Construct a singleton instance of this class
+            %SCHEME     Construct an instance of this class
             %
             arguments
                 doc (1,:) = []
@@ -482,8 +479,6 @@ classdef scheme
                 obj.Kind_ = 'branch';
             end
 
-            % default type
-
             % default label
             if ~isfield(doc.meta, 'label')
                 if isfield(doc, 'index')
@@ -493,10 +488,6 @@ classdef scheme
                     doc.meta.label = ana.string.title(p);
                 elseif isfield(doc, 'key')
                     doc.meta.label = ana.string.title(doc.key);
-                else
-                    % FIXME ana.log.warn
-                    warning('ANA:Scheme:MissingLabel', 'meta.label should be provided.')
-                    doc.meta.label = '-';
                 end
             end
 
@@ -609,6 +600,30 @@ classdef scheme
                 end
             else
                 res = ana.config.scheme(res);
+            end
+        end
+
+        function sch = get(obj,key)
+            %GET        Get child content by key.
+            %
+
+            sch = [];
+
+            if obj.isempty() || ~isfield(obj.Scheme, 'content')
+                return
+            end
+
+            if ~iscell(obj.Scheme.content)
+                return
+            end
+
+            for k = 1:numel(obj.Scheme.content)
+                child = obj.Scheme.content{k};
+
+                if strcmp(child.key, key)
+                    sch = ana.config.scheme(child);
+                    return;
+                end
             end
         end
     end
