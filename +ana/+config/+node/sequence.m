@@ -13,7 +13,7 @@ classdef (Abstract) sequence < ana.config.node.base & ana.concept.paren
     %   derived class.
     %
     % See also: ana.config.node.list, ana.config.node.table
-    
+
     %% MATLAB
     methods(Hidden)
         function disp(obj)
@@ -62,14 +62,14 @@ classdef (Abstract) sequence < ana.config.node.base & ana.concept.paren
     methods
         function [complete,missing] = iscomplete(obj,missing,key)
             arguments
-                obj ana.config.node.table
+                obj ana.config.node.sequence
                 missing = {}
                 key = {}
             end
 
             complete = true;
 
-            % check table
+            % check sequence
             if obj.hasscheme()
                 required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
                 complete = ~(~isempty(required) && required && isempty(obj.PrivateData_));

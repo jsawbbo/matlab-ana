@@ -1,4 +1,4 @@
-classdef list < ana.config.node.base & ana.concept.paren
+classdef list < ana.config.node.sequence
     %ana.config.node.list       Representation of a typed sequence of values.
     %
     %   A list represents an ordered sequence of configuration values
@@ -23,51 +23,7 @@ classdef list < ana.config.node.base & ana.concept.paren
     %
     % See also: ana.config.node.base, ana.config.node.leaf
 
-    %% MATLAB
-    methods(Hidden)
-        function disp(obj)
-            wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
-            wr.indent(2);
-            obj.serialize_(wr,Comment=false);
-            wr.ensureln();
-        end
-    end
-
     %% INTERNAL
-    methods (Access=protected)
-        function serialize_(obj,wr,options)
-            arguments
-                obj ana.config.node.list
-                wr (1,1) ana.io.writer
-                options.Comment (1,1) {mustBeNumericOrLogical} = true
-            end
-        
-            if obj.isempty()
-                wr.put("[]");
-                return
-            end
-        
-            % Sequences start one level up, unless already at root level.
-            level = wr.Level;
-            wr.indent(-1);
-        
-            for k = 1:numel(obj)
-                wr.ensureln();
-                wr.put(pad("-",wr.Indentation));
-                wr.indent(+1);
-        
-                node = obj.PrivateData_{k};
-                serialize_(node,wr,Comment=options.Comment);
-        
-                wr.indent(-1);
-            end
-        
-            if level > 0
-                wr.indent(+1);
-            end
-        end
-    end
-    
     methods
         function [valid,reason] = validate(obj,value)
             arguments
@@ -95,34 +51,6 @@ classdef list < ana.config.node.base & ana.concept.paren
                 reason = "Invalid type.";
             end
         end    
-
-        function [complete,missing] = iscomplete(obj,missing,key)
-            arguments
-                obj ana.config.node.list
-                missing = {}
-                key = {}
-            end
-
-            complete = true;
-
-            % check list
-            if obj.hasscheme()
-                required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
-                complete = ~(~isempty(required) && required && isempty(obj.PrivateData_));
-            end
-
-            % book keeping
-            if ~complete
-                missing{end+1} = strjoin(key,'.');
-                return
-            end
-
-            % check children
-            for k = 1:numel(obj)
-                [tmp,missing] = obj.PrivateData_{k}.iscomplete(missing, [key;{sprintf("(%d)",k)}]);
-                complete = complete && tmp;
-            end
-        end
     end
 
     %% PUBLIC
@@ -135,7 +63,7 @@ classdef list < ana.config.node.base & ana.concept.paren
                 options.Type (1,1) string = "*"
             end
 
-            obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
+            obj@ana.config.node.sequence(Parent=options.Parent,Scheme=options.Scheme);
             obj.PrivateType_ = options.Type;
             obj.reset();
         end
@@ -169,6 +97,10 @@ classdef list < ana.config.node.base & ana.concept.paren
             %   Replaces the list contents with the supplied sequence.
             %   For vectors, each element constitutes an individual
             %   entry. Use a cell array to assign array-valued entries.
+            %
+            %   An empty numeric array ([]) supplied instead of a
+            %   sequence is interpreted as the absence of an assignment
+            %   and leaves the list contents unchanged.
             %
             % See also: get, clear, reset
             arguments
@@ -223,13 +155,13 @@ classdef list < ana.config.node.base & ana.concept.paren
                     error("ANA:Config:InvalidArgument", "Argument not recognized.")
                 end
             elseif bitand(numel(varargin),1) == 0
-                for k = 1:2:nargin-1
+                for k = 1:2:numel(varargin)
                     idx = varargin{k};
                     value = varargin{k+1};
 
                     N = numel(obj);
 
-                    if idx > N+1
+                    if (idx > N+1) && (idx <= 0)
                         error("ANA:Config:InvalidIndex", "Index out of range.")
                     end
 
@@ -250,23 +182,6 @@ classdef list < ana.config.node.base & ana.concept.paren
             end
         end
 
-        function clear(obj,idx)
-            arguments
-                obj ana.config.node.list
-                idx = []
-            end
-    
-            if nargin == 1
-                for k = 1:numel(obj)
-                    obj.PrivateData_{k}.unlink();
-                end
-                obj.PrivateData_ = {};
-            else
-                obj.PrivateData_(idx).unlink();
-                obj.PrivateData_(idx) = [];
-            end
-        end
-
         function reset(obj)
             arguments
                 obj ana.config.node.list
@@ -284,50 +199,6 @@ classdef list < ana.config.node.base & ana.concept.paren
                 % - allow a list to have default entries
             end
         end        
-    end
-    
-    %% PAREN
-    methods (Access=protected)
-        function value = doParenGet(obj, indices)
-            value = obj.PrivateData_(indices{:});
-            if isscalar(value)
-                value = value{1};
-            end
-        end
-
-        function obj = doParenSet(obj, indices, value)
-            setSelection(obj, indices, value);
-        end
-
-        function obj = doParenDelete(obj, indices)
-            obj.clear(indices{:});
-        end
-    end
-
-    methods (Access=public)
-        function data = cell(obj)
-            data = obj.PrivateData_;
-        end
-
-        function n = numel(obj, varargin)
-            n = numel(obj.PrivateData_);
-        end
-
-        function n = length(obj)
-            n = length(obj.PrivateData_);
-        end
-
-        function s = size(obj, dim)
-            if nargin == 1
-                s = size(obj.PrivateData_);
-            else
-                s = size(obj.PrivateData_, dim);
-            end
-        end        
-
-        function tf = isempty(obj)
-            tf = isempty(obj.PrivateData_);
-        end
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar

@@ -1,4 +1,4 @@
-classdef table < ana.config.node.base & ana.concept.paren
+classdef table < ana.config.node.sequence
     %ana.config.node.table      Representation of a sequence of records.
     %
     %   A table represents an ordered sequence of configuration records.
@@ -24,51 +24,7 @@ classdef table < ana.config.node.base & ana.concept.paren
     % See also: ana.config.node.base, ana.config.node.dict,
     %           ana.config.node.list
 
-    %% MATLAB
-    methods(Hidden)
-        function disp(obj)
-            wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
-            wr.indent(2);
-            obj.serialize_(wr,Comment=false);
-            wr.ensureln();
-        end
-    end
-
     %% INTERNAL
-    methods (Access=protected)
-        function serialize_(obj,wr,options)
-            arguments
-                obj ana.config.node.table
-                wr (1,1) ana.io.writer
-                options.Comment (1,1) {mustBeNumericOrLogical} = true
-            end
-        
-            if obj.isempty()
-                wr.put("[]");
-                return
-            end
-        
-            % sequences start one level up, unless already at root level
-            level = wr.Level;
-            wr.indent(-1);
-        
-            for k = 1:numel(obj)
-                wr.ensureln();
-                wr.put(pad("-",wr.Indentation));
-                wr.indent(+1);
-        
-                node = obj.PrivateData_{k};
-                serialize_(node,wr,Comment=options.Comment);
-        
-                wr.indent(-1);
-            end
-        
-            if level > 0
-                wr.indent(+1);
-            end
-        end
-    end
-    
     methods
         function [valid,reason] = validate(obj,value)
             reason = [];
@@ -89,34 +45,6 @@ classdef table < ana.config.node.base & ana.concept.paren
                 end
             end
         end        
-
-        function [complete,missing] = iscomplete(obj,missing,key)
-            arguments
-                obj ana.config.node.table
-                missing = {}
-                key = {}
-            end
-
-            complete = true;
-
-            % check table
-            if obj.hasscheme()
-                required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
-                complete = ~(~isempty(required) && required && isempty(obj.PrivateData_));
-            end
-
-            % book keeping
-            if ~complete
-                missing{end+1} = strjoin(key,'.');
-                return
-            end
-
-            % check children
-            for k = 1:numel(obj)
-                [tmp,missing] = obj.PrivateData_{k}.iscomplete(missing, [key;{sprintf("(%d)",k)}]);
-                complete = complete && tmp;
-            end
-        end
     end
 
     %% PUBLIC
@@ -129,7 +57,7 @@ classdef table < ana.config.node.base & ana.concept.paren
                 options.Scheme = [];
             end
 
-            obj@ana.config.node.base(Parent=options.Parent,Scheme=options.Scheme);
+            obj@ana.config.node.sequence(Parent=options.Parent,Scheme=options.Scheme);
             obj.reset();
         end
 
@@ -156,6 +84,7 @@ classdef table < ana.config.node.base & ana.concept.paren
             % Syntax:
             %   obj.set(index,{key,value,...},...)
             %   obj.set(index,struct,...)
+            %   obj.set(index,ana.type.dict,...)
             %
             %   Assigns contents to individual records without
             %   modifying other records.
@@ -216,9 +145,7 @@ classdef table < ana.config.node.base & ana.concept.paren
                 elseif iscell(s)
                     for k = 1:numel(s)
                         node = ana.config.node.dict(Parent=obj,Scheme=sch);
-                        if iscell(s{k})
-                            node.set(s{k});
-                        elseif ana.type.dict.iscompatible(s{k})
+                        if iscell(s{k}) ||  ana.type.dict.iscompatible(s{k})
                             node.set(s{k});
                         else
                             error("ANA:Config:InvalidArgument", "Argument type not recognized.")
@@ -260,80 +187,12 @@ classdef table < ana.config.node.base & ana.concept.paren
             end
         end
 
-        function clear(obj,idx)
-            arguments
-                obj ana.config.node.table
-                idx = []
-            end
-        
-            if nargin == 1
-                nodes = obj.PrivateData_;
-            else
-                nodes = obj.PrivateData_(idx);
-            end
-        
-            for k = 1:numel(nodes)
-                unlink(nodes{k});
-            end
-        
-            if nargin == 1
-                obj.PrivateData_ = {};
-            else
-                obj.PrivateData_(idx) = [];
-            end
-        end
-
         function reset(obj)
-            obj.PrivateType_ = 'dict';
             obj.clear();
 
             if obj.hasscheme()
                 % FIXME
             end
-        end
-    end
-
-    %% PAREN
-    methods (Access=protected)
-        function value = doParenGet(obj, indices)
-            value = obj.PrivateData_(indices{:});
-            if isscalar(value)
-                value = value{1};
-            end
-        end
-
-        function obj = doParenSet(obj, indices, value)
-            setSelection(obj, indices, value);
-        end
-
-        function obj = doParenDelete(obj, indices)
-            obj.clear(indices{:});
-        end
-    end
-
-    methods (Access=public)
-        function data = cell(obj)
-            data = obj.PrivateData_;
-        end
-
-        function n = numel(obj, varargin)
-            n = numel(obj.PrivateData_);
-        end
-
-        function n = length(obj)
-            n = length(obj.PrivateData_);
-        end
-
-        function s = size(obj, dim)
-            if nargin == 1
-                s = size(obj.PrivateData_);
-            else
-                s = size(obj.PrivateData_, dim);
-            end
-        end        
-
-        function tf = isempty(obj)
-            tf = isempty(obj.PrivateData_);
         end
     end
 end
