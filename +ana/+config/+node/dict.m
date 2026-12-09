@@ -297,11 +297,19 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 obj ana.config.node.dict
                 key = []
             end
+
+            if isempty(obj.PrivateData_)
+                obj.PrivateData_ = ana.type.dict();
+            end
         
             if nargin == 1
-                %TODO should we remove the parent link?
+                fields = fieldnames(obj.PrivateData_);
+                for k = 1:numel(fields)
+                    obj.PrivateData_.(fields{k}).unlink();
+                end
                 obj.PrivateData_ = ana.type.dict();
             elseif isfield(obj.PrivateData_,key)
+                obj.PrivateData_.unlink();
                 obj.PrivateData_ = rmfield(obj.PrivateData_,key);
             end
         end
@@ -330,7 +338,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         end
 
         function obj = doSet(obj, name, value)
-            % Chained dot assignment has already updated the child handle.
+            % chained dot assignment has already updated the child handle
             if isa(value, 'ana.config.node.base') && doHas(obj, name) && ...
                     isequal(doGet(obj, name) == value, true)
                 return
@@ -346,7 +354,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         
         function obj = rmfield(obj, field)
             if isfield(obj.PrivateData_, field)
-                % FIXME see "remove parent" in clear
+                obj.PrivateData_.unlink();
                 obj.PrivateData_ = rmfield(obj.PrivateData_, field);
             end
         end

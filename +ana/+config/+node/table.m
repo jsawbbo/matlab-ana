@@ -1,9 +1,28 @@
 classdef table < ana.config.node.base & ana.concept.paren
-    %ana.config.node.table       Structure-array like node.
+    %ana.config.node.table      Representation of a sequence of records.
     %
-    %   Parentheses return a dictionary node for a single row and a cell
-    %   array of row nodes for a multiple or empty selection. Assigning a
-    %   field at the next row index appends a row.
+    %   A table represents an ordered sequence of configuration records.
+    %   Individual records are represented by dictionary nodes.
+    %
+    %   Unlike a list, which represents a sequence of values subject
+    %   to a common element type constraint, a table represents a
+    %   sequence of records that may conform to a common structural
+    %   definition.
+    %
+    %   Parenthesis indexing returns a dictionary node for a single
+    %   record and a cell array of dictionary nodes for a multiple
+    %   or empty selection.
+    %
+    %   The get() method returns the contents of the records as
+    %   MATLAB values.
+    %
+    %   Tables may be constructed and manipulated independently of
+    %   a scheme. An associated scheme defines the common record
+    %   structure and may impose additional constraints on individual
+    %   records and the table itself.
+    %
+    % See also: ana.config.node.base, ana.config.node.dict,
+    %           ana.config.node.list
 
     %% MATLAB
     methods(Hidden)
@@ -11,7 +30,7 @@ classdef table < ana.config.node.base & ana.concept.paren
             wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
             wr.indent(2);
             obj.serialize_(wr,Comment=false);
-            wr.putln();
+            wr.ensureln();
         end
     end
 
@@ -29,7 +48,7 @@ classdef table < ana.config.node.base & ana.concept.paren
                 return
             end
         
-            % Sequences start one level up, unless already at root level.
+            % sequences start one level up, unless already at root level
             level = wr.Level;
             wr.indent(-1);
         
@@ -73,14 +92,14 @@ classdef table < ana.config.node.base & ana.concept.paren
 
         function [complete,missing] = iscomplete(obj,missing,key)
             arguments
-                obj ana.config.node.list
+                obj ana.config.node.table
                 missing = {}
                 key = {}
             end
 
             complete = true;
 
-            % check list
+            % check table
             if obj.hasscheme()
                 required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
                 complete = ~(~isempty(required) && required && isempty(obj.PrivateData_));
@@ -103,7 +122,7 @@ classdef table < ana.config.node.base & ana.concept.paren
     %% PUBLIC
     methods
         function obj = table(options)
-            %TABLE      Construct an instance of this class
+            %TABLE      Construct an instance of this class.
             %
             arguments
                 options.Parent = [];
@@ -114,53 +133,78 @@ classdef table < ana.config.node.base & ana.concept.paren
             obj.reset();
         end
 
-        function res = get(obj,varargin)
-            %GET        Get content(s) as Matlab value.
+        function res = get(obj)
+            %GET        Get table contents as MATLAB values.
             %
-            if isempty(obj)
-                res = {};
-                return;
+            arguments
+                obj ana.config.node.table
             end
-
-            res = cell(numel(obj),1);
-            for k = 1:numel(obj)
+        
+            res = cell(size(obj.PrivateData_));
+            for k = 1:numel(res)
                 res{k} = obj.PrivateData_{k}.get();
             end
-
-            % TODO
-            % - return struct-array if variable names allow it
-        end              
+        
+            % TODO:
+            % - Return a structure array if all records have compatible
+            %   field names and identical field sets.
+        end
 
         function set(obj,varargin)
-            %SET    Set entry.
+            %SET    Assign table records.
             %
-            % Usage:
+            % Syntax:
+            %   obj.set(index,{key,value,...},...)
+            %   obj.set(index,struct,...)
             %
-            %     node.set(index,{key=value,...},...)
-            %     node.set(index,struct,...)
+            %   Assigns contents to individual records without
+            %   modifying other records.
             %
-            %   inserts individual key-value pairs at given index or replaces it.
+            %   Key-value pairs modify individual entries of a record,
+            %   whereas a mapping replaces its entire contents.
             %
-            %     node.set({{"key", value,...},... })
-            %     node.set({struct,... })
-            %     node.set(struct)
+            %   Records may be appended by assigning to the index
+            %   immediately following the last record.
             %
-            %   resets the list and stores the values in the list.
+            %   obj.set({{key,value,...},...})
+            %   obj.set({struct,...})
+            %   obj.set({ana.type.dict,...})
+            %   obj.set(structArray)
             %
-            %See also: ana.config.node.table.clear
+            %   Replaces the table contents with the supplied sequence
+            %   of records.
+            %
+            %   An empty numeric array ([]) supplied instead of a
+            %   sequence is interpreted as the absence of an assignment
+            %   and leaves the table contents unchanged.
+            %
+            %   Use clear() to remove records and reset() to restore
+            %   scheme-defined default contents.
+            %
+            % See also: get, clear, reset
 
-            % clear
+            arguments
+                obj ana.config.node.table
+            end
+            arguments(Repeating)
+                varargin
+            end
+
+            % no assignment
             if isscalar(varargin) && isequal(varargin{1},[])
-                obj.reset();
                 return
             end
 
             % get scheme
-            sch = obj.PrivateScheme_;
+            if obj.hasscheme()
+                sch = obj.PrivateScheme_.content();
+            else
+                sch = [];
+            end
 
             % validate and assign
             if isscalar(varargin)
-                obj.reset();
+                obj.clear();
                 s = varargin{1};
                 if isstruct(s)
                     for k = 1:numel(s)
@@ -173,54 +217,46 @@ classdef table < ana.config.node.base & ana.concept.paren
                     for k = 1:numel(s)
                         node = ana.config.node.dict(Parent=obj,Scheme=sch);
                         if iscell(s{k})
-                            args = s{k};
-                            node.set(args{:});
-                        elseif isstruct(s{k})
+                            node.set(s{k});
+                        elseif ana.type.dict.iscompatible(s{k})
                             node.set(s{k});
                         else
-                            error("ANA:logic:invalidArgument", "argument not recognized")
+                            error("ANA:Config:InvalidArgument", "Argument type not recognized.")
                         end
 
                         obj.PrivateData_{k} = node;
                     end
-                elseif isempty(s)
-                    % nothing to do
                 else
-                    error("ANA:logic:invalidArgument", "argument not recognized")
+                    error("ANA:Config:InvalidArgument", "Argument type not recognized.")
                 end
             elseif bitand(numel(varargin),1) == 0
-                for k = 1:2:nargin-1
+                for k = 1:2:numel(varargin)
                     idx = varargin{k};
                     kvpair = varargin{k+1};
 
                     n = numel(obj);
-                    if idx > n+1
-                        error("ANA:runtime:invalidIndex", "index out of range")
+                    if (idx > n+1) || (idx < 1)
+                        error("ANA:Config:InvalidIndex", "Index out of range.")
                     elseif idx == n+1
                         node = ana.config.node.dict(Parent=obj,Scheme=sch);
-                        obj.PrivateData_{idx} = node;
+                    else
+                        node = obj.PrivateData_{idx};
                     end
-
-                    node = obj.PrivateData_{idx};
+                    
                     if iscell(kvpair)
                         node.set(kvpair{:});
-                    elseif isstruct(kvpair)
+                    elseif ana.type.dict.iscompatible(kvpair)
                         node.set(kvpair);
                     else
-                        error("ANA:logic:invalidArgument", "argument not recognized")
+                        error("ANA:Config:InvalidArgument", "Argument type not recognized.")
+                    end
+                    
+                    if idx == n+1
+                        obj.PrivateData_{idx} = node;
                     end
                 end
             else
-                error("ANA:runtime:invalidArgument", "invalid arguments")
-            end
-        end
-
-        function reset(obj)
-            obj.PrivateType_ = 'dict';
-            obj.PrivateData_ = {};
-
-            if ~isempty(obj.PrivateScheme_)
-                % FIXME
+                error("ANA:Config:InvalidArgument", "Invalid arguments.")
             end
         end
 
@@ -231,10 +267,28 @@ classdef table < ana.config.node.base & ana.concept.paren
             end
         
             if nargin == 1
-                % TODO: remove parent links
+                nodes = obj.PrivateData_;
+            else
+                nodes = obj.PrivateData_(idx);
+            end
+        
+            for k = 1:numel(nodes)
+                unlink(nodes{k});
+            end
+        
+            if nargin == 1
                 obj.PrivateData_ = {};
             else
                 obj.PrivateData_(idx) = [];
+            end
+        end
+
+        function reset(obj)
+            obj.PrivateType_ = 'dict';
+            obj.clear();
+
+            if obj.hasscheme()
+                % FIXME
             end
         end
     end

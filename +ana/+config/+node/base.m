@@ -79,6 +79,22 @@ classdef (Abstract) base < handle
         [complete, missing] = iscomplete(obj, missing, key)
     end
 
+    methods(Access=protected)
+        function unlink(obj)
+            %UNLINK     Remove the reference to the parent node.
+            %
+            %   Clears the parent reference without modifying the
+            %   contents of the parent. Intended for use by container
+            %   nodes when removing subordinate nodes.
+            %
+            arguments
+                obj ana.config.node.base
+            end
+
+            obj.PrivateParent_ = [];
+        end
+    end
+
     methods
         function res = hasscheme(obj)
             %HASSCHEME  Check if a scheme is used.

@@ -49,9 +49,20 @@ classdef (Abstract, HandleCompatible) dot < ...
     %
     %       method(obj, ...)
     %
-    %   Chained indexing is forwarded to the retrieved content. Chained
-    %   assignment requires the initial field to exist and writes the
-    %   modified content back using doSet().
+    %   Only public instance methods are recognized as method calls by
+    %   the custom dot indexing implementation. Calls to protected or
+    %   private methods may be intercepted and interpreted as references
+    %   to named content, even when the caller has sufficient access
+    %   privileges.
+    %
+    %   Therefore, use function notation when invoking non-public
+    %   methods on other instances, including instances of related
+    %   classes:
+    %
+    %       method(obj, ...)       % Recommended.
+    %       obj.method(...)        % May fail due to custom indexing.
+    %
+    %   Function notation does not circumvent method access restrictions.
     %
     %   Limitations:
     %
@@ -59,8 +70,12 @@ classdef (Abstract, HandleCompatible) dot < ...
     %   - Intermediate fields are not created automatically.
     %   - Chained indexing involving method calls may not fully support
     %     multiple output arguments and comma-separated lists.
-    %   - The custom indexing behaviour applies to external access.
+    %   - The custom indexing behavior applies to external access.
     %     Method resolution within the class follows Matlab semantics.
+    %   - Method resolution on the instance itself within its class
+    %     follows native MATLAB semantics. Access to other instances
+    %     may invoke the custom indexing implementation, even from
+    %     within related classes.
     %
     %See also: matlab.mixin.indexing.RedefinesDot,
     %          matlab.mixin.indexing.OverridesPublicDotMethodCall

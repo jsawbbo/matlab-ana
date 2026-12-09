@@ -29,7 +29,7 @@ classdef list < ana.config.node.base & ana.concept.paren
             wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
             wr.indent(2);
             obj.serialize_(wr,Comment=false);
-            wr.putln();
+            wr.ensureln();
         end
     end
 
@@ -255,11 +255,14 @@ classdef list < ana.config.node.base & ana.concept.paren
                 obj ana.config.node.list
                 idx = []
             end
-        
+    
             if nargin == 1
-                % TODO: remove parent links
+                for k = 1:numel(obj)
+                    obj.PrivateData_{k}.unlink();
+                end
                 obj.PrivateData_ = {};
             else
+                obj.PrivateData_(idx).unlink();
                 obj.PrivateData_(idx) = [];
             end
         end

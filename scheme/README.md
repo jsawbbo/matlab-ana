@@ -1,11 +1,18 @@
 # Schemes
 
-The configuration provided with ANA (see ``ana.config``) is organized in a hierarchical structure,
-that may consist of several configuration files. To allow validation, as well as (graphical) 
-user-interface integration, configurations are accompanied by scheme files. 
+Configurations in ANA (see ``ana.config``) are organized hierarchically as trees and may
+consist of several configuration files. We distinguish between branches and data nodes:
+branches provide the organizational structure, whereas nodes represent configuration entries.
+Both may be hierarchical, but only nodes represent configuration data.
+
+The configuration system operates independently of schemes. Configuration nodes and files
+can be constructed and manipulated programmatically without an associated scheme.
+Schemes extend this data model with declarative semantics, such as type and structural
+constraints, validation rules, required contents, default values, documentation and
+(graphical) user-interface integration.
 
 *Note*:
-Throughout this document, optional configuration entries are denoted by ``[key]``.
+Throughout this document, optional scheme entries are denoted by ``[key]``.
 
 ## Format
 
@@ -16,17 +23,14 @@ A scheme file begins with the following header:
     version: "<version-string>"
     [index]: <branch-index>
 
-The ``branch-index`` specifies the location of the branch within the scheme and configuration hierarchy. 
-It takes the  form of a path (e.g., /ana/storage). If omitted, the index is automatically derived from 
+The ``branch-index`` specifies the location of the branch within the scheme and configuration hierarchy.
+It takes the form of a path (e.g., /ana/storage). If omitted, the index is automatically derived from
 the location of the scheme file within the directory hierarchy.
 
 It is followed by the body that depends on the kind of the scheme, which is either a
 1. ``configuration scheme`` - defining a persistent configuration based on a particular structure,
-2. ``branch scheme`` - defining a node in the scheme hierarchy, without describing data, or,
+2. ``branch scheme`` - defining an organizational branch in the scheme hierarchy, without describing data, or
 3. ``type scheme`` - defining a reusable data structure, including validation rules.
-
-
-
 
 #### Branch schemes
 
@@ -39,7 +43,7 @@ The minimal body of a branch scheme is
             <long description>
         [visibility]: <visibility-function>
 
-The ``key`` refers to the navigational path in the configuration tree. By default it is identical to the 
+The ``key`` refers to the navigational path in the configuration tree. By default it is identical to the
 scheme path and can be omitted.
 
 The ``meta`` information — as with any node in the scheme — is used for display purposes.
@@ -55,11 +59,11 @@ Type schemes follow the same semantics as the content (see below). The format is
     meta:
         <meta-information>
     [content]:
-    <content-definition>
+        <content-definition>
 
 Note: The top-level key is meaningful only for branch and configuration schemes. It is ignored in type schemes.
 
-For further information, see ''Content'' below.
+For further information, see [Node format](#node-format) below.
 
 #### Configuration schemes
 
@@ -75,10 +79,10 @@ contains the ``config`` entry:
         [ui]:
             <user-interface-definition>
     [content]:
-    <content-definition>
+        <content-definition>
 
 The ``config.file`` entry sets the filename. By default it is created from the navigation key under the default
-configuration save path (see ``ana.os.paths()``). Project configurations may instead use a settings path within 
+configuration save path (see ``ana.os.paths()``). Project configurations may instead use a settings path within
 the project tree, for example "{project}/settings/config.yml".
 
 TODO: key vs. file location persistence vs. expected sorting order (accessing ana.storage.cachedir should somehow be reflected in the config file path...)
@@ -92,55 +96,114 @@ where the component can be loaded with ana.config.ui as a configuration page. If
 provided, a generic editor will be used.
 
 ### Node format
-    
-Each configuration node is described in list form under ``content`` as:
+
+A named configuration node is described under ``content`` as:
 
     -   key: <node-key>
         type: <node-type>
         meta:
             <meta information...>
-        content:
-        <content definition>
+        [content]:
+            <content definition>
 
-The ``node key`` is a single word. Both navigation paths and node keys appear in the configuration (see e.g. ``ana.config.file``) 
-as structure-like keys. It is recommended to use Matlab identifiers.
+The ``node key`` is a single word. Both navigation paths and node keys appear in the configuration
+(see e.g. ``ana.config.file``) as structure-like keys. It is recommended to use MATLAB identifiers.
 
 A dictionary child may declare ``aliases`` as a list of alternate keys accepted
 for lookup and assignment. Aliases should be unique within the dictionary and
 distinct from its keys. Returned mappings and saved files use the canonical ``key``.
 
-There are thre fundamental branch types:
-- **dict** (ana.config.node.dict), 
-- **table** (ana.config.node.table), 
-- **list** (ana.config.node.list), and,
+#### Node kinds and value types
 
-For **dict** and **table**, the same form as above is used:
+The **node kind** determines how configuration data are organized, whereas the **value type**
+describes the data represented by a leaf or the entries of a list.
+
+There are four fundamental node kinds:
+
+- **leaf** (``ana.config.node.leaf``): a terminal node representing a single configuration
+  value, which may be array-valued where appropriate.
+- **dict** (``ana.config.node.dict``): a mapping of unique keys to subordinate nodes, which
+  may be of different node kinds and value types.
+- **list** (``ana.config.node.list``): an ordered sequence of leaves subject to a common
+  element type constraint.
+- **table** (``ana.config.node.table``): an ordered sequence of dictionaries conforming
+  to a common record definition.
+
+A scheme defines the node kind and, where applicable, the value or element type.
+For leaf nodes, the ``type`` field specifies the value type directly.
+
+In the absence of a scheme or an explicitly declared type, leaves may hold any supported
+configuration value, and the value type may change upon assignment. Lists likewise
+default to an unrestricted element type (``*``). A type can be specified programmatically
+using the ``Type`` constructor option; an associated scheme takes precedence.
+The declared type is a constraint on the contents, independent of the current value,
+and is retained when the contents are cleared or reset.
+
+#### Dictionaries and tables
+
+For **dict** and **table**, ``content`` is a list of named node definitions:
 
     -   key: "key-name"
         type: dict
         meta:
             <meta information...>
         content:
-        -   key: "key-name"
+        -   key: "child-key"
             type: <type-of-entry>
             meta:
                 <meta information...>
-            content:
-            <content definition>
+            [content]:
+                <content definition>
         ...
 
-While **list** only has a scalar content (without a key):
+For a dictionary, the definitions describe the individual entries. For a table,
+the same definitions describe the common structure of each record.
+
+#### Lists
+
+A **list** has a single, unnamed element definition under ``content``:
 
     -   key: "key-name"
         type: list
         meta:
             <meta information...>
         content:
-            type: <type-of-entry>
+            type: <leaf-type>
             meta:
                 <meta information...>
-            content:
-            <content definition>
+
+This is a scalar definition, not a sequence of node definitions. It specifies the common
+element type and any additional constraints on individual entries. The outer ``meta``
+describes the list itself; the inner ``meta`` describes its entries.
+
+Individual entries are represented by leaves. Dictionaries, tables and nested lists
+are not supported as list entries. The values of the leaves may themselves be array-valued
+where permitted by their value type.
+
+Unlike an array-valued leaf, a list allows its individual entries to be accessed,
+assigned and removed independently. When assigning list contents programmatically,
+a numeric, logical or string vector represents a sequence of individual values.
+A cell array can also be used and permits array-valued entries, e.g.
+``{[1,2], [3,4]}``.
+
+For example, a list of file extensions may be defined as:
+
+    -   key: extensions
+        type: list
+        meta:
+            label: File extensions
+        content:
+            type: string
+
+with the corresponding configuration:
+
+    extensions:
+    -   tif
+    -   tiff
+
+A list of search paths can be defined similarly, using ``path`` as its element type.
+
+#### Leaves
 
 **Leaf nodes** are described by
 
@@ -149,14 +212,74 @@ While **list** only has a scalar content (without a key):
         meta:
             <meta information...>
 
-Know leaf types are:
+Supported leaf types include:
+
 - **logical** (``true`` or ``false``),
-- **integral** (integer-valued numbers in general),
-- **numeric** (floating-point numbers),
-- **string** (strings),
+- **integral** (integer values),
+- **numeric** (floating-point values),
+- **string** (a single textual value, supplied as a scalar string or character vector),
 - **datetime** (see ``ana.type.datetime``),
-- **path** (see ``ana.fs.path``), and,
+- **path** (see ``ana.fs.path``), and
 - **url** (see ``ana.type.url``).
+
+See ``ana.config.typeid`` for the identification of MATLAB value types.
+In particular, MATLAB integer classes are distinguished from other numeric classes.
+
+Only numeric, integral and logical values may be array-valued. Other types represent
+single values. A leaf need not be a MATLAB scalar: a numeric vector or matrix may
+represent a single meaningful configuration value, such as image dimensions or
+a transformation matrix.
+
+For example, the following configuration entry may be represented by a numeric leaf:
+
+    transform:
+    -   -   1.0
+        -   0.0
+    -   -   0.0
+        -   1.0
+
+The YAML parser (``ana.file.yaml.parse``) already consolidates suitable numeric
+sequences into MATLAB arrays or matrices. Consequently, a YAML sequence does not
+necessarily represent an ANA list node. The scheme provides the additional
+interpretation where the serialized representation alone is ambiguous.
+
+#### Assignment and empty contents
+
+The programmatic configuration API distinguishes between three operations:
+
+- ``set()`` assigns contents, subject to the constraints of the receiving node.
+- ``clear()`` removes contents without restoring defaults. For container nodes,
+  individual entries may also be removed.
+- ``reset()`` restores contents according to the associated scheme. Without a
+  scheme, it is equivalent to ``clear()``.
+
+Assignment to an existing dictionary key does not change the kind of its subordinate
+node. Validation of the key is the responsibility of the dictionary; validation
+of the assigned value is the responsibility of the subordinate node.
+
+Assigning a complete mapping or sequence replaces the contents of the receiving
+dictionary or list, respectively. Assigning individual entries leaves other entries
+unchanged.
+
+YAML distinguishes between null values, empty mappings and empty sequences:
+
+    unspecified:
+    emptydict: {}
+    emptylist: []
+
+A null value (also written as ``null``) is represented by ``[]`` in MATLAB.
+For a dictionary or list, ``set([])`` is interpreted as the absence of an assignment
+and leaves the current contents unchanged. This allows an empty entry in a handwritten
+configuration file to be accepted without explicitly replacing the contents of an
+already constructed node.
+
+By contrast, assigning an empty mapping (``struct()`` or an empty ``ana.type.dict``)
+or an empty sequence (``{}`` in MATLAB) replaces the corresponding contents with an
+empty collection. Empty values assigned to leaves are subject to validation.
+
+When serializing empty containers, use an explicit YAML empty mapping (``{}``) or
+empty sequence (``[]``) rather than a null value, so that their kind is not lost
+during serialization.
 
 ### Imported types
 
@@ -167,7 +290,7 @@ Common node types may also be defined in "type schemes" (see above). They can be
         [meta]:
             <meta information...>
 
-Note: 
+Note:
 - type, content, and meta.rules cannot be overridden.
 - meta.label, meta.comment, and meta.default can be overridden.
 - Imported schemes never cause configuration files to be loaded.
@@ -184,25 +307,41 @@ The ``meta`` field has the following format:
                 <long-description>
             ...
 
-Default values can be assigned with 
+The label and comment are used for presentation and documentation. Configuration
+file comments are generated from the associated scheme during serialization.
+The scheme is optional; the node contents do not depend on these comments.
+
+Default values can be assigned with
 
             default: <value>
 
-or 
+or
 
             default:
                 eval: |
                     <script>
 
-TODO: 
-- I need to be able to use also YAML for populating a whole config (e.g. the roles in a project).
-      ->
-            default:
-                [eval]: |
-                    <script>
-                [import]: <yaml-file>
-                [value]: <default-value>
-- language independence: should not be "eval" but rather "matlab"?
+The absence of a default definition is distinct from an explicitly defined empty
+default or a dynamic default that evaluates to an empty value. A defined default
+is an assignment and must satisfy the applicable validation rules. In the absence
+of a default, a leaf is cleared on reset.
+
+TODO:
+- Distinguish an absent default from an empty default in the programmatic scheme
+  interface (including dynamically evaluated defaults).
+- Support scheme-defined default entries for lists. The list default describes
+  the sequence as a whole; the element definition describes individual entries.
+
+- Allow importing YAML to populate a whole configuration (e.g. the roles in a project).
+  Possible format:
+
+        default:
+            [eval]: |
+                <script>
+            [import]: <yaml-file>
+            [value]: <default-value>
+
+- Language independence: should the key be ``matlab`` rather than ``eval``?
 
 #### Rules for validation
 
@@ -210,14 +349,59 @@ The general format for validation rules is:
 
             rules:
                 required: <boolean>
-                <type-dependant rules>
+                <type-dependent rules>
 
 The ``required`` entry is optional and ``false`` by default.
 
-For type-dependant rules, see ``ana.config.node.validate`` for further information.
+Validation and completeness are distinct concepts. ``validate()`` checks a prospective
+assignment without modifying the node; ``iscomplete()`` checks whether the required
+contents are present according to the associated scheme. A node without a scheme
+has no scheme-defined requirements of its own. For container nodes, completeness
+also depends on the subordinate nodes.
+
+For a required leaf, the unset value ``[]`` indicates missing contents. Other empty
+values, such as an empty string, are not considered missing merely because they are
+empty; their admissibility is governed by the validation rules.
+
+A required list must contain at least one entry. Individual entries may have their
+own requirements as specified in the element definition.
+
+For dictionaries, ``required`` has no meaning for the dictionary itself. Completeness
+is determined by the requirements of its subordinate nodes.
+
+TODO:
+- Include required but absent scheme-defined dictionary entries in completeness
+  checking.
+
+For type-dependent rules, see ``ana.config.node.validate`` for further information.
 
 #### Visibility
 
-FIXME 
+The optional `visibility` entry specifies a MATLAB function that
+determines whether a configuration node or branch is to be displayed
+in the configuration UI.
 
-            [visibility]: <visibility-function>
+The function returns two values:
+
+    [visible,alt]
+
+- `visible`: Logical value indicating whether the regular UI
+  representation is to be displayed.
+- `alt`: Alternative content to be displayed if `visible` is false,
+  currently provided as a descriptive string.
+
+This allows the configuration UI to account for context-dependent
+availability of configuration options. For example, project-specific
+settings may only be available when a project is loaded, or camera
+settings when a compatible camera is connected.
+
+Rather than silently hiding unavailable configuration options, the
+alternative content informs the user about the circumstances under
+which these options become available.
+
+Visibility is exclusively a presentation-related property and does
+not affect configuration contents, validation or persistence.
+
+TODO:
+- Allow `alt` to specify a UI component instead of a descriptive
+  string, enabling interactive alternative content.

@@ -40,6 +40,10 @@ classdef writer < handle
     %
     %   See also sprintf, fprintf, newline.
 
+    properties
+        UserData
+    end
+
     properties(SetAccess = protected)
         Data = strings(1,0)     % Content buffer (in string mode).
         FileID = []             % The file ID for writing.
