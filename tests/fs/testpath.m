@@ -10,14 +10,19 @@ classdef testpath < matlab.unittest.TestCase
 
     methods (Test)
         %% Construction and normalization
-        function defaultConstructorUsesPwd(testCase)
+        function defaultConstructorYieldsEmptyPath(testCase)
             p = ana.fs.path();
             testCase.verifyClass(p, 'ana.fs.path');
-            testCase.verifyEqual(string(p), string(ana.fs.path(pwd)));
+            testCase.verifyEqual(string(p), "");
         end
 
-        function emptyStringUsesPwd(testCase)
+        function emptyStringUYieldsEmptyPath(testCase)
             p = ana.fs.path("");
+            testCase.verifyEqual(string(p), "");
+        end
+
+        function dotStringUsesPwd(testCase)
+            p = ana.fs.path(".");
             testCase.verifyEqual(string(p), string(ana.fs.path(pwd)));
         end
 
@@ -112,7 +117,7 @@ classdef testpath < matlab.unittest.TestCase
 
         function rejectsNonFilesystemUrl(testCase)
             u = ana.type.url("https://example.org/data");
-            testCase.verifyError(@() ana.fs.path(u), "ANA:runtime");
+            testCase.verifyError(@() ana.fs.path(u), "ANA:Path:InvalidPath");
         end
 
         %% Composition and operators
@@ -146,17 +151,17 @@ classdef testpath < matlab.unittest.TestCase
 
         function rejectsAbsoluteChild(testCase)
             base = ana.fs.path("alpha");
-            testCase.verifyError(@() base / "/beta", "ANA:runtime");
+            testCase.verifyError(@() base / "/beta", "ANA:Path:RelativePathExpected");
         end
 
         function rejectsDriveChild(testCase)
             base = ana.fs.path("alpha");
-            testCase.verifyError(@() base / "C:/beta", "ANA:runtime");
+            testCase.verifyError(@() base / "C:/beta", "ANA:Path:RelativePathExpected");
         end
 
         function rejectsShareChild(testCase)
             base = ana.fs.path("alpha");
-            testCase.verifyError(@() base / "//server/share", "ANA:runtime");
+            testCase.verifyError(@() base / "//server/share", "ANA:Path:RelativePathExpected");
         end
 
         function concatenatesRelativePaths(testCase)
@@ -167,7 +172,7 @@ classdef testpath < matlab.unittest.TestCase
 
         function rejectsAbsoluteConcatenation(testCase)
             base = ana.fs.path("alpha");
-            testCase.verifyError(@() cat(2, base, "/beta"), "ANA:runtime");
+            testCase.verifyError(@() cat(2, base, "/beta"), "ANA:Path:RelativePathExpected");
         end
 
         function appendsFilenameSuffix(testCase)

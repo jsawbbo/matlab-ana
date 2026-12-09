@@ -1,17 +1,38 @@
 classdef path < matlab.mixin.indexing.RedefinesParen
-    %ana.fs.path    Canonical representation of a file path.
+    %ana.fs.path    Canonical representation of a hierarchical path.
     %
-    %   This class represents a file system path agnostic to operating system
-    %   (Windows uses both forward and backward slashes).
+    %   This class represents paths independently of the operating system,
+    %   using the forward slash as the canonical path separator. Both
+    %   forward and backward slashes are accepted during construction.
     %
-    %   To avoid machine-dependent paths, this class supports aliases (for details
-    %   see <a href="matlab:help ana.fs.alias">ana.fs.alias</a>).
+    %   Paths may be absolute, relative or empty. Construction and
+    %   manipulation of paths do not generally require access to the
+    %   filesystem or imply the existence of the represented location.
+    %
+    %   An empty path contains no path components and is distinct from
+    %   the root path ("/") and the current working directory (".").
+    %
+    %   Parenthesis indexing operates on individual path components.
+    %   The size and length of a path reflect its number of components
+    %   rather than the number of object instances.
+    %
+    %   To avoid machine-dependent paths, this class supports aliases
+    %   (see <a href="matlab:help ana.fs.alias">ana.fs.alias</a>).
     %
     %   Examples:
     %       p = ana.fs.path("{home}/data/file.txt");
     %
+    %       % Construct an empty path
+    %       p = ana.fs.path();
+    %
+    %       % Obtain the current working directory
+    %       p = ana.fs.path(".");
+    %
     %       % Append path components
     %       p = ana.fs.path("~") / "data" / "file.txt";
+    %
+    %       % Retrieve the last path component
+    %       name = string(p(end));
     %
     %       % Obtain the canonical path without resolving aliases
     %       filename = string(p);
@@ -22,14 +43,14 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     %       % Resolve a path even if the file does not exist
     %       filename = string(p.resolve(MustExist=false));
     %
-    %   Note: The unary plus operator (+) resolves the path and returns its
-    %   string representation. An error is raised if the path cannot be resolved.
+    %   Note: The unary plus operator (+) resolves the path and returns
+    %   its string representation. An error is raised if the path
+    %   cannot be resolved.
     %
-    %   See also: ana.fs.alias, ana.fs.path.resolve
+    % See also: ana.fs.alias, ana.fs.path.resolve, ana.fs.pwd
 
     %TODO:
     % - Protect root/drive/share components in parenAssign and parenDelete.
-    % - Ensure Parts never becomes empty.
     % - Validate assigned path components.
 
     %% CONSTANTS
@@ -40,8 +61,8 @@ classdef path < matlab.mixin.indexing.RedefinesParen
 
     %% PROPERTIES
     properties (SetAccess=protected)
-        Drive                               % Boolean value indicating that a Windows® drive letter is used.
-        Parts                               % String array of path elements.
+        Drive (1,1) logical = false             % Boolean value indicating that a Windows® drive letter is used.
+        Parts (1,:) string = string({})         % String array of path elements.
     end
 
     % meta-data
@@ -56,7 +77,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             for i = 2:numel(varargin)
                 p = ana.fs.path(varargin{i});
                 if ~p.isrelative()
-                    error("ANA:Path:RelativePathsExpected", "Cannot concatenate non-relative paths.")
+                    error("ANA:Path:RelativePathExpected", "Cannot concatenate non-relative paths.")
                 end
                 out.Parts = [out.Parts,p.Parts];
             end
@@ -69,6 +90,10 @@ classdef path < matlab.mixin.indexing.RedefinesParen
 
     methods (Static)
         function obj = empty()
+            %EMPTY   Construct a path without components.
+            %
+            %   Equivalent to ana.fs.path().
+            %
             obj = ana.fs.path();
         end
     end
@@ -84,9 +109,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function obj = parenAssign(obj,indexOp,varargin)
-            if isempty(obj)
-                obj = varargin{1};
-            end
             if isscalar(indexOp)
                 assert(nargin==3);
                 rhs = varargin{1};
@@ -124,7 +146,11 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     %% OPERATORS
     methods(Hidden)
         function res = eq(obj, other)
-            %EQ Equality operator.
+            %EQ   Compare path components.
+            %
+            %   Compares the canonical path representations without
+            %   resolving aliases or accessing the filesystem.
+            %   Associated storage categories are ignored.
             %
             other = ana.fs.path(other);
 
@@ -137,7 +163,15 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = mrdivide(obj, part)
-            %MRDIVIDE   Add a path part.
+            %MRDIVIDE   Append relative path components.
+            %
+            %   p = p / part
+            %
+            %   Appends the components of a relative path to p.
+            %   An empty left-hand path may be used as the starting
+            %   point for constructing a relative path.
+            %
+            %   The storage category of the left-hand path is retained.
             %
             arguments
                 obj ana.fs.path;
@@ -149,11 +183,11 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             end
 
             if ~part.isrelative()
-                error("ANA:Path:RelativePathsExpected", "Expected a relative path.")
+                error("ANA:Path:RelativePathExpected", "Expected a relative path.")
             end
 
             res = obj;
-            res.Parts = [obj.Parts(1,:), part.Parts(1,:)];
+            res.Parts = [obj.Parts, part.Parts];
         end
 
         function res = mldivide(obj, part)
@@ -163,10 +197,20 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = plus(obj,piece)
-            %PLUS    Add piece to file name.
+            %PLUS   Append text to the last path component.
+            %
+            %   Unlike the division operators, this operation does
+            %   not introduce a path separator.
+            %
+            %   If the path is empty, the supplied text becomes its
+            %   first component.
             %
             res = obj;
-            res.Parts(end) = res.Parts(end) + string(piece);
+            if isempty(obj)
+                res.Parts = string(piece);
+            else
+                res.Parts(end) = res.Parts(end) + string(piece);
+            end
         end
 
         function res = uplus(obj)
@@ -185,12 +229,29 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     %% PUBLIC
     methods
         function obj = path(pathname,options)
-            %PATH Construct an instance of this class
+            %PATH   Construct a path.
             %
             % Syntax:
             %   obj = ana.fs.path()
-            %   obj = ana.fs.path('path/to/file')
+            %   obj = ana.fs.path(pathname)
+            %   obj = ana.fs.path(pathname, Category=category)
             %
+            %   Omitting pathname or supplying an empty value creates
+            %   an empty path.
+            %
+            %   Supplying "." creates an absolute path representing
+            %   the current working directory at construction time.
+            %
+            %   Supplying an existing ana.fs.path instance creates
+            %   a copy of that path, including its associated category.
+            %
+            %   Instances of ana.type.url representing filesystem
+            %   locations are also accepted.
+            %
+            %   Category optionally specifies the storage category
+            %   associated with the path.
+            %
+            % See also: ana.fs.pwd, ana.fs.category
             arguments
                 pathname (1,:) = []
                 options.Category = []
@@ -217,11 +278,20 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 end
 
                 if isempty(pathname) || (strlength(pathname) == 0)
+                    obj.Drive = false;
+                    obj.Parts = string({});
+                    if ~isempty(options.Category)
+                        obj.Category = options.Category;
+                    end
+                    return
+                end
+
+                if pathname == "."
                     pathname = pwd();
                 end
    
                 obj.Parts = regexp(string(pathname),'[/\\]+','split');
-                if isempty(obj.Parts{end})
+                if ana.util.strempty(obj.Parts(end))
                     obj.Parts = obj.Parts(1:end-1); % trailing path separator
                 end
 
@@ -239,7 +309,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                     obj.Parts(1) = upper(obj.Parts(1));
                 end
     
-                if (numel(obj.Parts) == 2) && strlength(obj.Parts{end}) == 0
+                if (numel(obj.Parts) == 2) && ana.util.strempty(obj.Parts(end))
                     obj.Parts = obj.Parts(1);
                 end
             end
@@ -270,13 +340,23 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         function res = isurl(obj)
             %ISURL      Check if path represents a server URL.
             %
-            res = ~isempty(regexp(obj.Parts{1},"^([a-z]+):$", 'once'));
+
+            %TODO: that is not allowed in the constructor - but should
+            if isempty(obj.Parts)
+                res = false;
+            else
+                res = ~isempty(regexp(obj.Parts(1),"^([a-z]+):$", 'once'));
+            end
         end
 
         function res = isshare(obj)
             %ISSHARE    Check if path represents a network (i.e. CIFS) share.
             %
-            res = startsWith(obj.Parts{1}, '//');
+            if isempty(obj.Parts)
+                res = false;
+            else
+                res = startsWith(obj.Parts(1), '//');
+            end
         end
 
         function res = isabsolute(obj)
@@ -286,10 +366,14 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 obj ana.fs.path;
             end
 
-            if obj.Drive
-                res = true;
+            if isempty(obj.Parts)
+                res = false;
             else
-                res = isempty(obj.Parts{1}) || obj.isshare();
+                if obj.Drive
+                    res = true;
+                else
+                    res = ana.util.strempty(obj.Parts(1)) || obj.isshare();
+                end
             end
         end
 
@@ -310,9 +394,9 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 obj ana.fs.path
             end
 
-            res = obj.isrelative() && ...
-                (obj.Parts{1} == "~" || ...
-                    (startsWith(obj.Parts{1}, "{") && endsWith(obj.Parts{1}, "}")));
+            res = ~isempty(obj.Parts) && obj.isrelative() && ...
+                (obj.Parts(1) == "~" || ...
+                    (startsWith(obj.Parts(1), "{") && endsWith(obj.Parts(1), "}")));
         end
 
         function str = drive(obj)
@@ -322,8 +406,8 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 obj ana.fs.path;
             end
             
-            if obj.Drive
-                str = obj.Parts{1};
+            if obj.Drive && ~isempty(obj.Parts)
+                str = obj.Parts(1);
             else
                 str = [];
             end
@@ -339,7 +423,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             end
 
             if obj.isalias()
-                s = obj.Parts{1};
+                s = obj.Parts(1);
                 if s == "~"
                     res = "home";
                 else
@@ -351,9 +435,13 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function str = fullfile(obj,varargin)
-            %FULLFILE   Get full path as string.
+            %FULLFILE   Return the canonical string representation.
             %
-            %   The behavior is identical to MATLAB's 'fullfile'.
+            %   Additional arguments are appended as relative paths
+            %   before converting the resulting path to a string.
+            %
+            %   Uses the canonical path separator independently of
+            %   the operating system. Aliases are not expanded.
             %
             arguments
                 obj ana.fs.path;
@@ -367,11 +455,13 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 full = full / varargin{i};
             end
 
-            if isscalar(full.Parts) && ana.util.strempty(full.Parts{1})
-                str = string(ana.fs.path.separator);
+            if isempty(full.Parts)
+                str = "";
+            elseif isscalar(full.Parts) && full.Parts(1) == ""
+                str = string(obj.separator);
             else
                 str = strjoin(full.Parts,obj.separator);
-            end
+            end 
         end
 
         function [path,filename,extension] = fileparts(obj)
@@ -425,6 +515,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             %   Returns:
             %       An ana.fs.path object representing the resolved location,
             %       or [] if no suitable location can be resolved.
+            %       Empty paths cannot be resolved and return [].
             %
             %   Notes:
             %   - Existing locations take precedence over non-existing candidates.
@@ -440,6 +531,11 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 options.Searchpath = []     % A search path (ana.fs.searchpath).
                 options.Aliases = []        % Aliases (internally used for unit tests).
                 options.MustExist = true    % Resolved path must exist.
+            end
+
+            if isempty(obj)
+                res = [];
+                return
             end
 
             if obj.isabsolute()
