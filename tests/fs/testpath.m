@@ -13,16 +13,51 @@ classdef testpath < matlab.unittest.TestCase
         function defaultConstructorYieldsEmptyPath(testCase)
             p = ana.fs.path();
             testCase.verifyClass(p, 'ana.fs.path');
+            testCase.verifyTrue(isempty(p));
+            testCase.verifyEqual(numel(p), 0);
             testCase.verifyEqual(string(p), "");
         end
 
-        function emptyStringUYieldsEmptyPath(testCase)
-            p = ana.fs.path("");
+        function joiningTwoEmptyPaths(testCase)
+            p = ana.fs.path() / ana.fs.path();
+            testCase.verifyTrue(isempty(p));
             testCase.verifyEqual(string(p), "");
+        end        
+
+        function assignFirstPartToEmptyPath(testCase)
+            p = ana.fs.path();
+            p(1) = "alpha";
+            testCase.verifyEqual(string(p), "alpha");
+            testCase.verifyTrue(p.isrelative());
+        end
+
+        function joinsRelativePathFromRoot(testCase)
+            p = ana.fs.path("/") / "ana" / "storage";
+            testCase.verifyEqual(string(p), "/ana/storage");
+            testCase.verifyTrue(p.isabsolute());
+        end        
+
+        function emptyInputsYieldEmptyPaths(testCase)
+            %EMPTYINPUTSYIELDEMPTYPATHS Cover empty text and empty arrays.
+            for value = {"", '', [], strings(1,0)}
+                p = ana.fs.path(value{1});
+                testCase.verifyTrue(isempty(p));
+                testCase.verifyEqual(string(p), "");
+            end
+        end
+
+        function staticEmptyMatchesDefaultConstructor(testCase)
+            %STATICEMPTYMATCHESDEFAULTCONSTRUCTOR Check the alternate constructor.
+            p = ana.fs.path.empty();
+            testCase.verifyClass(p, 'ana.fs.path');
+            testCase.verifyTrue(isempty(p));
+            testCase.verifyTrue(p == ana.fs.path());
         end
 
         function dotStringUsesPwd(testCase)
             p = ana.fs.path(".");
+            testCase.verifyFalse(isempty(p));
+            testCase.verifyTrue(p.isabsolute());
             testCase.verifyEqual(string(p), string(ana.fs.path(pwd)));
         end
 
@@ -60,8 +95,10 @@ classdef testpath < matlab.unittest.TestCase
         function rootDirectoryRoundTrip(testCase)
             % Regression: a root must not become an empty path string.
             p = ana.fs.path("/");
+            testCase.verifyFalse(isempty(p));
             testCase.verifyEqual(string(p), "/");
             testCase.verifyFalse(isrelative(p));
+            testCase.verifyFalse(p == ana.fs.path.empty());
         end
 
         function windowsDrive(testCase)
@@ -144,6 +181,24 @@ classdef testpath < matlab.unittest.TestCase
             testCase.verifyEqual(string(p), "alpha/beta/gamma");
         end
 
+        function joinsRelativePathFromEmptyBase(testCase)
+            %JOINSRELATIVEPATHFROMEMPTYBASE An empty base keeps its category.
+            category = ana.fs.category.network;
+            base = ana.fs.path("", Category=category);
+            p = base / "alpha/beta";
+            testCase.verifyEqual(string(p), "alpha/beta");
+            testCase.verifyEqual(p.Category, category);
+            testCase.verifyTrue(isempty(base));
+        end
+
+        function joiningEmptyPathKeepsBase(testCase)
+            %JOININGEMPTYPATHKEEPSBASE An empty operand adds no components.
+            base = ana.fs.path("/alpha");
+            p = base / ana.fs.path.empty();
+            testCase.verifyTrue(p == base);
+            testCase.verifyEqual(fullfile(base, "", "beta"), "/alpha/beta");
+        end
+
         function backslashOperatorAlsoJoins(testCase)
             p = ana.fs.path("alpha") \ "beta";
             testCase.verifyEqual(string(p), "alpha/beta");
@@ -182,6 +237,13 @@ classdef testpath < matlab.unittest.TestCase
             testCase.verifyEqual(string(original), "alpha/trial");
         end
 
+        function textAddsFirstComponentToEmptyPath(testCase)
+            %TEXTADDSFIRSTCOMPONENTTOEMPTYPATH Plus can start a relative path.
+            p = ana.fs.path.empty() + "trial.mat";
+            testCase.verifyEqual(numel(p), 1);
+            testCase.verifyEqual(string(p), "trial.mat");
+        end
+
         %% Indexing and equality
         function sizeCountsPathParts(testCase)
             p = ana.fs.path("alpha/beta/gamma");
@@ -218,6 +280,19 @@ classdef testpath < matlab.unittest.TestCase
             p = ana.fs.path("alpha/beta/gamma");
             p(2) = [];
             testCase.verifyEqual(string(p), "alpha/gamma");
+        end
+
+        function emptySelectionAndFullDeletionYieldEmptyPaths(testCase)
+            %EMPTYSELECTIONANDFULLDELETIONYIELDEMPTYPATHS Check empty indexing results.
+            p = ana.fs.path("alpha/beta");
+            selected = p([]);
+            testCase.verifyClass(selected, 'ana.fs.path');
+            testCase.verifyTrue(isempty(selected));
+            testCase.verifyEqual(string(selected), "");
+
+            p(:) = [];
+            testCase.verifyTrue(isempty(p));
+            testCase.verifyEqual(string(p), "");
         end
 
         function partAssignmentHasValueSemantics(testCase)
@@ -278,6 +353,17 @@ classdef testpath < matlab.unittest.TestCase
             testCase.verifyEqual(isurl(p), false);
         end
 
+        function emptyPathHasNoLocationQualifier(testCase)
+            %EMPTYPATHHASNOLOCATIONQUALIFIER Check predicates with no components.
+            p = ana.fs.path.empty();
+            testCase.verifyTrue(p.isrelative());
+            testCase.verifyFalse(p.isshare());
+            testCase.verifyFalse(p.isurl());
+            testCase.verifyFalse(p.isalias());
+            testCase.verifyEmpty(p.alias());
+            testCase.verifyEmpty(p.drive());
+        end
+
         %% Filesystem interaction (isolated; no hard-coded local paths)
         function checksExistingFileAndFolder(testCase)
             fixture = testCase.applyFixture( ...
@@ -317,10 +403,10 @@ classdef testpath < matlab.unittest.TestCase
             fclose(fid);
         
             p = ana.fs.path(name);
-            resovled = p.resolve();
+            resolved = p.resolve();
         
-            testCase.verifyClass(resovled, 'ana.fs.path');
-            testCase.verifyEqual(string(resovled), string(p));
+            testCase.verifyClass(resolved, 'ana.fs.path');
+            testCase.verifyEqual(string(resolved), string(p));
         end
         
         function missingAbsolutePathReturnsEmpty(testCase)
@@ -330,6 +416,14 @@ classdef testpath < matlab.unittest.TestCase
             p = ana.fs.path(fullfile(fixture.Folder, 'missing.dat'));
         
             testCase.verifyEmpty(p.resolve());
+        end
+
+        function emptyPathCannotBeResolved(testCase)
+            %EMPTYPATHCANNOTBERESOLVED An empty path has no filesystem location.
+            p = ana.fs.path.empty();
+            testCase.verifyEqual(p.resolve(), []);
+            testCase.verifyEqual(p.resolve(MustExist=false), []);
+            testCase.verifyError(@() +p, "ANA:Path:NoSuchLocation");
         end
 
         function locatesRelativeFileUsingExplicitSearchPath(testCase)
