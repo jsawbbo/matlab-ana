@@ -1,4 +1,6 @@
 classdef testfile < matlab.unittest.TestCase
+    %TESTFILE Verify dictionary contents, navigation, and file persistence.
+
     methods (Test)
         function exposesDictionaryNodesThroughParent(testCase)
             folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
@@ -6,23 +8,56 @@ classdef testfile < matlab.unittest.TestCase
             parent = ana.config.branch('project');
             cfg = ana.config.file(filename, Scheme=testfile.scheme(), Parent=parent);
 
-            testCase.verifyTrue(isa(cfg, 'ana.config.node.base'));
+            testCase.verifyInstanceOf(cfg, 'ana.config.node.base');
             testCase.verifyTrue(parent.settings == cfg);
+            testCase.verifyTrue(cfg.parent() == parent);
             testCase.verifyEqual(index(cfg), ["project", "settings"]);
             testCase.verifyEqual(fieldnames(cfg), {'inner'});
             testCase.verifyTrue(isfield(cfg, 'inner'));
-            count = cfg.inner.count;
-            testCase.verifyTrue(count.root() == parent);
-            testCase.verifyEqual(get(count), 3);
+            inner = cfg.inner;
+            count = inner.count;
+            testCase.verifyTrue(count.parent() == inner);
+            testCase.verifyEqual(count.get(), 3);
 
             parent.settings.inner.count = 8;
             testCase.verifyTrue(cfg.inner.count == count);
-            testCase.verifyEqual(get(count), 8);
-            testCase.verifyEqual(get(cfg), struct('inner', struct('count', 8)));
-            testCase.verifyTrue(set(cfg, 'inner', struct('count', 5)) == cfg);
+            testCase.verifyEqual(count.get(), 8);
+            testCase.verifyEqual(cfg.get(), struct('inner', struct('count', 8)));
+            cfg.set('inner', struct('count', 5));
+            testCase.verifyTrue(cfg.inner == inner);
             testCase.verifyEqual(+cfg, struct('inner', struct('count', 5)));
-            set(cfg, []);
-            testCase.verifyEqual(get(cfg), struct('inner', struct('count', 3)));
+            cfg.set([]);
+            testCase.verifyEqual(cfg.get(), struct('inner', struct('count', 5)));
+        end
+
+        function clearAndResetFollowTheRootDictionaryContract(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            cfg = ana.config.file(filename, Scheme=testfile.scheme());
+            cfg.inner.count = 8;
+            cfg.clear();
+            testCase.verifyEqual(cfg.get(), struct());
+            cfg.reset();
+            testCase.verifyEqual(cfg.get(), struct('inner', struct('count', 3)));
+        end
+
+        function completenessReportsRequiredFileContentsThroughBranch(testCase)
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+            filename = fullfile(folder.Folder, 'settings.yml');
+            scheme = testfile.scheme();
+            scheme.content{1}.content{1}.meta.rules.required = true;
+            parent = ana.config.branch('project');
+            cfg = ana.config.file(filename, Scheme=scheme, Parent=parent);
+            testCase.verifyTrue(parent.iscomplete());
+
+            count = cfg.inner.count;
+            count.clear();
+            [complete, missing] = cfg.iscomplete();
+            testCase.verifyFalse(complete);
+            testCase.verifyEqual(string(missing), "inner.count");
+            [complete, missing] = parent.iscomplete();
+            testCase.verifyFalse(complete);
+            testCase.verifyEqual(string(missing), "settings.inner.count");
         end
 
         function savesAndReloadsSchemeDictionary(testCase)
@@ -31,13 +66,13 @@ classdef testfile < matlab.unittest.TestCase
             scheme = testfile.scheme();
             scheme.config.file = filename;
             cfg = ana.config.file(Scheme=scheme);
-            set(cfg, struct('inner', struct('count', 17)));
-            save(cfg);
-            expected = get(cfg);
+            cfg.set(struct('inner', struct('count', 17)));
+            cfg.save();
+            expected = cfg.get();
             delete(cfg);
 
             reloaded = ana.config.file(filename, Scheme=scheme);
-            testCase.verifyEqual(get(reloaded), expected);
+            testCase.verifyEqual(reloaded.get(), expected);
             testCase.verifyFalse(isfield(reloaded, 'version'));
             data = ana.file.yaml.load(filename);
             testCase.verifyEqual(data.version, "1.0");
@@ -49,11 +84,14 @@ classdef testfile < matlab.unittest.TestCase
             folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
             filename = fullfile(folder.Folder, 'settings.yml');
             cfg = ana.config.file(filename, Scheme=testfile.scheme());
-            cfg.rmfield('inner');
+            cfg.clear();
             cfg.save();
 
             data = ana.file.yaml.load(filename);
             testCase.verifyEqual(data.settings, struct());
+            delete(cfg);
+            reloaded = ana.config.file(filename, Scheme=testfile.scheme());
+            testCase.verifyEqual(reloaded.get(), struct());
         end
 
         function savesYamlKeywordAsStringKey(testCase)
@@ -72,13 +110,13 @@ classdef testfile < matlab.unittest.TestCase
             filename = ana.fs.path(fullfile(folder.Folder, 'settings.yml'));
             cfg = ana.config.file(filename);
             cfg.enabled = true;
-            save(cfg);
+            cfg.save();
             delete(cfg);
 
             reloaded = ana.config.file(filename);
-            testCase.verifyEqual(get(reloaded), struct('enabled', true));
-            rmfield(reloaded, 'enabled');
-            save(reloaded);
+            testCase.verifyEqual(reloaded.get(), struct('enabled', true));
+            reloaded.clear('enabled');
+            reloaded.save();
             delete(reloaded);
             current = ana.config.file(filename);
             testCase.verifyEmpty(fieldnames(current));
@@ -145,24 +183,27 @@ classdef testfile < matlab.unittest.TestCase
             writelines(["searchpath:"; "- location: data"; "  category: local"], filename);
             cfg = ana.config.file(filename, Scheme="/ana/storage");
 
-            table = cfg.storage;
-            testCase.verifyClass(table, 'ana.config.node.table');
-            testCase.verifyTrue(table == cfg.searchpath);
+            searchpath = cfg.searchpath;
+            testCase.verifyClass(searchpath, 'ana.config.node.table');
             values = cfg.get();
             testCase.verifyEqual(values.searchpath, {struct('location', "data", 'category', "local")});
 
-            rmfield(cfg, 'storage');
+            cfg.clear('searchpath');
+            testCase.verifyFalse(isfield(cfg, 'searchpath'));
             rows = {struct('location', "updated", 'category', "external")};
-            cfg.set('storage', rows);
-            testCase.verifyClass(cfg.storage, 'ana.config.node.table');
-            testCase.verifyTrue(isfield(cfg, 'storage'));
+            cfg.set('searchpath', rows);
+            testCase.verifyClass(cfg.searchpath, 'ana.config.node.table');
             values = cfg.get();
             testCase.verifyEqual(values.searchpath, rows);
-            testCase.verifyFalse(isfield(values, 'storage'));
 
-            cfg.set([]);
-            testCase.verifyClass(cfg.storage, 'ana.config.node.table');
-            testCase.verifyTrue(isempty(cfg.storage));
+            searchpath = cfg.searchpath;
+            testCase.verifyError(@() searchpath.set(1, {'category', "unknown"}), ...
+                'ANA:Config:ValidationFailed');
+            testCase.verifyEqual(searchpath.get(), rows);
+
+            cfg.reset();
+            testCase.verifyClass(cfg.searchpath, 'ana.config.node.table');
+            testCase.verifyTrue(isempty(cfg.searchpath));
         end
 
         function getPreservesEmptyValuesWithArbitraryKeys(testCase)
@@ -210,6 +251,7 @@ classdef testfile < matlab.unittest.TestCase
 
     methods (Static, Access=private)
         function doc = scheme()
+            %SCHEME Build a named file scheme with a nested numeric default.
             count = struct('key', 'count', 'type', 'numeric', 'meta', struct('default', 3));
             inner = struct('key', 'inner', 'type', 'dict', 'content', {{count}});
             doc = struct('key', '/project/settings', 'version', "1.0", ...

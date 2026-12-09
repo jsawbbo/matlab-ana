@@ -1,12 +1,14 @@
 classdef testbranch < matlab.unittest.TestCase
+    %TESTBRANCH Verify navigation, child ownership, and serialization.
+
     methods (Test)
         function constructsFromIndex(testCase)
             root = ana.config.branch('/project/settings');
             child = ana.config.branch('storage', Parent=root);
 
-            testCase.verifyTrue(isa(root, 'ana.type.dict'));
-            testCase.verifyTrue(isa(root, 'ana.config.node.base'));
-            testCase.verifyTrue(child.root() == root);
+            testCase.verifyInstanceOf(root, 'ana.config.node.base');
+            testCase.verifyEmpty(root.parent());
+            testCase.verifyTrue(child.parent() == root);
             testCase.verifyEqual(root.Index, "settings");
             testCase.verifyEqual(index(root), ["project", "settings"]);
             testCase.verifyEqual(index(child), ["project", "settings", "storage"]);
@@ -20,6 +22,7 @@ classdef testbranch < matlab.unittest.TestCase
             child = ana.config.branch(Scheme=sch, Parent=root);
 
             testCase.verifyEqual(sch.kind(), 'branch');
+            testCase.verifyTrue(child.hasscheme());
             testCase.verifyTrue(root.locations == child);
             testCase.verifyEqual(index(child), ["project", "locations"]);
             testCase.verifyEqual(index(ana.config.branch(doc)), ["project", "locations"]);
@@ -30,21 +33,33 @@ classdef testbranch < matlab.unittest.TestCase
             original = ana.config.branch();
             root.settings = original;
             root.settings.storage = ana.config.branch();
+            storage = original.storage;
+            testCase.verifyTrue(storage.parent() == original);
             testCase.verifyEqual(index(root.settings.storage), ["project", "settings", "storage"]);
 
             replacement = ana.config.branch();
             root.settings = replacement;
+            testCase.verifyEmpty(original.parent());
             testCase.verifyEqual(index(original), "settings");
             testCase.verifyTrue(root.settings == replacement);
+            testCase.verifyTrue(replacement.parent() == root);
+        end
 
-            root.settings = [];
+        function clearDetachesSelectedChildOnly(testCase)
+            root = ana.config.branch("project");
+            child = ana.config.branch("settings", Parent=root);
+            sibling = ana.config.branch("storage", Parent=root);
+
+            root.clear('settings');
             testCase.verifyFalse(isfield(root, 'settings'));
-            testCase.verifyEqual(index(replacement), "settings");
+            testCase.verifyEmpty(child.parent());
+            testCase.verifyEqual(index(child), "settings");
+            testCase.verifyTrue(root.storage == sibling);
+            testCase.verifyTrue(sibling.parent() == root);
 
-            root.settings = replacement;
-            rmfield(root, ["missing", "settings", "settings"]);
+            root.reset();
             testCase.verifyEmpty(fieldnames(root));
-            testCase.verifyEqual(index(replacement), "settings");
+            testCase.verifyEmpty(sibling.parent());
         end
 
         function rejectsInvalidChildren(testCase)
@@ -86,8 +101,10 @@ classdef testbranch < matlab.unittest.TestCase
             expected = struct('project', struct());
 
             testCase.verifyEqual(branch.get(), expected);
-            testCase.verifyEqual(ana.file.yaml.parse(string(evalc('dump(branch)'))), expected);
-            testCase.verifyFalse(branch.ispartial());
+            testCase.verifyEqual(ana.file.yaml.parse(branch.dump()), expected);
+            [complete, missing] = branch.iscomplete();
+            testCase.verifyTrue(complete);
+            testCase.verifyEmpty(missing);
             baseClass = meta.class.fromName('ana.config.node.base');
             testCase.verifyTrue(baseClass.Abstract);
         end
@@ -98,7 +115,7 @@ classdef testbranch < matlab.unittest.TestCase
             branch.project = ana.config.branch();
             branch.project.(name) = ana.config.branch();
 
-            data = ana.file.yaml.parse(string(evalc('dump(branch)')));
+            data = ana.file.yaml.parse(branch.dump());
             project = data.project;
             testCase.verifyEqual(project.(name), struct());
         end
@@ -106,6 +123,7 @@ classdef testbranch < matlab.unittest.TestCase
 end
 
 function assign(parent, name, child)
+    %ASSIGN Exercise dynamic dot assignment of a branch child.
     parent.(name) = child;
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar

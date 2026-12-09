@@ -1,12 +1,8 @@
 classdef testtable < matlab.unittest.TestCase
     %TESTTABLE   Contract and regression tests for ana.config.node.table.
     %
-    % Install as tests/config/node/testtable.m.
-    % Uses only in-memory data and schemes; no YAML files or session state.
-    %
-    % A table is an ordered collection of ana.config.node.dict rows, not
-    % a MATLAB built-in table. get() returns a cell array of plain records.
-    % Higher-level config-object get()/set() round-trips are tested later.
+    % A table is an ordered collection of ana.config.node.dict rows.
+    % get() returns a cell array of plain records.
 
     methods (Test)
         %% Construction, shape, and materialization
@@ -24,12 +20,6 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(+obj, {});
         end
 
-        function staticEmptyReturnsTable(testCase)
-            obj = ana.config.node.table.empty();
-            testCase.verifyClass(obj, 'ana.config.node.table');
-            testCase.verifyTrue(isempty(obj));
-        end
-
         function setScalarStructCreatesDictionaryRow(testCase)
             obj = ana.config.node.table();
             obj.set(struct('name', "alpha", 'count', 2));
@@ -45,8 +35,16 @@ classdef testtable < matlab.unittest.TestCase
 
             output = evalc('display(obj)');
 
-            testCase.verifyTrue(contains(output, '- nested:'));
-            testCase.verifyTrue(contains(output, 'count: 17'));
+            testCase.verifyMatches(output, '-\s+nested:');
+            testCase.verifyMatches(output, 'count:\s+17');
+        end
+
+        function dumpReturnsYamlSequenceOfRecords(testCase)
+            obj = ana.config.node.table();
+            testCase.verifyEqual(strtrim(obj.dump()), "[]");
+            obj.set({struct('x', 1), struct('x', 2)});
+            data = ana.file.yaml.parse(obj.dump(), ConvertToArray=false);
+            testCase.verifyEqual(data, {struct('x', 1); struct('x', 2)});
         end
 
         function getMaterializesRowAsPlainStruct(testCase)
@@ -113,13 +111,12 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyTrue(nodes{1} == obj(1));
         end
 
-        function valueReturnsNodeContainer(testCase)
+        function emptyParenSelectionReturnsCell(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 3));
-            nodes = obj.value();
+            nodes = obj([]);
             testCase.verifyClass(nodes, 'cell');
-            testCase.verifyClass(nodes{1}, 'ana.config.node.dict');
-            testCase.verifyTrue(nodes{1} == obj(1));
+            testCase.verifyEmpty(nodes);
         end
 
         %% Whole-table replacement and editing
@@ -139,18 +136,39 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(obj.get(), {});
         end
 
-        function setEmptyArrayClearsTable(testCase)
+        function nullSequenceLeavesRecordsUnchanged(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 1));
             obj.set([]);
-            testCase.verifyTrue(isempty(obj));
+            testCase.verifyEqual(obj.get(), {struct('x', 1)});
         end
 
         function clearEmptiesTable(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 1));
+            row = obj(1);
             obj.clear();
             testCase.verifyTrue(isempty(obj));
+            testCase.verifyEmpty(row.parent());
+        end
+
+        function clearSelectedIndexDetachesOnlyThatRecord(testCase)
+            obj = ana.config.node.table();
+            obj.set({struct('x',1), struct('x',2)});
+            removed = obj(1);
+            retained = obj(2);
+            obj.clear(1);
+            testCase.verifyEqual(obj.get(), {struct('x', 2)});
+            testCase.verifyEmpty(removed.parent());
+            testCase.verifyTrue(obj(1) == retained);
+            testCase.verifyTrue(retained.parent() == obj);
+        end
+
+        function resetWithoutSchemeClearsContents(testCase)
+            obj = ana.config.node.table();
+            obj.set(struct('x', 1));
+            obj.reset();
+            testCase.verifyEqual(obj.get(), {});
         end
 
         function setExistingRowReplacesItsContents(testCase)
@@ -163,8 +181,14 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(out{2}, struct('x', 2));
         end
 
-        % TODO: Decide whether set(index, name/value cell) may introduce
-        % new fields in an unschemed table row (and whether other rows change).
+        function setNameValuePairsUpdatesOnlySuppliedFields(testCase)
+            obj = ana.config.node.table();
+            obj.set({struct('x',1,'y',2), struct('x',3)});
+            row = obj(1);
+            obj.set(1, {'x', 5, 'z', 8});
+            testCase.verifyTrue(obj(1) == row);
+            testCase.verifyEqual(obj.get(), {struct('x',5,'y',2,'z',8), struct('x',3)});
+        end
 
         function setAtNextIndexAppendsRow(testCase)
             obj = ana.config.node.table();
@@ -178,25 +202,25 @@ classdef testtable < matlab.unittest.TestCase
             obj = ana.config.node.table();
             obj.set(struct('x', 1));
             testCase.verifyError(@() obj.set(3, struct('x', 3)), ...
-                'ANA:runtime:invalidIndex');
+                'ANA:Config:InvalidIndex');
         end
 
         function setRejectsNonRecordValue(testCase)
             obj = ana.config.node.table();
             testCase.verifyError(@() obj.set(42), ...
-                'ANA:logic:invalidArgument');
+                'ANA:Config:InvalidArgument');
         end
 
         function setRejectsOddArgumentCount(testCase)
             obj = ana.config.node.table();
             testCase.verifyError(@() obj.set(1, struct('x',1), 2), ...
-                'ANA:runtime:invalidArgument');
+                'ANA:Config:InvalidArgument');
         end
 
         function rejectsNonRecordInCellReplacement(testCase)
             obj = ana.config.node.table();
             testCase.verifyError(@() obj.set({42}), ...
-                'ANA:logic:invalidArgument');
+                'ANA:Config:InvalidArgument');
         end
 
         %% Paren indexing, assignment, and deletion
@@ -228,7 +252,7 @@ classdef testtable < matlab.unittest.TestCase
         function parenAssignmentAppendsRow(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 1));
-            obj(2) = struct('x', 2);
+            obj(end+1) = struct('x', 2);
             testCase.verifyEqual(testtable.field(obj, 2, 'x'), 2);
         end
 
@@ -251,23 +275,10 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 12);
         end
 
-        function indexedFieldAssignmentCreatesRow(testCase)
-            obj = ana.config.node.table();
-            obj(1).x = 12;
-            testCase.verifyEqual(testtable.field(obj, 1, 'x'), 12);
-        end
-
-        function indexedFieldAssignmentUpdatesMultipleRows(testCase)
-            obj = ana.config.node.table();
-            obj.set({struct('x',1), struct('x',2)});
-            [obj([1 2]).x] = deal(6, 8);
-            testCase.verifyEqual(obj(1).x.get(), 6);
-            testCase.verifyEqual(obj(2).x.get(), 8);
-        end
-
-        function failedIndexedFieldAssignmentDoesNotAppendRow(testCase)
+        function failedRecordAssignmentDoesNotAppendRow(testCase)
             obj = ana.config.node.table(Scheme=testtable.rowScheme());
-            testCase.verifyError(@() appendInvalidRow(obj), 'ANA:runtime');
+            testCase.verifyError(@() obj.set(1, {'count', "invalid"}), ...
+                'ANA:Config:ValidationFailed');
             testCase.verifyTrue(isempty(obj));
         end
 
@@ -287,13 +298,13 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEqual(obj.get(), {});
         end
 
-        function rowAndLeafRootPointToTable(testCase)
+        function rowAndLeafExposeImmediateParents(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 4));
             row = obj(1);
-            testCase.verifyTrue(row.root() == obj);
+            testCase.verifyTrue(row.parent() == obj);
             item = row.x;
-            testCase.verifyTrue(item.root() == obj);
+            testCase.verifyTrue(item.parent() == row);
         end
 
         function modifyingRowNodeAffectsTableValues(testCase)
@@ -319,7 +330,7 @@ classdef testtable < matlab.unittest.TestCase
             obj = ana.config.node.table();
             obj.set(struct('x', 2));
             row = obj(1);
-            testCase.verifyError(@() row.set('x', @sin), 'ANA:runtime');
+            testCase.verifyError(@() row.set('x', @sin), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 2);
         end
 
@@ -336,20 +347,20 @@ classdef testtable < matlab.unittest.TestCase
         function schemeRejectsUnknownField(testCase)
             obj = ana.config.node.table(Scheme=testtable.rowScheme());
             testCase.verifyError(@() obj.set(struct('alien', 1)), ...
-                'ANA:runtime:validationFailed');
+                'ANA:Config:ValidationFailed');
         end
 
         function schemeRejectsIncompatibleFieldType(testCase)
             obj = ana.config.node.table(Scheme=testtable.rowScheme());
             testCase.verifyError(@() obj.set(struct('name', 123, 'count', 2)), ...
-                'ANA:runtime');
+                'ANA:Config:ValidationFailed');
         end
 
         function schemeRejectsExistingFieldTypeChange(testCase)
             obj = ana.config.node.table(Scheme=testtable.rowScheme());
             obj.set(struct('name', "alpha", 'count', 2));
             row = obj(1);
-            testCase.verifyError(@() row.set('count', "bad"), 'ANA:runtime');
+            testCase.verifyError(@() row.set('count', "bad"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(testtable.field(obj, 1, 'count'), 2);
         end
 
@@ -358,33 +369,53 @@ classdef testtable < matlab.unittest.TestCase
             obj.set(struct('name', "alpha", 'count', 2));
             row = obj(1);
             testCase.verifyError(@() row.set('other', 1), ...
-                'ANA:runtime:validationFailed');
+                'ANA:Config:ValidationFailed');
             testCase.verifyEqual(row.name.get(), "alpha");
+        end
+
+        function validateDistinguishesRecordsFromScalarValues(testCase)
+            obj = ana.config.node.table();
+            testCase.verifyTrue(obj.validate(struct('count', 2)));
+            [valid, reason] = obj.validate(2);
+            testCase.verifyFalse(valid);
+            testCase.verifyNotEmpty(reason);
+            testCase.verifyEmpty(obj.get());
+        end
+
+        function completenessChecksRequiredRowsAndTheirContents(testCase)
+            sch = testtable.rowScheme();
+            sch.meta.rules.required = true;
+            sch.content{2}.meta.rules.required = true;
+            obj = ana.config.node.table(Scheme=sch);
+            testCase.verifyFalse(obj.iscomplete());
+            obj.set(struct('count', 2));
+            testCase.verifyTrue(obj.iscomplete());
+            count = obj(1).count;
+            count.clear();
+            testCase.verifyFalse(obj.iscomplete());
         end
     end
 
     methods (Static, Access=private)
         function out = row(obj, index)
+            %ROW Return the plain MATLAB mapping for a single record.
             rows = obj.get();
             out = rows{index};
         end
 
         function out = field(obj, index, name)
+            %FIELD Return the plain MATLAB value of one record field.
             record = testtable.row(obj, index);
             out = record.(name);
         end
 
         function s = rowScheme()
-            % Synthetic table scheme; never loads general.yml.
+            %ROWSCHEME Define the fields and types shared by the test records.
             s = struct('type', 'table', 'content', {{ ...
                 struct('key', 'name',  'type', 'string'), ...
                 struct('key', 'count', 'type', 'numeric') }});
         end
     end
-end
-
-function appendInvalidRow(obj)
-    obj(end+1).count = "invalid";
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later

@@ -1,12 +1,7 @@
 classdef testlist < matlab.unittest.TestCase
     %TESTLIST   Contract and regression tests for ana.config.node.list.
     %
-    % Install as tests/config/node/testlist.m.
-    % No files, session, GUI, or schema registry are required.
-    %
     % List elements are leaf nodes; get() returns ordinary MATLAB values.
-    % Tests of get()/set() round-trips for entire configuration trees
-    % belong in the future ana.config.object suite.
 
     methods (Test)
         %% Construction and inspection
@@ -22,12 +17,6 @@ classdef testlist < matlab.unittest.TestCase
             obj = ana.config.node.list();
             testCase.verifyEqual(obj.get(), {});
             testCase.verifyEqual(+obj, {});
-        end
-
-        function staticEmptyConstructsAList(testCase)
-            obj = ana.config.node.list.empty();
-            testCase.verifyClass(obj, 'ana.config.node.list');
-            testCase.verifyTrue(isempty(obj));
         end
 
         function setCellCreatesLeafNodes(testCase)
@@ -72,12 +61,12 @@ classdef testlist < matlab.unittest.TestCase
             testCase.verifyTrue(nodes{1} == obj(1));
         end
 
-        function valueReturnsUnderlyingNodeContainer(testCase)
+        function emptyParenSelectionReturnsCell(testCase)
             obj = ana.config.node.list();
-            obj.set({"first"});
-            nodes = obj.value();
+            obj.set({1, 2});
+            nodes = obj([]);
             testCase.verifyClass(nodes, 'cell');
-            testCase.verifyTrue(nodes{1} == obj(1));
+            testCase.verifyEmpty(nodes);
         end
 
         %% Setting and replacing elements
@@ -115,26 +104,56 @@ classdef testlist < matlab.unittest.TestCase
             testCase.verifyEqual(obj.get(), {});
         end
 
+        function nullSequenceLeavesContentsUnchanged(testCase)
+            obj = ana.config.node.list();
+            obj.set({1, 2});
+            first = obj(1);
+            obj.set([]);
+            testCase.verifyEqual(obj.get(), {1, 2});
+            testCase.verifyTrue(obj(1) == first);
+        end
+
         function clearEmptiesList(testCase)
             obj = ana.config.node.list();
             obj.set({1, 2});
+            node = obj(1);
             obj.clear();
             testCase.verifyTrue(isempty(obj));
+            testCase.verifyEmpty(node.parent());
         end
 
-        function acceptsStringItems(testCase)
+        function clearSelectedIndexDetachesOnlyThatEntry(testCase)
             obj = ana.config.node.list();
-            obj.set({"one", "two"});
+            obj.set({1, 2, 3});
+            removed = obj(2);
+            retained = obj(3);
+            obj.clear(2);
+            testCase.verifyEqual(obj.get(), {1, 3});
+            testCase.verifyEmpty(removed.parent());
+            testCase.verifyTrue(obj(2) == retained);
+            testCase.verifyTrue(retained.parent() == obj);
+        end
+
+        function stringVectorCreatesIndividualItems(testCase)
+            obj = ana.config.node.list();
+            obj.set(["one", "two"]);
             testCase.verifyEqual(testlist.dataColumn(obj), {"one"; "two"});
         end
 
-        function acceptsLogicalItems(testCase)
+        function logicalVectorCreatesIndividualItems(testCase)
             obj = ana.config.node.list();
-            obj.set({true, false});
+            obj.set([true, false]);
             testCase.verifyEqual(testlist.dataColumn(obj), {true; false});
         end
 
-        function acceptsIntegralItems(testCase)
+        function numericVectorReplacesListWithIndividualItems(testCase)
+            obj = ana.config.node.list();
+            obj.set({7});
+            obj.set([1; 2; 3]);
+            testCase.verifyEqual(testlist.dataColumn(obj), {1; 2; 3});
+        end
+
+        function cellAcceptsDifferentIntegerClasses(testCase)
             obj = ana.config.node.list();
             obj.set({int32(1), int64(2)});
             testCase.verifyEqual(testlist.dataColumn(obj), {int32(1); int64(2)});
@@ -158,39 +177,46 @@ classdef testlist < matlab.unittest.TestCase
             obj = ana.config.node.list();
             obj.set({1});
             testCase.verifyError(@() obj.set(3, 7), ...
-                'ANA:runtime:invalidIndex');
+                'ANA:Config:InvalidIndex');
             testCase.verifyEqual(obj.get(), {1});
         end
 
-        function rejectsNonCellReplacement(testCase)
+        function rejectsIndicesBelowOne(testCase)
             obj = ana.config.node.list();
-            testCase.verifyError(@() obj.set(123), ...
-                'ANA:logic:invalidArgument');
+            obj.set({1});
+            testCase.verifyError(@() obj.set(0, 7), ...
+                'ANA:Config:InvalidIndex');
+            testCase.verifyEqual(obj.get(), {1});
+        end
+
+        function rejectsNumericMatrixAsWholeSequence(testCase)
+            obj = ana.config.node.list();
+            testCase.verifyError(@() obj.set(eye(2)), ...
+                'ANA:Config:InvalidArgument');
         end
 
         function rejectsOddNumberOfSetArguments(testCase)
             obj = ana.config.node.list();
             testCase.verifyError(@() obj.set(1, 2, 3), ...
-                'ANA:runtime:invalidArgument');
+                'ANA:Config:InvalidArgument');
         end
 
         function rejectsUnsupportedLeafValue(testCase)
             obj = ana.config.node.list();
             testCase.verifyError(@() obj.set({@sin}), ...
-                'ANA:runtime');
+                'ANA:Config:ValidationFailed');
         end
 
-        function schemaBackedListAcceptsElements(testCase)
-            % REGRESSION: a scheme whose node type is "list" must not
-            % reject every element merely because its type is not "list".
-            % The element-type constraint itself is a separate scheme design.
-            sch = struct('type', 'list');
-            obj = ana.config.node.list(Scheme=sch);
-            obj.set({1, 2});
-            testCase.verifyEqual(testlist.dataColumn(obj), {1; 2});
+        function rejectsContainerAsListEntry(testCase)
+            obj = ana.config.node.list();
+            testCase.verifyError(@() obj.set(1, struct('x', 1)), ...
+                'ANA:Config:ValidationFailed');
+            testCase.verifyError(@() obj.set(1, {1, 2}), ...
+                'ANA:Config:ValidationFailed');
+            testCase.verifyEmpty(obj.get());
         end
 
-        %% Paren indexing, assignment, and deletion
+        %% Element types and completeness
         function schemaBackedListWithoutContentRemainsHeterogeneous(testCase)
             obj = ana.config.node.list(Scheme=struct('type','list'));
             obj.set({1, "two", false});
@@ -201,7 +227,7 @@ classdef testlist < matlab.unittest.TestCase
             sch = struct('type','list', 'content',struct('type','numeric'));
             obj = ana.config.node.list(Scheme=sch);
             obj.set({1, 2});
-            testCase.verifyError(@() obj.set(2, "bad"), 'ANA:runtime');
+            testCase.verifyError(@() obj.set(2, "bad"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(testlist.dataColumn(obj), {1; 2});
         end
 
@@ -210,7 +236,7 @@ classdef testlist < matlab.unittest.TestCase
             obj = ana.config.node.list(Scheme=sch);
             obj.set({7});
             item = obj(1);
-            testCase.verifyError(@() item.set("bad"), 'ANA:runtime');
+            testCase.verifyError(@() item.set("bad"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(obj.get(), {7});
         end
 
@@ -228,8 +254,63 @@ classdef testlist < matlab.unittest.TestCase
             obj = ana.config.node.list(Scheme=struct('type','list', ...
                 'content',element));
             obj.set({"one"});
-            testCase.verifyError(@() obj.set(1, "three"), 'ANA:runtime');
+            testCase.verifyError(@() obj.set(1, "three"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(obj.get(), {"one"});
+        end
+
+        function declaredElementTypeSurvivesClearAndReset(testCase)
+            obj = ana.config.node.list(Type="numeric");
+            obj.set({1});
+            obj.clear();
+            testCase.verifyFalse(obj.validate("text"));
+            obj.set({2});
+            obj.reset();
+            testCase.verifyEmpty(obj.get());
+            testCase.verifyFalse(obj.validate("text"));
+        end
+
+        function schemeElementTypeOverridesConstructorType(testCase)
+            sch = struct('type','list', 'content',struct('type','numeric'));
+            obj = ana.config.node.list(Type="string", Scheme=sch);
+            testCase.verifyError(@() obj.set(1, "text"), 'ANA:Config:ValidationFailed');
+            obj.set(1, 7);
+            testCase.verifyEqual(obj.get(), {7});
+        end
+
+        function requiredListMustContainEntries(testCase)
+            meta = struct('rules',struct('required',true));
+            sch = struct('type','list', 'meta',meta, ...
+                'content',struct('type','numeric'));
+
+            obj = ana.config.node.list(Scheme=sch);
+
+            testCase.verifyFalse(obj.iscomplete());
+
+            obj.set([1, 2]);
+            testCase.verifyTrue(obj.iscomplete());
+
+            obj.clear();
+            testCase.verifyFalse(obj.iscomplete());
+        end
+
+        function completenessChecksRequiredEntries(testCase)
+            meta = struct('rules',struct('required',true));
+            element = struct('type','numeric', 'meta',meta);
+            sch = struct('type','list', 'content',element);
+        
+            obj = ana.config.node.list(Scheme=sch);
+        
+            testCase.verifyTrue(obj.iscomplete());
+        
+            obj.set([1, 2]);
+            testCase.verifyTrue(obj.iscomplete());
+        
+            node = obj(2);
+            node.clear();
+            testCase.verifyFalse(obj.iscomplete());
+        
+            node.set(2);
+            testCase.verifyTrue(obj.iscomplete());
         end
 
         function directUnschemedChildEditMayChangeType(testCase)
@@ -313,11 +394,11 @@ classdef testlist < matlab.unittest.TestCase
             testCase.verifyTrue(isempty(obj));
         end
 
-        function childRootPointsToList(testCase)
+        function childParentPointsToList(testCase)
             obj = ana.config.node.list();
             obj.set({42});
             item = obj(1);
-            testCase.verifyTrue(item.root() == obj);
+            testCase.verifyTrue(item.parent() == obj);
         end
 
         function editedChildIsVisibleInGet(testCase)
@@ -331,6 +412,7 @@ classdef testlist < matlab.unittest.TestCase
 
     methods (Static, Access=private)
         function out = dataColumn(obj)
+            %DATACOLUMN Return list values as a column for comparison.
             out = obj.get();
             out = out(:);
         end

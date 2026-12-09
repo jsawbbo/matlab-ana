@@ -114,14 +114,6 @@ classdef leaf < ana.config.node.base
                 end
             end
 
-            % check arrays
-            if ~isscalar(value) && ~isnumeric(value) && ~islogical(value) ...
-                    && ~(ischar(value) && (isrow(value) || isempty(value)))
-                valid = false;
-                reason = "Only numeric and logical values may be array-valued.";
-                return
-            end
-            
             % check, if 'value' is an acceptable type
             T = ana.config.typeid(value);
             if isempty(T)
@@ -129,7 +121,23 @@ classdef leaf < ana.config.node.base
                 reason = "Invalid value type.";
                 return;
             end
-            
+
+            % check dimensionality
+            switch T
+                case "string"
+                    valid = isscalar(value) || ...
+                        (ischar(value) && (isrow(value) || isempty(value)));
+                case {"url","datetime"}
+                    valid = isscalar(value);
+                otherwise
+                    valid = true;
+            end
+
+            if ~valid
+                reason = "Array-valued contents are not permitted for this type.";
+                return
+            end
+
             % check, what can be assigned
             reason = [];
             if isempty(obj.PrivateType_) || strcmp(obj.PrivateType_, "*") || strcmp(T, "*")

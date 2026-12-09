@@ -1,8 +1,7 @@
 classdef testdict < matlab.unittest.TestCase
     %TESTDICT   Contract and regression tests for ana.config.node.dict.
     %
-    % Install as tests/config/node/testdict.m.
-    % Uses synthetic in-memory schemes. No YAML files, GUI, or session.
+    % Uses synthetic in-memory schemes.
     %
     % Unschemed leaf entries may change value type.
     % Schemed entries must retain their declared type.
@@ -44,10 +43,12 @@ classdef testdict < matlab.unittest.TestCase
             testCase.verifyEqual(d.beta.get(), "test");
         end
 
-        function setReturnsSameHandle(testCase)
+        function attachingParentlessNodePreservesIdentity(testCase)
             d = ana.config.node.dict();
-            returned = d.set('value', 1);
-            testCase.verifyTrue(returned == d);
+            node = ana.config.node.leaf(1);
+            d.set('value', node);
+            testCase.verifyTrue(d.value == node);
+            testCase.verifyTrue(node.parent() == d);
         end
 
         function materializesAsNativeStruct(testCase)
@@ -105,7 +106,7 @@ classdef testdict < matlab.unittest.TestCase
         function unsupportedReplacementRetainsUnschemedValue(testCase)
             d = ana.config.node.dict();
             d.answer = 4;
-            testCase.verifyError(@() d.set('answer', @sin), 'ANA:runtime');
+            testCase.verifyError(@() d.set('answer', @sin), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(d.answer.get(), 4);
         end
 
@@ -155,11 +156,14 @@ classdef testdict < matlab.unittest.TestCase
             testCase.verifyEqual(data.inner.value, "changed");
         end
 
-        function childRootIsItsContainingDictionary(testCase)
+        function parentReturnsImmediateContainer(testCase)
             d = ana.config.node.dict();
             d.set('inner', struct('x', 3));
-            testCase.verifyTrue(d.inner.root() == d);
-            testCase.verifyTrue(d.inner.x.root() == d);
+            inner = d.inner;
+            leaf = inner.x;
+            testCase.verifyEmpty(d.parent());
+            testCase.verifyTrue(inner.parent() == d);
+            testCase.verifyTrue(leaf.parent() == inner);
         end
 
         function cellValueCreatesList(testCase)
@@ -213,6 +217,22 @@ classdef testdict < matlab.unittest.TestCase
             testCase.verifyEmpty(fieldnames(d));
         end
 
+        function emptyDictionaryReplacesContents(testCase)
+            d = ana.config.node.dict();
+            d.set('old', 1);
+            d.set(ana.type.dict());
+            testCase.verifyEqual(d.get(), struct());
+        end
+
+        function nullMappingLeavesContentsUnchanged(testCase)
+            d = ana.config.node.dict();
+            d.answer = 10;
+            node = d.answer;
+            d.set([]);
+            testCase.verifyTrue(d.answer == node);
+            testCase.verifyEqual(d.get(), struct('answer', 10));
+        end
+
         function individualAssignmentsPreserveOtherKeys(testCase)
             d = ana.config.node.dict();
             d.set('a', 1, 'b', 2);
@@ -227,8 +247,10 @@ classdef testdict < matlab.unittest.TestCase
             testCase.verifyEqual(sort(string(fieldnames(d))), sort(["left"; "right"]));
             testCase.verifyTrue(isfield(d, 'left'));
             testCase.verifyFalse(isfield(d, 'missing'));
+            left = d.left;
             d.rmfield('left');
             testCase.verifyFalse(isfield(d, 'left'));
+            testCase.verifyEmpty(left.parent());
             testCase.verifyEqual(d.right.get(), 2);
         end
 
@@ -253,25 +275,74 @@ classdef testdict < matlab.unittest.TestCase
 
         function invalidSingleArgumentIsRejected(testCase)
             d = ana.config.node.dict();
-            testCase.verifyError(@() d.set(42), 'ANA:logic:invalidArgument');
+            testCase.verifyError(@() d.set(42), 'ANA:Config:InvalidArgument');
         end
 
         function oddNumberOfArgumentsIsRejected(testCase)
             d = ana.config.node.dict();
-            testCase.verifyError(@() d.set('a', 1, 'b'), 'ANA:runtime:invalidArgument');
+            testCase.verifyError(@() d.set('a', 1, 'b'), 'ANA:Config:InvalidArgument');
         end
 
         function unsupportedValueTypeIsRejected(testCase)
             d = ana.config.node.dict();
-            testCase.verifyError(@() d.set('bad', containers.Map()), 'ANA:runtime:invalidType');
+            testCase.verifyError(@() d.set('bad', containers.Map()), 'ANA:Config:InvalidType');
             testCase.verifyFalse(isfield(d, 'bad'));
         end
 
         function clearRemovesUnschemedFields(testCase)
             d = ana.config.node.dict();
             d.set('a', 1);
+            removed = d.a;
             d.clear();
             testCase.verifyEmpty(fieldnames(d));
+            testCase.verifyEmpty(removed.parent());
+        end
+
+        function clearUnlinksOnlyDirectChildren(testCase)
+            d = ana.config.node.dict();
+            d.inner = struct('x',1);
+
+            inner = d.inner;
+            leaf = inner.x;
+
+            d.clear();
+
+            testCase.verifyEmpty(fieldnames(d));
+            testCase.verifyEmpty(inner.parent());
+            testCase.verifyTrue(leaf.parent() == inner);
+            testCase.verifyEqual(leaf.get(),1);
+        end
+
+        function clearKeyRemovesOnlyThatEntry(testCase)
+            d = ana.config.node.dict();
+            d.set('a', 1, 'b', 2);
+            removed = d.a;
+            retained = d.b;
+            d.clear('a');
+            testCase.verifyEqual(d.get(), struct('b', 2));
+            testCase.verifyEmpty(removed.parent());
+            testCase.verifyTrue(d.b == retained);
+        end
+
+        function assigningExistingKeyCannotChangeNodeKind(testCase)
+            d = ana.config.node.dict();
+            d.answer = 10;
+            testCase.verifyError(@() d.set('answer', struct('count', 3)), ...
+                'ANA:Config:ValidationFailed');
+            testCase.verifyEqual(d.get(), struct('answer', 10));
+            d.clear('answer');
+            d.answer = struct('count', 3);
+            testCase.verifyClass(d.answer, 'ana.config.node.dict');
+        end
+
+        function dumpPreservesEmptyMappingAndSequence(testCase)
+            d = ana.config.node.dict();
+            testCase.verifyEqual(strtrim(d.dump()), "{}");
+            d.set('mapping', struct(), 'sequence', {});
+            data = ana.file.yaml.parse(d.dump(), ConvertToArray=false);
+            testCase.verifyEqual(data.mapping, struct());
+            testCase.verifyClass(data.sequence, 'cell');
+            testCase.verifyEmpty(data.sequence);
         end
 
         %% Scheme-driven dictionaries
@@ -294,7 +365,7 @@ classdef testdict < matlab.unittest.TestCase
 
         function schemeRejectsUnknownKeys(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
-            testCase.verifyError(@() d.set('unknown', 99), 'ANA:runtime:validationFailed');
+            testCase.verifyError(@() d.set('unknown', 99), 'ANA:Config:ValidationFailed');
             testCase.verifyFalse(isfield(d, 'unknown'));
         end
 
@@ -306,46 +377,67 @@ classdef testdict < matlab.unittest.TestCase
 
         function schemaRejectsWrongValueWithoutDestroyingDefault(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
-            testCase.verifyError(@() d.set('answer', "bad"), 'ANA:runtime');
+            testCase.verifyError(@() d.set('answer', "bad"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(d.answer.get(), 10);
         end
 
         function schemaRejectsTypeChangeAfterValidUpdate(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
             d.answer = 75;
-            testCase.verifyError(@() d.set('answer', "bad"), 'ANA:runtime');
+            testCase.verifyError(@() d.set('answer', "bad"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(d.answer.get(), 75);
         end
 
         function chainedAssignmentPreservesSchemeValidation(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
-            testCase.verifyError(@() assignNestedFlag(d, 1), 'ANA:runtime');
+            testCase.verifyError(@() assignNestedFlag(d, 1), 'ANA:Config:ValidationFailed');
             testCase.verifyTrue(d.inner.flag.get());
         end
 
-        function structReplacementRestoresMissingSchemaDefaults(testCase)
+        function structReplacementKeepsOnlySuppliedKeys(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
             d.set('answer', 80, 'label', "custom");
             d.set(struct('answer', 20));
             testCase.verifyEqual(d.answer.get(), 20);
-            testCase.verifyEqual(d.label.get(), "default");
-            testCase.verifyTrue(isfield(d, 'inner'));
+            testCase.verifyEqual(d.get(), struct('answer', 20));
         end
 
-        function clearRestoresSchemeDefaults(testCase)
+        function clearRemovesContentsAndResetRestoresSchemeDefaults(testCase)
             d = ana.config.node.dict(Scheme=testdict.exampleScheme());
             d.set('answer', 23);
             d.clear();
+            testCase.verifyEqual(d.get(), struct());
+            testCase.verifyTrue(d.hasscheme());
+            d.reset();
             testCase.verifyEqual(d.answer.get(), 10);
             testCase.verifyEqual(d.label.get(), "default");
         end
 
-        %% Modification tracking and transactions
+        function validationChecksKeysBeforeAssignment(testCase)
+            d = ana.config.node.dict(Scheme=testdict.exampleScheme());
+            testCase.verifyTrue(d.validate('answer'));
+            [valid, reason] = d.validate('unknown');
+            testCase.verifyFalse(valid);
+            testCase.verifyNotEmpty(reason);
+            testCase.verifyFalse(isfield(d, 'unknown'));
+        end
+
+        function completenessReportsRequiredDescendantPath(testCase)
+            sch = testdict.exampleScheme();
+            sch.content{3}.content{1}.meta.rules.required = true;
+            d = ana.config.node.dict(Scheme=sch);
+            testCase.verifyTrue(d.iscomplete());
+            flag = d.inner.flag;
+            flag.clear();
+            [complete, missing] = d.iscomplete();
+            testCase.verifyFalse(complete);
+            testCase.verifyEqual(string(missing), "inner.flag");
+        end
     end
 
     methods (Static, Access=private)
         function doc = exampleScheme()
-            % Minimal hierarchy with leaves, dictionary, list, and table.
+            %EXAMPLESCHEME Build a hierarchy with all four node kinds.
             numericLeaf = struct( ...
                 'key', 'answer', ...
                 'type', 'numeric', ...
@@ -372,5 +464,10 @@ classdef testdict < matlab.unittest.TestCase
 end
 
 function assignNestedFlag(d, value)
+    %ASSIGNNESTEDFLAG Exercise chained assignment to a scheme-backed leaf.
     d.inner.flag = value;
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski

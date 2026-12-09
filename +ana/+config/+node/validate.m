@@ -39,7 +39,7 @@ function [valid, reason] = validate(value, type, rules)
     reason = [];
 
     if isempty(type) || strcmp(type,"*")
-        type = ana.config.scheme.typeid(value);
+        type = ana.config.typeid(value);
     end
 
     switch (type)

@@ -1,7 +1,6 @@
 classdef testleaf < matlab.unittest.TestCase
     %TESTLEAF   Unit tests for ana.config.node.leaf.
     %
-    % Place in tests/config/node/testleaf.m.
     % All schemes are in-memory structs. No YAML files, session settings,
     % filesystem state, or GUI interaction is required.
     %
@@ -39,23 +38,29 @@ classdef testleaf < matlab.unittest.TestCase
         function constructorRejectsCellValue(testCase)
             testCase.verifyError( ...
                 @() ana.config.node.leaf({1,2}), ...
-                'ANA:scheme:invalidType');
+                'ANA:Config:ValidationFailed');
         end
 
         function constructorRejectsUnsupportedValue(testCase)
             testCase.verifyError( ...
                 @() ana.config.node.leaf(struct('a',1)), ...
-                'ANA:runtime');
+                'ANA:Config:ValidationFailed');
         end
 
-        %% Modification tracking
+        function untypedLeafPreservesPath(testCase)
+            path = ana.fs.path("alpha/beta");
+            node = ana.config.node.leaf(path);
+            testCase.verifyClass(node.get(), 'ana.fs.path');
+            testCase.verifyEqual(string(node.get()), string(path));
+        end        
+
+        %% Clearing, validation and declared types
         function clearWithoutSchemeEmptiesValue(testCase)
             node = ana.config.node.leaf(15);
             node.clear();
             testCase.verifyEmpty(node.get());
         end
 
-        %% Dynamic leaf values and validation
         function untypedEmptyValueRemainsDynamic(testCase)
             node = ana.config.node.leaf([]);
             node.set(10);
@@ -67,7 +72,7 @@ classdef testleaf < matlab.unittest.TestCase
         end
 
         function numericLeafCanStoreEmptyArray(testCase)
-            node = ana.config.node.leaf(5);
+            node = ana.config.node.leaf(5,Type="numeric");
             node.set([]);
             testCase.verifyEmpty(node.get());
         end
@@ -98,18 +103,30 @@ classdef testleaf < matlab.unittest.TestCase
 
         function rejectsFunctionHandle(testCase)
             node = ana.config.node.leaf(1);
-            testCase.verifyError(@() node.set(@sin), 'ANA:runtime');
+            testCase.verifyError(@() node.set(@sin), 'ANA:Config:ValidationFailed');
+            testCase.verifyEqual(node.get(), 1);
         end
 
         %% Synthetic schemes (no scheme file loading)
-        function unsupportedTypeDoesNotChangeUntypedValue(testCase)
-            node = ana.config.node.leaf("original");
-            testCase.verifyError(@() node.set(@sin), 'ANA:runtime');
-            testCase.verifyEqual(node.get(), "original");
+        function validateReportsInvalidValueWithoutChangingContents(testCase)
+            node = ana.config.node.leaf(5, Type="numeric");
+            [valid, reason] = node.validate("text");
+            testCase.verifyFalse(valid);
+            testCase.verifyNotEmpty(reason);
+            testCase.verifyTrue(node.validate(8));
+            testCase.verifyEqual(node.get(), 5);
         end
 
         function explicitWildcardSchemeAllowsTypeChanges(testCase)
             node = ana.config.node.leaf(1, Scheme=struct('type','*'));
+            node.set("text");
+            testCase.verifyEqual(node.get(), "text");
+            node.set(false);
+            testCase.verifyEqual(node.get(), false);
+        end
+
+        function explicitWildcardTypeAllowsTypeChanges(testCase)
+            node = ana.config.node.leaf(1, Type="*");
             node.set("text");
             testCase.verifyEqual(node.get(), "text");
             node.set(false);
@@ -123,19 +140,19 @@ classdef testleaf < matlab.unittest.TestCase
             node = ana.config.node.leaf(2.5, Scheme=sch);
             node.set(3.5);
             testCase.verifyEqual(node.get(), 3.5);
-            testCase.verifyError(@() node.set("wrong"), 'ANA:runtime');
+            testCase.verifyError(@() node.set("wrong"), 'ANA:Config:ValidationFailed');
         end
 
         function declaredNumericTypeRejectsChangeAndRetainsValue(testCase)
             node = ana.config.node.leaf(3, Scheme=struct('type','numeric'));
-            testCase.verifyError(@() node.set("text"), 'ANA:runtime');
+            testCase.verifyError(@() node.set("text"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), 3);
         end
 
         function declaredLogicalTypeRejectsNumeric(testCase)
             node = ana.config.node.leaf(true, Scheme=struct('type','logical'));
             node.set(false);
-            testCase.verifyError(@() node.set(1), 'ANA:runtime');
+            testCase.verifyError(@() node.set(1), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), false);
         end
 
@@ -143,7 +160,7 @@ classdef testleaf < matlab.unittest.TestCase
             node = ana.config.node.leaf(int32(1), Scheme=struct('type','integral'));
             node.set(int64(2));
             testCase.verifyEqual(node.get(), int64(2));
-            testCase.verifyError(@() node.set(2.5), 'ANA:runtime');
+            testCase.verifyError(@() node.set(2.5), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), int64(2));
         end
 
@@ -151,16 +168,42 @@ classdef testleaf < matlab.unittest.TestCase
             node = ana.config.node.leaf(5, Scheme=struct('type','numeric'));
             node.set([]);
             testCase.verifyEmpty(node.get());
-            testCase.verifyError(@() node.set("wrong"), 'ANA:runtime');
+            testCase.verifyError(@() node.set("wrong"), 'ANA:Config:ValidationFailed');
             node.set(8);
             testCase.verifyEqual(node.get(), 8);
         end
 
         function constructorRejectsValueOutsideDeclaredType(testCase)
             testCase.verifyError(@() ana.config.node.leaf("text", ...
-                Scheme=struct('type','numeric')), 'ANA:runtime');
+                Scheme=struct('type','numeric')), 'ANA:Config:ValidationFailed');
         end
 
+        function resetKeepsTypeWithoutScheme(testCase)
+            node = ana.config.node.leaf(5, Type="numeric");
+            node.reset();
+            testCase.verifyEqual(node.get(), []);
+            testCase.verifyError(@() node.set("text"), 'ANA:Config:ValidationFailed');
+        end
+
+        function schemeTakesPrecedenceOverConstructorType(testCase)
+            node = ana.config.node.leaf("text", Type="numeric", ...
+                Scheme=struct('type','string'));
+            testCase.verifyEqual(node.get(), "text");
+            testCase.verifyError(@() node.set(5), 'ANA:Config:ValidationFailed');
+        end
+
+        function rejectsArrayOfTextValues(testCase)
+            node = ana.config.node.leaf("text");
+            testCase.verifyError(@() node.set(["one", "two"]), ...
+                'ANA:Config:ValidationFailed');
+            testCase.verifyEqual(node.get(), "text");
+        end
+
+        function leafAcceptsCharacterVector(testCase)
+            node = ana.config.node.leaf('hello');
+            testCase.verifyEqual(node.get(), 'hello');
+        end
+        
         function numericBoundsIncludeEndpoints(testCase)
             sch = testleaf.numberScheme(0, 10);
             node = ana.config.node.leaf(0, Scheme=sch);
@@ -171,14 +214,14 @@ classdef testleaf < matlab.unittest.TestCase
         function numericBoundsRejectBelowMinimum(testCase)
             sch = testleaf.numberScheme(0, 10);
             node = ana.config.node.leaf(5, Scheme=sch);
-            testCase.verifyError(@() node.set(-1), 'ANA:runtime');
+            testCase.verifyError(@() node.set(-1), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), 5);
         end
 
         function numericBoundsRejectAboveMaximum(testCase)
             sch = testleaf.numberScheme(0, 10);
             node = ana.config.node.leaf(5, Scheme=sch);
-            testCase.verifyError(@() node.set(11), 'ANA:runtime');
+            testCase.verifyError(@() node.set(11), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), 5);
         end
 
@@ -186,7 +229,7 @@ classdef testleaf < matlab.unittest.TestCase
             % REGRESSION: a single out-of-range element must be rejected.
             sch = testleaf.numberScheme(0, 10);
             node = ana.config.node.leaf([2 4], Scheme=sch);
-            testCase.verifyError(@() node.set([3 11]), 'ANA:runtime');
+            testCase.verifyError(@() node.set([3 11]), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), [2 4]);
         end
 
@@ -200,41 +243,44 @@ classdef testleaf < matlab.unittest.TestCase
         function categorySchemeRejectsUnlistedValue(testCase)
             sch = testleaf.categoryScheme();
             node = ana.config.node.leaf("local", Scheme=sch);
-            testCase.verifyError(@() node.set("unknown"), 'ANA:runtime');
+            testCase.verifyError(@() node.set("unknown"), 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(node.get(), "local");
         end
 
         function pathSchemeAcceptsText(testCase)
             sch = struct('type', 'path');
-            node = ana.config.node.leaf(ana.fs.path("alpha/beta"), Scheme=sch);
+            node = ana.config.node.leaf("alpha/beta", Scheme=sch);
             node.set("gamma/delta");
-            % The current contract allows text; coercion to path is not
-            % assumed here because set() currently preserves the input.
             testCase.verifyEqual(node.get(), "gamma/delta");
         end
 
-        function clearRestoresLiteralSchemaDefault(testCase)
+        function leafPreservesPathWithMultipleComponents(testCase)
+            path = ana.fs.path("alpha/beta");
+            node = ana.config.node.leaf(path, Scheme=struct('type','path'));
+            testCase.verifyClass(node.get(), 'ana.fs.path');
+            testCase.verifyEqual(string(node.get()), string(path));
+        end
+
+        function clearUnsetsValueAndResetRestoresLiteralDefault(testCase)
             sch = struct('type','numeric', ...
                 'meta',struct('default',7));
             node = ana.config.node.leaf(2, Scheme=sch);
             node.set(4);
             node.clear();
+            testCase.verifyEqual(node.get(), []);
+            node.reset();
             testCase.verifyEqual(node.get(), 7);
         end
 
-        function clearRestoresEvaluatedSchemaDefault(testCase)
+        function resetRestoresEvaluatedDefault(testCase)
             sch = struct('type','numeric', ...
                 'meta',struct('default',struct('eval','2 + 3')));
             node = ana.config.node.leaf(1, Scheme=sch);
-            node.clear();
+            node.reset();
             testCase.verifyEqual(node.get(), 5);
         end
 
         function schemeOnlyConstructorUsesDefault(testCase)
-            % REGRESSION: a scheme-only leaf should honor its default.
-            % The current leaf constructor may instead reject its implicit
-            % default positional value ({}). Decide whether this is the
-            % intended constructor contract if the test fails.
             sch = struct('type','numeric', ...
                 'meta',struct('default',7));
             node = ana.config.node.leaf(Scheme=sch);
@@ -242,17 +288,32 @@ classdef testleaf < matlab.unittest.TestCase
         end
 
         function assigningAnotherLeafStoresItsValue(testCase)
-            % REGRESSION: validation unwraps a leaf, but set() currently
-            % appears to store the handle itself rather than its value.
             target = ana.config.node.leaf(1);
             source = ana.config.node.leaf(23);
             target.set(source);
             testCase.verifyEqual(target.get(), 23);
         end
+
+        function requiredLeafDistinguishesUnsetValueFromEmptyText(testCase)
+            sch = struct('type','string', 'meta',struct('rules',struct('required',true)));
+            node = ana.config.node.leaf("", Scheme=sch);
+            testCase.verifyTrue(node.iscomplete());
+            testCase.verifyTrue(node.validate([]));
+            node.clear();
+            testCase.verifyFalse(node.iscomplete());
+        end
+
+        function optionalLeafIsCompleteWhenUnset(testCase)
+            node = ana.config.node.leaf(Scheme=struct('type','numeric'));
+            [complete, missing] = node.iscomplete();
+            testCase.verifyTrue(complete);
+            testCase.verifyEmpty(missing);
+        end
     end
 
     methods (Static, Access=private)
         function sch = numberScheme(minimum, maximum)
+            %NUMBERSCHEME Build a numeric scheme with inclusive limits.
             sch = struct('type','numeric', ...
                 'meta',struct('rules', ...
                     struct('limits', ...
@@ -261,9 +322,14 @@ classdef testleaf < matlab.unittest.TestCase
         end
 
         function sch = categoryScheme()
+            %CATEGORYSCHEME Build a scheme with a fixed set of categories.
             cats = struct('value', {'local','network','remote'});
             sch = struct('type','category', ...
                 'meta',struct('rules',cats));
         end
     end
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski

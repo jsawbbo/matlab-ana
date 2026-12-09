@@ -254,18 +254,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                         elseif isempty(ana.config.typeid(value))
                             if ana.type.dict.iscompatible(value)
                                 node = ana.config.node.dict(Parent=obj,Scheme=sch);
-                                node.set(value);            %VALIDATE   Validate a prospective key assignment.
-                                %
-                                %   Checks whether the supplied key is admissible according
-                                %   to the associated scheme. Without a scheme, no
-                                %   scheme-defined restrictions are imposed.
-                                %
-                                %   Validation of the value to be assigned is the
-                                %   responsibility of the subordinate configuration node.
-                                %
-                                %   If validation fails, the method also returns a string
-                                %   describing the reason for failure.
-                                %
+                                node.set(value);
 
                                 obj.PrivateData_.(key) = node;
                             elseif iscell(value)
@@ -297,7 +286,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                 obj ana.config.node.dict
                 key = []
             end
-
+        
             if isempty(obj.PrivateData_)
                 obj.PrivateData_ = ana.type.dict();
             end
@@ -305,11 +294,11 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
             if nargin == 1
                 fields = fieldnames(obj.PrivateData_);
                 for k = 1:numel(fields)
-                    obj.PrivateData_.(fields{k}).unlink();
+                    unlink(obj.PrivateData_.(fields{k}));
                 end
                 obj.PrivateData_ = ana.type.dict();
             elseif isfield(obj.PrivateData_,key)
-                obj.PrivateData_.unlink();
+                unlink(obj.PrivateData_.(key));
                 obj.PrivateData_ = rmfield(obj.PrivateData_,key);
             end
         end
@@ -353,10 +342,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
         end
         
         function obj = rmfield(obj, field)
-            if isfield(obj.PrivateData_, field)
-                obj.PrivateData_.unlink();
-                obj.PrivateData_ = rmfield(obj.PrivateData_, field);
-            end
+            clear(obj,field);
         end
     end
 end

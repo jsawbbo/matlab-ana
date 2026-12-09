@@ -161,7 +161,7 @@ classdef list < ana.config.node.sequence
 
                     N = numel(obj);
 
-                    if (idx > N+1) && (idx <= 0)
+                    if (idx > N+1) || (idx < 1)
                         error("ANA:Config:InvalidIndex", "Index out of range.")
                     end
 
