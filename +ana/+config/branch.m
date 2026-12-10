@@ -88,7 +88,6 @@ classdef branch < ana.config.hierarchy & ...
         end
     end
 
-
     %% PUBLIC
     methods
         function obj = branch(index, options)
@@ -102,10 +101,15 @@ classdef branch < ana.config.hierarchy & ...
                 index = []
                 options.Parent = []
                 options.Scheme = []
-                options.AutoHierarchy = true
+                options.Hierarchy = true
             end
 
-            obj@ana.config.hierarchy(index,Parent=options.Parent,Scheme=options.Scheme,AutoHierarchy=options.AutoHierarchy);
+            obj@ana.config.hierarchy(index,Parent=options.Parent,Scheme=options.Scheme,Hierarchy=options.Hierarchy);
+            [obj,foreign] = obj.instance(options.Hierarchy);
+            if foreign
+                return
+            end
+
             obj.PrivateData_ = ana.type.dict();
         end
 
@@ -122,22 +126,6 @@ classdef branch < ana.config.hierarchy & ...
                 child = doGet(obj, names{k});
                 data.(names{k}) = child.get();
             end
-        end
-
-        function set(obj,name,child)
-            %SET    Attach child by key.
-            %
-            % FIXME
-            %
-            arguments
-                obj ana.config.branch
-                name
-                child
-            end
-
-            % FIXME
-
-            obj.PrivateData_.(name) = child;
         end
 
         function [complete, missing] = iscomplete(obj, missing, key)
@@ -165,6 +153,7 @@ classdef branch < ana.config.hierarchy & ...
     %% DOT ACCESS
     methods(Access=protected)
         function value = doGet(obj, name)
+            % FIXME missing node creation
             value = obj.PrivateData_.(name);
         end
 

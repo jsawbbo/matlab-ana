@@ -1,4 +1,4 @@
-classdef file < ana.config.branch
+classdef file < ana.config.node.dict & ana.config.hierarchy
     %ana.config.file      Configuration file.
     %
     %   A file exposes the child nodes of its root dictionary directly.
@@ -66,11 +66,19 @@ classdef file < ana.config.branch
             %   An explicit scheme on a reopened file must match its current
             %   scheme. Parent= may attach an open file that has no parent.
             arguments
-                path (1,:) = []         % File path or scheme index.
-                options.Parent = []     % Parent branch.
-                options.Scheme = []     % Scheme.
+                path (1,:) = []             % File path or scheme index.
+                options.Parent = []         % Parent branch.
+                options.Scheme = []         % Scheme.
+                options.Hierarchy = true    % FIXME
             end
 
+            obj@ana.config.branch(index,Parent=options.Parent,Scheme=options.Scheme,Hierarchy=options.Hierarchy);
+            [obj,foreign] = obj.instance(options.Hierarchy);
+            if foreign
+                return
+            end
+
+            %FIXME:
             location = [];
             if isempty(options.Scheme) && ~isempty(path) && (ischar(path) || isstring(path))
                 try

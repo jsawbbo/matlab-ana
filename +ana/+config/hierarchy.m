@@ -1,8 +1,33 @@
 classdef (Abstract) hierarchy < ana.config.common
-    %ana.config.hierarchy       Base class for hierarchy navigation.
+    %ana.config.hierarchy       Base class for hierarchical configuration objects.
     %
-    %   undefined
+    %   Branches and configuration files participate in the configuration
+    %   hierarchy. Each object is identified by its navigation index,
+    %   represented by an ana.fs.path instance. The index identifies a
+    %   location in the configuration hierarchy, not in the filesystem.
     %
+    %   Absolute indices identify locations in the global configuration
+    %   hierarchy (ana.session.Config). The index "/" identifies its root.
+    %   Relative indices, including the empty index, allow independent
+    %   configuration hierarchies to be constructed.
+    %
+    %   Unless explicitly supplied, the scheme for a non-root absolute
+    %   index is obtained from the scheme registry. No automatic scheme
+    %   lookup is performed for relative indices.
+    %
+    %   By default, construction at an absolute index is intended to
+    %   return the canonical object in the global hierarchy, creating it
+    %   on demand if necessary. Derived constructors implement this
+    %   behavior by calling instance() after superclass construction.
+    %
+    %   Explicit scheme association and suppression of automatic hierarchy
+    %   lookup are supported for programmatic use. These mechanisms bypass
+    %   parts of the normal discovery process; the caller is responsible
+    %   for the consistency of the supplied arguments and associations.
+    %   In particular, supplying a scheme does not invoke scheme linting.
+    %
+    % See also: ana.config.common, ana.config.branch, ana.config.file,
+    %           ana.config.scheme, ana.session, ana.fs.path
 
     %% PROPERTIES
     properties(SetAccess = protected)
@@ -11,33 +36,122 @@ classdef (Abstract) hierarchy < ana.config.common
 
     %% INTERNAL
     methods (Access=protected)
-        function place(obj)
-            %PLACE      Place the node in the global configuration tree (if applicable).
+        function [obj,foreign] = instance(obj,enabled)
+            %INSTANCE   Resolve the canonical object in the global hierarchy.
             %
-            % This method must be called from branch and file.
+            %   [obj,foreign] = instance(obj,enabled)
+            %
+            %   For an absolute index, if enabled, traverse the global
+            %   configuration hierarchy and retrieve the corresponding
+            %   object. Navigation may trigger lazy instantiation of
+            %   subordinate branches and configuration files.
+            %
+            %   If a hierarchy object is returned, foreign is true and
+            %   the derived constructor should return without further
+            %   initializing that object. Otherwise, the original object
+            %   is returned and foreign is false.
+            %
+            %   Derived constructors must call this method after all
+            %   superclass constructors have completed.
+            %
+            %   Disable lookup when constructing the global root or
+            %   materializing children during hierarchy traversal, to
+            %   avoid recursive instance resolution.
             %
             arguments
                 obj ana.config.hierarchy
+                enabled (1,1) logical
             end
 
-            if obj.PrivateIndex_.isrelative
+            foreign = false;
+            if ~enabled
                 return
             end
 
-            % FIXME
+            % Resolve through the global hierarchy (possibly creating children).
+            index = obj.PrivateIndex_;
+            if index.isabsolute()
+                sess = ana.session();
+                node = sess.Config;
+                if isscalar(index)
+                    foreign = true;
+                else
+                    for k = 2:numel(index)
+                        last = node;
+                        try
+                            % this triggers automatic node-creation in branch 
+                            node = node.(index(k));
+                        catch me
+                            switch (me.identifier)
+                                %TODO if a project is not defined, this needs to throw a different message?
+                                otherwise
+                                    throwAsCaller(me)
+                            end
+                        end
+
+                        if ~isa(node, 'ana.config.hierarchy')
+                            error("ANA:Config:OutOfHierarchy", "Given index (%s) is outside the hierarchy at: %s.", string(index), string(last.index()))
+                        end
+                    end
+
+                    foreign = true;
+                end
+
+                if ~strcmp(class(obj), class(node))
+                    error("ANA:Config:InvalidHierarchy", "Given index (%s) is not a branch.", string(index))
+                end
+
+                if foreign
+                    obj = node;
+                end
+            end
         end
     end
 
     %% PUBLIC
     methods
         function obj = hierarchy(index, options)
-            %INDEX      Create an instance of this class.
+            %HIERARCHY   Initialize navigation identity and scheme association.
+            %
+            % Syntax:
+            %   obj = hierarchy(index, Name=Value, ...)
+            %
+            %   An index may be absolute or relative. Filesystem aliases,
+            %   drive paths, network shares and URL paths are not valid
+            %   navigation indices.
+            %
+            %   If no index is supplied, the index of an explicitly
+            %   supplied scheme is used, if available.
+            %
+            %   Options:
+            %       Parent      Parent object. Establishes a reference
+            %                   but does not insert this object into the
+            %                   parent's child collection.
+            %
+            %       Scheme      Explicit scheme definition, scheme instance
+            %                   or registered scheme index. This bypasses
+            %                   automatic scheme selection by navigation
+            %                   index. It may be ignored if the derived
+            %                   constructor returns a canonical instance.
+            %                   The caller must ensure compatibility;
+            %                   no linting is performed here.
+            %
+            %       Hierarchy   Controls canonical instance lookup in
+            %                   derived constructors (default: true).
+            %                   Set to false for internal construction of
+            %                   the root or lazily instantiated children.
+            %                   The caller assumes responsibility for
+            %                   subsequent hierarchy association.
+            %
+            %   This constructor does not itself resolve a canonical
+            %   object. Derived constructors pass the Hierarchy option
+            %   to instance() when appropriate.
             %
             arguments
-                index = []
-                options.Parent = []
-                options.Scheme = []
-                options.AutoHierarchy = true
+                index = []                      % Navigation path.
+                options.Parent = []             % Parent object.
+                options.Scheme = []             % Explicit scheme association.
+                options.Hierarchy = true        % Canonical instance lookup in derived constructor.
             end
 
             % check scheme
@@ -75,24 +189,17 @@ classdef (Abstract) hierarchy < ana.config.common
                 end                
             end
 
-            % instantiate parent
+            if ~isempty(index) && (index.isshare() || index.isurl() || index.isalias() || index.Drive)
+                error("ANA:Config:InvalidIndex", "Not a navigational index: %s", string(index))
+            end
+
+            % Initialize shared parent and scheme association.
             obj@ana.config.common(Parent=options.Parent,Scheme=sch);
             obj.PrivateIndex_ = index;
-
-            % retrieve existing object or insert
-            if index.isabsolute() && options.AutoHierarchy
-                if isscalar(index)
-                    sess = ana.session();
-                    obj = sess.Config;
-                    return
-                else
-                    % FIXME
-                end
-            end
         end
 
         function res = index(obj)
-            %INDEX      Get the navigation path.
+            %INDEX   Return the complete navigation index as an ana.fs.path.
             %
             arguments
                 obj ana.config.hierarchy
@@ -102,7 +209,10 @@ classdef (Abstract) hierarchy < ana.config.common
         end
 
         function res = key(obj)
-            %KEY        Get the navigation key of this branch.
+            %KEY   Return the local navigation key.
+            %
+            %   Returns the last component of the navigation index as a
+            %   string, or "/" for an empty index or the global root.
             %
             arguments
                 obj ana.config.hierarchy
@@ -116,18 +226,17 @@ classdef (Abstract) hierarchy < ana.config.common
         end
 
         function res = isroot(obj)
-            %ROOT       Check if this branch is the root.
+            %ISROOT   Check whether the object represents the global root.
+            %
+            %   The global root has the absolute navigation index "/".
+            %   An empty index identifies an independent hierarchy and
+            %   does not represent the global root.
             %
             arguments
                 obj ana.config.hierarchy
             end
 
-            if isempty(obj.PrivateIndex_)
-                res = false;
-                return
-            end
-
-            res = obj.PrivateIndex_(1) == "/";
+            res = obj.PrivateIndex_ == "/";
         end
     end
 end
