@@ -1,11 +1,39 @@
-classdef branch < ana.config.indexed & ...
+classdef branch < ana.config.hierarchy & ...
                   ana.concept.dot & matlab.mixin.Scalar
-    %ana.config.branch      Configuration branch.
+    %ana.config.branch      Organizational branch of a configuration tree.
     %
-    %   Branches organize the configuration tree. Each dictionary entry
-    %   is an immediate child branch.
+    %   Configurations in ANA are organized hierarchically. Branches
+    %   provide the organizational structure of configurations, whereas
+    %   nodes represent configuration data.
     %
-   
+    %   A branch associates unique navigation keys with subordinate
+    %   branches or configuration files. Both are instances of
+    %   ana.config.indexed and are identified by their navigation paths.
+    %
+    %   Individual children are accessed through dot indexing. Unlike
+    %   assignment to configuration nodes, assignment to a branch
+    %   associates an object rather than assigning configuration data.
+    %
+    %   Branches manage the association of their children, including
+    %   their parent references. Removing a child from a branch does
+    %   not modify the child's contents.
+    %
+    %   Branches may be constructed and manipulated independently of
+    %   a scheme. Relative navigation paths allow independently
+    %   organized configuration hierarchies, whereas absolute paths
+    %   identify locations in the global configuration hierarchy.
+    %
+    %   The global configuration hierarchy is accessible through the
+    %   Config property of ana.session.
+    %
+    %   Registered schemes extend the navigation interface by
+    %   describing available branches and configuration files.
+    %   Subordinate objects are instantiated on demand when accessed.
+    %   Enumerating available children does not instantiate them.
+    %
+    % See also: ana.config.indexed, ana.config.file, ana.config.scheme,
+    %           ana.config.node, ana.session
+
     %% PROPERTIES
     properties(SetAccess = protected)
         PrivateData_ = [];              % Representation of encapsulated data.
