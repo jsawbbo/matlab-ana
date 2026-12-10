@@ -275,7 +275,8 @@ classdef file < ana.config.branch
             end
             closeFile = onCleanup(@() fclose(fd)); %#ok<NASGU>
             if ~isempty(obj.Version_)
-                fprintf(fd, "%s\n", ana.file.yaml.dump(struct('version', obj.Version_)));
+                fprintf(fd, "%s\n", ana.file.yaml.dump(struct('config version', obj.Version_)));
+                fprintf(fd, "%s\n", ana.file.yaml.dump(struct('config index', string(obj.PrivateIndex_))));
             end
             if isempty(obj.Index)
                 obj.save_(fd);

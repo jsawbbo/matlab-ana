@@ -47,7 +47,7 @@ classdef session < handle
 
     %% PROPERTIES
     properties(SetAccess=protected)
-        Config ana.config.branch            % Configuration tree.
+        Config                              % Configuration tree.
     end
 
     properties(SetAccess=protected)
@@ -77,26 +77,31 @@ classdef session < handle
 
                 % bootstrap system
                 ana.bootstrap();
+                obj.Config = ana.config.branch("/", AutoHierarchy=false);
 
                 % load essential config
-                configdir = ana.os.paths('configdir');
-                storage = ana.config.file(configdir/"storage.yml", Scheme="/ana/storage");
-
-                % setup Config
-                obj.Config.ana = ana.config.branch(Scheme="/ana");
-                obj.Config.ana.storage = storage;
-
-                % fill standard aliases from general config
-                searchpath = storage.searchpath;
-                aliases = cell(1, numel(searchpath));
-
-                for a = 1:numel(searchpath)
-                    aliases{a} = ana.fs.path(searchpath(a).location.get(), ...
-                        Category=searchpath(a).category.get());
+                try
+                    configdir = ana.os.paths('configdir');
+                    storage = ana.config.file(configdir/"storage.yml", Scheme="/ana/storage", AutoHierarchy=false);
+    
+                    % setup Config
+                    obj.Config.ana = ana.config.branch(Scheme="/ana", AutoHierarchy=false);
+                    obj.Config.ana.storage = storage;
+    
+                    % fill standard aliases from general config
+                    searchpath = storage.searchpath;
+                    aliases = cell(1, numel(searchpath));
+    
+                    for a = 1:numel(searchpath)
+                        aliases{a} = ana.fs.path(searchpath(a).location.get(), ...
+                            Category=searchpath(a).category.get());
+                    end
+    
+                    obj.Aliases.("storage") = aliases;
+                    obj.Aliases.("scratch") = ana.fs.path(storage.scratch.get());
+                catch
                 end
 
-                obj.Aliases.("storage") = aliases;
-                obj.Aliases.("scratch") = ana.fs.path(storage.scratch.get());
                 obj.Aliases.("project") = [];
                 obj.Aliases.("config") = ana.os.paths('configdir');
                 obj.Aliases.("home") = ana.os.paths('homedir');

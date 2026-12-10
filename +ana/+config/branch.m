@@ -88,9 +88,10 @@ classdef branch < ana.config.hierarchy & ...
         end
     end
 
+
     %% PUBLIC
     methods
-        function obj = branch(location, options)
+        function obj = branch(index, options)
             %BRANCH     Construct a branch from an index path or a branch scheme.
             %
             %   A scheme can be supplied as a struct or ana.config.scheme.
@@ -98,52 +99,14 @@ classdef branch < ana.config.hierarchy & ...
             %   attaches the branch to its parent during construction.
             %
             arguments
-                location = []
+                index = []
                 options.Parent = []
                 options.Scheme = []
+                options.AutoHierarchy = true
             end
 
+            obj@ana.config.hierarchy(index,Parent=options.Parent,Scheme=options.Scheme,AutoHierarchy=options.AutoHierarchy);
             obj.PrivateData_ = ana.type.dict();
-
-            % if isstruct(location) || isa(location, 'ana.config.scheme')
-            %     if ~isempty(options.Scheme)
-            %         error("ANA:Config:InvalidBranchScheme", "Supply the branch scheme only once.")
-            %     end
-            %     options.Scheme = location;
-            %     location = [];
-            % end
-            % 
-            % if ~isempty(options.Scheme)
-            %     sch = ana.config.scheme(options.Scheme);
-            %     kind = sch.kind();
-            %     if ~strcmp(kind, 'branch') && ~(isa(obj, 'ana.config.file') && strcmp(kind, 'config'))
-            %         error("ANA:Config:InvalidBranchScheme", "Expected a scheme for this kind of branch.")
-            %     end
-            %     obj.PrivateScheme_ = sch;
-            %     if strcmp(kind, 'config')
-            %         obj.PrivateType_ = sch.type();
-            %     end
-            %     if isempty(location)
-            %         doc = sch.Scheme;
-            %         if isfield(doc, 'key')
-            %             location = doc.key;
-            %         elseif isfield(doc, 'index')
-            %             location = doc.index;
-            %         elseif ischar(options.Scheme) || isstring(options.Scheme)
-            %             location = options.Scheme;
-            %         end
-            %     end
-            % end
-            % 
-            % parts = ana.config.branch.indexParts(location);
-            % if ~isempty(parts)
-            %     obj.Index = parts(end);
-            %     obj.IndexPrefix_ = parts(1:end-1);
-            % end
-            % 
-            % if ~isempty(options.Parent)
-            %     obj.attachTo(options.Parent);
-            % end
         end
 
         function data = get(obj)

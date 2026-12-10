@@ -23,20 +23,20 @@ function res = find(path,pattern,options)
     list = dir(+path);
     for i = 1:numel(list)
         item = list(i);
-        cur = path / item.name;
-        if item.isdir
-            switch(item.name)
-                case {'.','..'}
-                otherwise
+        switch(item.name)
+            case {'.','..'}
+            otherwise
+                cur = path / item.name;
+                if item.isdir
                     if options.Depth > 1
                         found = ana.fs.find(cur, pattern, Depth=options.Depth-1);
                         res = [res(:);found(:)];
                     end
-            end
-        else
-            if regexp(item.name,pattern)
-                res = [res(:);{cur}];
-            end
+                else
+                    if regexp(item.name,pattern)
+                        res = [res(:);{cur}];
+                    end
+                end
         end
     end
 end

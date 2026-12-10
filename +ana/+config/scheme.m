@@ -548,6 +548,17 @@ classdef scheme
             res = obj.Scheme.meta;
         end
 
+        function res = index(obj)
+            %INDEX      Get navigation index.
+            %
+            if isfield(obj.Scheme, 'index')
+                res = ana.fs.path(obj.Scheme.index);
+            else
+                % FIXME is this okay?
+                res = ana.fs.path();
+            end
+        end
+
         function [value,defined] = default(obj)
             %DEFAULT    Get default value.
             %
