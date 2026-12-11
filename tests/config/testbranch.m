@@ -1,123 +1,151 @@
 classdef testbranch < matlab.unittest.TestCase
-    %TESTBRANCH Verify navigation, child ownership, and serialization.
+    %TESTBRANCH Verify navigation, scheme lookup, and child ownership.
 
     methods (Test)
-        function constructsFromIndex(testCase)
-            root = ana.config.branch('/project/settings');
-            child = ana.config.branch('storage', Parent=root);
+        function defaultConstructorCreatesIndependentRoot(testCase)
+            %DEFAULTCONSTRUCTORCREATESINDEPENDENTROOT Check an empty navigation index.
+            root = ana.config.branch();
+            index = root.index();
 
-            testCase.verifyInstanceOf(root, 'ana.config.node.base');
+            testCase.verifyInstanceOf(root, 'ana.config.hierarchy');
+            testCase.verifyClass(index, 'ana.fs.path');
+            testCase.verifyTrue(isempty(index));
+            testCase.verifyEqual(root.key(), "");
+            testCase.verifyTrue(root.isroot());
             testCase.verifyEmpty(root.parent());
+            testCase.verifyFalse(root.hasscheme());
+        end
+
+        function constructsAbsoluteRootWithoutSessionLookup(testCase)
+            %CONSTRUCTSABSOLUTEROOTWITHOUTSESSIONLOOKUP Check the absolute root index.
+            root = ana.config.branch("/", Hierarchy=false);
+
+            testCase.verifyEqual(string(root.index()), "/");
+            testCase.verifyEqual(root.key(), "/");
+            testCase.verifyTrue(root.isroot());
+            testCase.verifyFalse(root.hasscheme());
+        end
+
+        function parentOptionSetsReferenceBeforeInsertion(testCase)
+            %PARENTOPTIONSETSREFERENCEBEFOREINSERTION Check the two association steps.
+            root = ana.config.branch("project/settings");
+            child = ana.config.branch("project/settings/storage", Parent=root);
+
+            testCase.verifyEqual(string(root.index()), "project/settings");
+            testCase.verifyEqual(root.key(), "settings");
+            testCase.verifyFalse(root.hasscheme());
+            testCase.verifyEqual(string(child.index()), "project/settings/storage");
+            testCase.verifyEqual(child.key(), "storage");
+            testCase.verifyFalse(child.isroot());
             testCase.verifyTrue(child.parent() == root);
-            testCase.verifyEqual(root.Index, "settings");
-            testCase.verifyEqual(index(root), ["project", "settings"]);
-            testCase.verifyEqual(index(child), ["project", "settings", "storage"]);
+            testCase.verifyFalse(isfield(root, 'storage'));
+
+            root.storage = child;
             testCase.verifyTrue(root.storage == child);
+            testCase.verifyEqual(fieldnames(root), {'storage'});
         end
 
         function constructsFromBranchScheme(testCase)
-            root = ana.config.branch('/project');
-            doc = struct('index', '/schemes/storage', 'key', '/project/locations');
+            %CONSTRUCTSFROMBRANCHSCHEME Use the scheme index when no index is supplied.
+            doc = struct('index', "/testbranch/locations", 'key', "locations", ...
+                'meta', struct('label', "Locations"));
             sch = ana.config.scheme(doc);
-            child = ana.config.branch(Scheme=sch, Parent=root);
+            branch = ana.config.branch(Scheme=sch, Hierarchy=false);
+            explicit = ana.config.branch("project/storage", Scheme=doc);
 
-            testCase.verifyEqual(sch.kind(), 'branch');
-            testCase.verifyTrue(child.hasscheme());
-            testCase.verifyTrue(root.locations == child);
-            testCase.verifyEqual(index(child), ["project", "locations"]);
-            testCase.verifyEqual(index(ana.config.branch(doc)), ["project", "locations"]);
+            testCase.verifyTrue(branch.hasscheme());
+            testCase.verifyEqual(string(branch.index()), "/testbranch/locations");
+            testCase.verifyEqual(branch.key(), "locations");
+            testCase.verifyTrue(explicit.hasscheme());
+            testCase.verifyEqual(string(explicit.index()), "project/storage");
         end
 
         function dotAssignmentMaintainsParentLinks(testCase)
+            %DOTASSIGNMENTMAINTAINSPARENTLINKS Check nested attachment and replacement.
             root = ana.config.branch("project");
-            original = ana.config.branch();
+            original = ana.config.branch("project/settings");
+            storage = ana.config.branch("project/settings/storage");
             root.settings = original;
-            root.settings.storage = ana.config.branch();
-            storage = original.storage;
+            root.settings.storage = storage;
+            testCase.verifyTrue(root.settings == original);
+            testCase.verifyTrue(original.storage == storage);
             testCase.verifyTrue(storage.parent() == original);
-            testCase.verifyEqual(index(root.settings.storage), ["project", "settings", "storage"]);
 
-            replacement = ana.config.branch();
+            replacement = ana.config.branch("project/settings");
             root.settings = replacement;
             testCase.verifyEmpty(original.parent());
-            testCase.verifyEqual(index(original), "settings");
+            testCase.verifyEqual(string(original.index()), "project/settings");
+            testCase.verifyTrue(original.storage == storage);
+            testCase.verifyTrue(storage.parent() == original);
             testCase.verifyTrue(root.settings == replacement);
             testCase.verifyTrue(replacement.parent() == root);
         end
 
-        function clearDetachesSelectedChildOnly(testCase)
+        function rejectsInvalidChildren(testCase)
+            %REJECTSINVALIDCHILDREN Require hierarchy objects with matching indices.
             root = ana.config.branch("project");
-            child = ana.config.branch("settings", Parent=root);
-            sibling = ana.config.branch("storage", Parent=root);
-
-            root.clear('settings');
-            testCase.verifyFalse(isfield(root, 'settings'));
+            child = ana.config.branch("settings");
+            testCase.verifyError(@() assign(root, 'node', ana.config.node.leaf(1)), ...
+                'ANA:Config:InvalidChild');
+            testCase.verifyError(@() assign(root, 'settings', child), ...
+                'ANA:Config:InvalidIndex');
             testCase.verifyEmpty(child.parent());
-            testCase.verifyEqual(index(child), "settings");
-            testCase.verifyTrue(root.storage == sibling);
-            testCase.verifyTrue(sibling.parent() == root);
-
-            root.reset();
             testCase.verifyEmpty(fieldnames(root));
-            testCase.verifyEmpty(sibling.parent());
         end
 
-        function rejectsInvalidChildren(testCase)
-            root = ana.config.branch('project');
-            child = ana.config.branch('settings', Parent=root);
-            other = ana.config.branch('other');
+        function rejectsChildAlreadyAssociatedWithAnotherParent(testCase)
+            %REJECTSCHILDALREADYASSOCIATEDWITHANOTHERPARENT Preserve the original owner.
+            root = ana.config.branch("project");
+            other = ana.config.branch("project");
+            child = ana.config.branch("project/settings");
+            root.settings = child;
 
-            testCase.verifyError(@() assign(root, 'node', ana.config.node.leaf(1)), ...
-                'ANA:Config:InvalidChildBranch');
             testCase.verifyError(@() assign(other, 'settings', child), ...
-                'ANA:Config:InvalidBranchParent');
-            testCase.verifyError(@() assign(child, 'project', root), ...
-                'ANA:Config:BranchCycle');
-            testCase.verifyError(@() ana.config.branch('/other/extra', Parent=root), ...
-                'ANA:Config:InvalidBranchIndex');
-            testCase.verifyError(@() ana.config.branch(Scheme=struct('type', 'dict')), ...
-                'ANA:Config:InvalidBranchScheme');
-            testCase.verifyEqual(fieldnames(root), {'settings'});
-            testCase.verifyEmpty(fieldnames(child));
+                'ANA:Config:AlreadyAssociated');
+            testCase.verifyTrue(root.settings == child);
+            testCase.verifyTrue(child.parent() == root);
             testCase.verifyEmpty(fieldnames(other));
         end
 
-        function savesHierarchyAsYamlMapping(testCase)
-            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
-            filename = fullfile(folder.Folder, 'branches.yml');
-            root = ana.config.branch();
-            root.project = ana.config.branch();
-            root.project.settings = ana.config.branch();
-
-            ana.file.yaml.save(filename, root);
-
-            result = ana.file.yaml.load(filename);
-            testCase.verifyEqual(result, struct('project', struct('settings', struct())));
+        function rejectsFilesystemLocationsAsNavigationIndices(testCase)
+            %REJECTSFILESYSTEMLOCATIONSASNAVIGATIONINDICES Reject filesystem-only paths.
+            doc = struct('meta', struct('label', "Settings"));
+            for index = ["{project}/settings", "C:/settings", "//server/share", "ssh:/host/settings"]
+                testCase.verifyError(@() ana.config.branch(index, Scheme=doc, Hierarchy=false), ...
+                    'ANA:Config:InvalidIndex');
+            end
         end
 
-        function exposesNodeValuesAndYaml(testCase)
-            branch = ana.config.branch();
-            branch.project = ana.config.branch();
-            expected = struct('project', struct());
-
-            testCase.verifyEqual(branch.get(), expected);
-            testCase.verifyEqual(ana.file.yaml.parse(branch.dump()), expected);
-            [complete, missing] = branch.iscomplete();
-            testCase.verifyTrue(complete);
-            testCase.verifyEmpty(missing);
-            baseClass = meta.class.fromName('ana.config.node.base');
-            testCase.verifyTrue(baseClass.Abstract);
+        function missingChildReportsDotLookupError(testCase)
+            %MISSINGCHILDREPORTSDOTLOOKUPERROR Check lookup in an independent branch.
+            root = ana.config.branch("project");
+            testCase.verifyFalse(isfield(root, 'missing'));
+            testCase.verifyError(@() root.missing, 'ANA:Dot:NoSuchField');
         end
 
-        function preservesYamlSensitiveKeys(testCase)
-            branch = ana.config.branch();
-            name = "feature: flags";
-            branch.project = ana.config.branch();
-            branch.project.(name) = ana.config.branch();
+        function registeredChildIsCreatedOnAccessAndReused(testCase)
+            %REGISTEREDCHILDISCREATEDONACCESSANDREUSED Exercise lazy lookup without the session.
+            registry = ana.config.scheme.private();
+            originalIndex = registry.index;
+            originalTree = registry.tree;
+            testCase.addTeardown(@() restoreRegistry(registry, originalIndex, originalTree));
+            entries = ana.type.dict();
+            doc = struct('index', "/testbranch", 'meta', struct('label', "Test branch"));
+            entries.("/testbranch") = doc;
+            registry.index = entries;
+            registry.tree = struct('key', "testbranch", 'meta', doc.meta, ...
+                'config', [], 'branches', []);
 
-            data = ana.file.yaml.parse(branch.dump());
-            project = data.project;
-            testCase.verifyEqual(project.(name), struct());
+            root = ana.config.branch("/", Hierarchy=false);
+            testCase.verifyEqual(fieldnames(root), {'testbranch'});
+            testCase.verifyTrue(isfield(root, 'testbranch'));
+
+            child = root.testbranch;
+            testCase.verifyClass(child, 'ana.config.branch');
+            testCase.verifyEqual(string(child.index()), "/testbranch");
+            testCase.verifyTrue(child.hasscheme());
+            testCase.verifyTrue(child.parent() == root);
+            testCase.verifyTrue(root.testbranch == child);
         end
     end
 end
@@ -125,6 +153,12 @@ end
 function assign(parent, name, child)
     %ASSIGN Exercise dynamic dot assignment of a branch child.
     parent.(name) = child;
+end
+
+function restoreRegistry(registry, index, tree)
+    %RESTOREREGISTRY Restore the scheme lookup and navigation tree after a test.
+    registry.index = index;
+    registry.tree = tree;
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later
