@@ -1,326 +1,335 @@
 classdef file < ana.config.node.dict & ana.config.hierarchy
-    %ana.config.file      Configuration file.
+    %ana.config.file      Persistent configuration dictionary.
     %
-    %   A file exposes the child nodes of its root dictionary directly.
-    %   Use get() to retrieve their values as ordinary MATLAB data.
-    %   Reopening a filename returns the same live handle, including any
-    %   unsaved changes. Configurations without a filename are independent.
-    %   Named files save their dictionary under the local branch index.
+    %   A configuration file is a dictionary node participating in the
+    %   configuration hierarchy. Its dictionary operations are inherited
+    %   from ana.config.node.dict. Use dump() to serialize the contents
+    %   alone, and save() to write the associated YAML file.
+    %
+    %   The navigation index and the physical filename are independent.
+    %   Absolute indices normally select canonical objects in the global
+    %   configuration hierarchy. Independently constructed objects do not
+    %   share instances merely because their filenames are identical.
+    %
+    %   Named files use a YAML envelope with the navigation index, an
+    %   optional scheme version and a mapping under the local key.
+    %   Anonymous files normally use a flat mapping. If metadata is needed,
+    %   their envelope stores the mapping under 'config contents'.
+    %   Older named envelopes and flat mappings are accepted on loading.
+    %   Stored indices are checked against supplied nonempty indices; they
+    %   do not cause automatic scheme selection or hierarchy association.
+    %
+    % See also: ana.config.hierarchy, ana.config.node.dict, ana.config.scheme
 
     %% PROPERTIES
     properties (SetAccess=protected)
-        PrivateFilename_
+        PrivateFilename_ ana.fs.path = ana.fs.path()   % Resolved filename.
     end
 
     properties (Access=private)
         Version_ = []
     end
 
-    %% SCHEME
-    methods (Access = protected)
-        function initialize(obj)
-            obj.PrivateData_ = ana.config.node.dict(Parent=obj, Scheme=obj.PrivateScheme_);
-        end
-
-        function value = doGet(obj, name)
-            value = obj.PrivateData_.(name);
-        end
-
-        function tf = doHas(obj, name)
-            tf = isfield(obj.PrivateData_, name);
-        end
-
-        function obj = doSet(obj, name, value)
-            obj.PrivateData_.(name) = value;
-        end
-    end
-
-    methods (Hidden, Access=protected)
-        function save_(obj, fd, options)
-            %SAVE_ Emit the dictionary contents at the caller's indentation.
-            arguments
-                obj
-                fd (1,1) double
-                options.Level (1,1) {mustBeInteger,mustBeNonnegative} = 0
-                options.Comment (1,1) {mustBeNumericOrLogical} = true
+    %% INTERNAL
+    methods (Access=protected)
+        function load_(obj)
+            %LOAD_  Read the file envelope and assign its dictionary contents.
+            data = ana.file.yaml.load(obj.PrivateFilename_);
+            if ~ana.type.dict.iscompatible(data)
+                error("ANA:Config:InvalidFileContents", ...
+                    "Configuration file '%s' must contain a YAML mapping.", ...
+                    string(obj.PrivateFilename_))
             end
-            root = obj.PrivateData_;
-            if isempty(root.fieldnames())
-                if options.Level == 0
-                    fprintf(fd, "{}\n");
-                else
-                    fprintf(fd, " {}");
+
+            key = obj.key();
+            if isfield(data, 'config index')
+                % The current scheme version takes precedence over a saved
+                % version. The stored index describes the envelope; it does
+                % not determine the object's navigation identity.
+                if isfield(data,'config version')
+                    if isempty(obj.Version_)
+                        obj.Version_ = data.('config version');
+                    end
+                    data = rmfield(data,'config version');
                 end
+                saved = ana.fs.path(data.('config index'));
+                data = rmfield(data,'config index');
+                if ~isempty(obj.PrivateIndex_) && ~(saved == obj.PrivateIndex_)
+                    error("ANA:Config:InvalidIndex", ...
+                        "Configuration file '%s' has index '%s', expected '%s'.", ...
+                        string(obj.PrivateFilename_), string(saved), string(obj.PrivateIndex_))
+                end
+                if isempty(saved)
+                    key = "config contents";
+                else
+                    key = string(saved(end));
+                end
+                if ~isfield(data,key) || ~isscalar(fieldnames(data)) || ...
+                        ~ana.type.dict.iscompatible(data.(key))
+                    error("ANA:Config:InvalidFileContents", ...
+                        "Configuration '%s' must contain a mapping under '%s'.", ...
+                        string(obj.PrivateFilename_), key)
+                end
+                data = data.(key);
             else
-                save_(root, fd, Level=options.Level, Comment=options.Comment);
+                % Accept older named envelopes and flat mappings. Do not
+                % remove a normal data field named 'version'.
+                if strlength(key) > 0 && isfield(data,key) && ...
+                        ana.type.dict.iscompatible(data.(key))
+                    names = fieldnames(data);
+                    if isfield(data,'version') && key ~= "version" && numel(names) == 2
+                        if isempty(obj.Version_)
+                            obj.Version_ = data.version;
+                        end
+                        data = data.(key);
+                    elseif isscalar(names)
+                        % Prefer the flat interpretation when the key is
+                        % defined as data by the associated scheme.
+                        if ~obj.hasscheme() || isempty(obj.PrivateScheme_.get(key))
+                            data = data.(key);
+                        end
+                    end
+                end
             end
+
+            % Whole-mapping assignment replaces the defaults. Missing fields
+            % in an existing file are not silently restored.
+            set(obj,data);
+        end
+
+        function save_(obj,wr,options)
+            %SAVE_  Write the file envelope and inherited dictionary contents.
+            arguments
+                obj ana.config.file
+                wr (1,1) ana.io.writer
+                options.Comment (1,1) logical = true
+            end
+
+            key = obj.key();
+            envelope = strlength(key) > 0 || ~isempty(obj.Version_) || ...
+                isfield(obj,'config index') || isfield(obj,'config version');
+            if envelope
+                if strlength(key) == 0
+                    key = "config contents";
+                elseif any(key == ["config index", "config version"])
+                    error("ANA:Config:InvalidIndex", ...
+                        "The navigation key '%s' is reserved for file metadata.", key)
+                end
+                if ~isempty(obj.Version_)
+                    header = ana.type.dict("config version", obj.Version_);
+                    wr.put("%s", ana.file.yaml.dump(header,Style="block"));
+                    wr.ensureln();
+                end
+                header = ana.type.dict("config index", string(obj.PrivateIndex_));
+                wr.put("%s", ana.file.yaml.dump(header,Style="block"));
+                wr.ensureln();
+                wr.put("%s: ", ana.file.yaml.key2str(key));
+                wr.indent(+1);
+                serialize_(obj,wr,Comment=options.Comment);
+                wr.indent(-1);
+            else
+                serialize_(obj,wr,Comment=options.Comment);
+            end
+            wr.ensureln();
         end
     end
 
     %% PUBLIC
     methods
-        function obj = file(path,options)
-            %FILE Open a configuration file or initialize its scheme defaults.
-            %   Supply a filename with Scheme=, or use a registered scheme
-            %   index to select the scheme and its configured filename.
-            %   An explicit scheme on a reopened file must match its current
-            %   scheme. Parent= may attach an open file that has no parent.
+        function obj = file(index,options)
+            %FILE   Open a configuration file or initialize its defaults.
+            %
+            % Syntax:
+            %   obj = ana.config.file(index, Name=Value, ...)
+            %   obj = ana.config.file(File=filename)
+            %
+            % Options:
+            %   File        Physical filename. If omitted, use the scheme's
+            %               config.file or derive the filename from the index.
+            %   Parent      Parent reference; does not insert the object.
+            %   Scheme      Explicit scheme association.
+            %   Hierarchy   Resolve canonical instances (default: true).
+            %
+            %   When canonical lookup is enabled, an absolute index selects
+            %   the global object, rather than opening an alternative file.
+            %   File and Scheme are not applied to a returned canonical
+            %   instance. Use Hierarchy=false for independent construction.
+            %
+            %   Without a filename, the object is an in-memory dictionary.
+            %   A missing file leaves the scheme-defined defaults in place;
+            %   an unresolved filename or invalid file is an error.
+            %
             arguments
-                path (1,:) = []             % File path or scheme index.
-                options.Parent = []         % Parent branch.
-                options.Scheme = []         % Scheme.
-                options.Hierarchy = true    % FIXME
+                index = []
+                options.File = []
+                options.Parent = []
+                options.Scheme = []
+                options.Hierarchy (1,1) logical = true
             end
 
-            obj@ana.config.branch(index,Parent=options.Parent,Scheme=options.Scheme,Hierarchy=options.Hierarchy);
-            [obj,foreign] = obj.instance(options.Hierarchy);
+            % Both inheritance paths initialize ana.config.common. Construct
+            % the dictionary without a scheme first, then establish the actual
+            % parent, scheme and navigation identity through hierarchy.
+            sch = options.Scheme;
+            if ~isempty(sch) && (ischar(sch) || isstring(sch))
+                sch = ana.config.scheme.load(sch);
+            end
+            obj@ana.config.node.dict();
+            obj@ana.config.hierarchy(ana.fs.path(index), ...
+                Parent=options.Parent, Scheme=sch, ...
+                Hierarchy=options.Hierarchy);
+
+            [obj,foreign] = instance(obj,options.Hierarchy);
             if foreign
                 return
             end
 
-            %FIXME:
-            location = [];
-            if isempty(options.Scheme) && ~isempty(path) && (ischar(path) || isstring(path))
-                try
-                    sch = ana.config.scheme(path);
-                    if ~isfield(sch.Scheme, 'key') && ~isfield(sch.Scheme, 'index')
-                        location = path;
-                    end
-                    options.Scheme = sch;
-                    path = [];
-                catch cause
-                    if ~strcmp(cause.identifier, 'ANA:Scheme:InvalidIndex')
-                        rethrow(cause)
-                    end
-                end
+            if obj.PrivateIndex_ == "/"
+                error("ANA:Config:InvalidIndex", ...
+                    "A configuration file cannot represent the global root.")
             end
-
-            obj@ana.config.branch(location, Scheme=options.Scheme);
 
             sch = obj.PrivateScheme_;
-            if ~isempty(sch) && (~strcmp(sch.kind(), 'config') || ~strcmp(sch.type(), 'dict'))
-                error("ANA:Config:InvalidFileScheme", "A configuration file requires a dictionary configuration scheme.")
-            end
-            if ~isempty(sch) && isempty(path)
-                settings = sch.config();
-                parts = obj.index();
-                if isfield(settings, 'file')
-                    path = settings.file;
-                elseif ~isempty(parts)
-                    path = ana.os.paths('configdir') / (fullfile(parts{:}) + ".yml");
+            filename = ana.fs.path(options.File);
+            if ~isempty(sch)
+                if ~strcmp(sch.kind(),'config') || ~strcmp(sch.type(),'dict')
+                    error("ANA:Config:InvalidFileScheme", ...
+                        "A configuration file requires a dictionary configuration scheme.")
                 end
-            end
-
-            key = '';
-            if ~isempty(path)
-                filename = ana.fs.path(path);
-                if isequal(filename.alias(), "config")
-                    % This alias is available while the session starts up.
-                    aliases = struct('config', ana.os.paths('configdir'));
-                    filename = filename.resolve(MustExist=false, Aliases=aliases);
-                else
-                    filename = filename.resolve(MustExist=false);
+                if isfield(sch.Scheme,'version')
+                    obj.Version_ = sch.version();
                 end
                 if isempty(filename)
-                    error("ANA:Config:UnresolvedFilename", "Could not resolve configuration filename '%s'.", string(path))
-                end
-                obj.PrivateFilename_ = filename;
-
-                % Subclasses can still be initializing after this constructor returns.
-                if strcmp(class(obj), 'ana.config.file')
-                    key = ana.config.file.filenameKey(filename);
-                    files = ana.config.file.instances();
-                    if files.isKey(key)
-                        cached = files(key);
-                        if ~isa(cached, 'ana.config.file')
-                            error("ANA:Config:RecursiveFileOpen", "Configuration file '%s' is already being initialized.", key)
-                        elseif isvalid(cached)
-                            if ~isempty(sch) && (isempty(cached.PrivateScheme_) || ...
-                                    ~isequaln(sch.Scheme, cached.PrivateScheme_.Scheme))
-                                error("ANA:Config:ConflictingFileScheme", "Configuration file '%s' is already open with a different scheme.", key)
-                            end
-                            if ~isempty(options.Parent)
-                                attachTo(cached, options.Parent);
-                            end
-                            obj = cached;
-                            return
+                    settings = sch.config();
+                    if isfield(settings,'file')
+                        filename = ana.fs.path(settings.file);
+                    elseif ~isempty(obj.PrivateIndex_)
+                        path = obj.PrivateIndex_;
+                        if path.isabsolute()
+                            path = path(2:end);
+                        end
+                        if ~isempty(path)
+                            filename = ana.os.paths('configdir') / (path + ".yml");
                         end
                     end
-
-                    % Reserve the filename while defaults or YAML are being loaded.
-                    files(key) = [];
-                    reservation = onCleanup(@() ana.config.file.releaseReservation(files, key));
                 end
             end
 
-            initialize(obj);
-            if ~isempty(sch) && isfield(sch.Scheme, 'version')
-                obj.Version_ = sch.version();
+            if ~isempty(filename)
+                % The config alias must also work during session bootstrap.
+                if isequal(filename.alias(),"config")
+                    aliases = struct('config',ana.os.paths('configdir'));
+                    resolved = filename.resolve(MustExist=false,Aliases=aliases);
+                else
+                    resolved = filename.resolve(MustExist=false);
+                end
+                if isempty(resolved) || isfolder(resolved)
+                    error("ANA:Config:UnresolvedFilename", ...
+                        "Could not resolve configuration filename '%s'.", string(filename))
+                end
+                obj.PrivateFilename_ = resolved;
             end
 
+            % Initialize scheme-defined nodes only for a newly created object.
+            reset(obj);
             if ~isempty(obj.PrivateFilename_) && isfile(obj.PrivateFilename_)
-                data = ana.file.yaml.load(obj.PrivateFilename_);
-                if ~ana.config.file.isMapping(data)
-                    error("ANA:Config:InvalidFileContents", "A configuration file must contain a YAML mapping.")
-                end
-                if isfield(data, 'version')
-                    if isempty(obj.Version_)
-                        obj.Version_ = data.version;
-                    end
-                    data = rmfield(data, 'version');
-                end
-                % Unwrap named files while accepting older flat mappings.
-                if ~isempty(obj.Index) && isfield(data, obj.Index) && isscalar(fieldnames(data))
-                    payload = data.(obj.Index);
-                    if ana.config.file.isMapping(payload)
-                        data = payload;
-                    elseif ~obj.isfield(obj.Index)
-                        error("ANA:Config:InvalidFileContents", "Configuration '%s' must contain a YAML mapping.", obj.Index)
-                    end
-                end
-                obj.set(data);
-            end
-
-            if ~isempty(options.Parent)
-                attachTo(obj, options.Parent);
-            end
-            if ~isempty(key)
-                files(key) = obj;
+                load_(obj);
             end
         end
 
-        function data = get(obj)
-            %GET Retrieve the values of the scheme-backed root dictionary.
-            root = obj.PrivateData_;
-            data = root.get();
-        end
-
-        function obj = set(obj, varargin)
-            %SET Update entries or replace the contents of the root dictionary.
-            %   Values are assigned through the root's existing scheme.
-            %   See also ana.config.node.dict.set.
-            root = obj.PrivateData_;
-            root.set(varargin{:});
-        end
-
-        function clear(obj)
-            %CLEAR Restore the defaults of the root dictionary.
-            set(obj.PrivateData_, []);
-        end
-
-        function data = struct(obj)
-            %STRUCT Convert the configuration values to a structure.
-            data = struct(get(obj));
-        end
-
-        function names = fieldnames(obj)
-            %FIELDNAMES List the keys in the root dictionary.
-            names = fieldnames(obj.PrivateData_);
-        end
-
-        function tf = isfield(obj, names)
-            %ISFIELD Test whether root dictionary keys are present.
-            tf = doHas(obj, names);
-        end
-
-        function obj = rmfield(obj, name)
-            %RMFIELD Remove a key from the root dictionary.
-            rmfield(obj.PrivateData_, name);
-        end
-
-        function [partial, missing] = ispartial(obj, missing, key)
-            %ISPARTIAL Check for missing required configuration values.
+        function res = filename(obj)
+            %FILENAME   Return the resolved filename (empty path if none).
             arguments
-                obj
-                missing = {}
-                key = {}
+                obj ana.config.file
             end
-            root = obj.PrivateData_;
-            [partial, missing] = root.ispartial(missing, key);
+            res = obj.PrivateFilename_;
         end
 
         function save(obj,options)
-            %SAVE   Save data to associated file.
+            %SAVE   Save the configuration to its associated YAML file.
+            %
+            %   Force=true permits creating a new file even when required
+            %   entries are missing. Existing files are backed up to .bak.
+            %   Comment=false omits scheme-derived comments from the file.
+            %   dump() remains independent of the file envelope.
             %
             arguments
                 obj ana.config.file
-                options.Force logical = false
+                options.Force (1,1) logical = false
+                options.Comment (1,1) logical = true
             end
 
             if isempty(obj.PrivateFilename_)
-                error("ANA:Config:MissingFilename", "No filename is associated with this configuration.")
+                error("ANA:Config:MissingFilename", ...
+                    "No filename is associated with this configuration.")
             end
             filename = string(obj.PrivateFilename_);
-            if ~isfile(filename)
-                if ~options.Force
-                    [partial,missing] = obj.ispartial();
-                    if partial
-                        msg = "Required fields in the configuration are missing:\n";
-                        for k = 1:numel(missing)
-                            msg = msg + sprintf("- %s\n", missing{k});
-                        end
-                        msg = msg + "File not saved.";
-    
-                        warning("ANA:runtime", msg);
-                        return
+            if ~isfile(filename) && ~options.Force
+                [complete,missing] = iscomplete(obj);
+                if ~complete
+                    msg = "Required fields in the configuration are missing:" + newline;
+                    for k = 1:numel(missing)
+                        msg = msg + sprintf("- %s\n",missing{k});
                     end
+                    warning("ANA:Config:Incomplete", "%s", msg + "File not saved.");
+                    return
                 end
-            else
-                copyfile(filename, filename + ".bak")
             end
+
+            % Serialize before touching the destination file.
+            wr = ana.io.writer(Indentation=ana.default.Indentation);
+            save_(obj,wr,Comment=options.Comment);
+            content = string(wr);
 
             folder = fileparts(filename);
             if ~isfolder(folder)
-                [created, message] = mkdir(folder);
+                [created,message] = mkdir(folder);
                 if ~created
-                    error("ANA:Config:DirectoryCreationFailed", "Could not create '%s': %s", folder, message)
+                    error("ANA:Config:DirectoryCreationFailed", ...
+                        "Could not create '%s': %s",folder,message)
                 end
             end
 
-            [fd, message] = fopen(filename, "w");
+            % Write in the destination directory before replacing the file.
+            temporary = string(tempname(folder));
+            cleanup = onCleanup(@() ana.config.file.removeTemporary_(temporary)); %#ok<NASGU>
+            [fd,message] = fopen(temporary,'w','n','UTF-8');
             if fd < 0
-                error("ANA:Config:FileOpenFailed", "Could not open '%s': %s", filename, message)
+                error("ANA:Config:FileOpenFailed", ...
+                    "Could not open '%s': %s",temporary,message)
             end
-            closeFile = onCleanup(@() fclose(fd)); %#ok<NASGU>
-            if ~isempty(obj.Version_)
-                fprintf(fd, "%s\n", ana.file.yaml.dump(struct('config version', obj.Version_)));
-                fprintf(fd, "%s\n", ana.file.yaml.dump(struct('config index', string(obj.PrivateIndex_))));
+            try
+                fprintf(fd,'%s',content);
+                [message,err] = ferror(fd);
+            catch me
+                fclose(fd);
+                rethrow(me)
             end
-            if isempty(obj.Index)
-                obj.save_(fd);
-            else
-                fprintf(fd, "%s:", ana.file.yaml.key2str(obj.Index));
-                obj.save_(fd, Level=1);
-                fprintf(fd, "\n");
+            status = fclose(fd);
+            if err ~= 0 || status ~= 0
+                error("ANA:Config:FileWriteFailed", ...
+                    "Could not write '%s': %s",temporary,message)
+            end
+
+            if isfile(filename)
+                [ok,message] = copyfile(filename,filename + ".bak",'f');
+                if ~ok
+                    error("ANA:Config:BackupFailed", ...
+                        "Could not back up '%s': %s",filename,message)
+                end
+            end
+            [ok,message] = movefile(temporary,filename,'f');
+            if ~ok
+                error("ANA:Config:FileWriteFailed", ...
+                    "Could not replace '%s': %s",filename,message)
             end
         end
     end
 
     methods (Static, Access=private)
-        function tf = isMapping(data)
-            tf = (isstruct(data) && isscalar(data)) || isa(data, 'ana.type.dict');
-        end
-
-        function files = instances()
-            % Hold configurations for the lifetime of the MATLAB session.
-            persistent registry
-            if isempty(registry)
-                registry = containers.Map('KeyType', 'char', 'ValueType', 'any');
-            end
-            files = registry;
-        end
-
-        function key = filenameKey(filename)
-            key = char(string(filename));
-            if usejava('jvm')
-                filePath = java.io.File(key);
-                key = char(filePath.getCanonicalPath());
-            end
-        end
-
-        function releaseReservation(files, key)
-            if files.isKey(key) && ~isa(files(key), 'ana.config.file')
-                files.remove(key);
+        function removeTemporary_(filename)
+            if isfile(filename)
+                delete(filename);
             end
         end
     end
