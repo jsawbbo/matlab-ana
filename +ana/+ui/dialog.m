@@ -32,7 +32,7 @@ function res = dialog(message, title, opts)
             assert(isscalar(row));
             data = dialogs.disabled(row);
 
-            res = data.result;
+            res = data.result.get();
             return
         end
     end
