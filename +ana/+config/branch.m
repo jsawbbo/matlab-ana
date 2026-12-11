@@ -112,6 +112,11 @@ classdef branch < ana.config.hierarchy & ...
 
             obj.PrivateData_ = ana.type.dict();
         end
+
+        function clear(obj, key)
+            %CLEAR  FIXME
+            TODO()
+        end
     end
 
     %% DOT ACCESS
@@ -151,22 +156,60 @@ classdef branch < ana.config.hierarchy & ...
         end
 
         function tf = doHas(obj, name)
-            [tf,sch] = obj.doHas_(obj,name);
+            [tf,sch] = doHas_(obj,name);
             if tf && ~isempty(sch)
                 tf = sch.available();
             end
         end
 
         function obj = doSet(obj, name, child)
-            % FIXME needs to be adapted to the lazy instantiation above
-
-            % chained dot assignment has already updated the child handle
-            if isa(child, 'ana.config.node.base') && doHas(obj, name) && ...
-                    isequal(doGet(obj, name) == child, true)
-                return
+            % Establish an association with a subordinate hierarchy object.
+        
+            if ~isa(child, 'ana.config.hierarchy')
+                error("ANA:Config:InvalidChild", ...
+                    "A branch may only contain hierarchy objects.")
+            end
+        
+            % Check navigation identity.
+            index = obj.PrivateIndex_ / name;
+            if ~(child.index() == index)
+                error("ANA:Config:InvalidIndex", ...
+                    "The child's index does not match its intended location.")
             end
             
-            attach(obj, name, child);
+            % Check availability within the global hierarchy.
+            if index.isabsolute()
+                sch = ana.config.scheme.load(index);
+                [avail,alt] = sch.available();
+            
+                if ~avail
+                    error("ANA:Config:Unavailable", "%s", alt)
+                end
+            end
+        
+            % Check existing association.
+            parent = child.parent();
+        
+            if ~isempty(parent) && ~isequal(parent, obj)
+                error("ANA:Config:AlreadyAssociated", ...
+                    "The child already belongs to another parent.")
+            end
+        
+            % Check for replacement.
+            if isfield(obj.PrivateData_, name)
+                previous = obj.PrivateData_.(name);
+        
+                % Chained assignment may have modified the existing child.
+                if strcmp(class(previous), class(child)) && previous == child
+                    return
+                end
+        
+                unlink(previous);
+            end
+        
+            % Establish the association.
+            child.PrivateParent_ = obj;
+            obj.PrivateData_.(name) = child;
         end
     end
 
