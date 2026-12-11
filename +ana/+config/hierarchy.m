@@ -193,7 +193,7 @@ classdef (Abstract) hierarchy < ana.config.common
                 error("ANA:Config:InvalidIndex", "Not a navigational index: %s", string(index))
             end
 
-            % Initialize shared parent and scheme association.
+            % initialize shared parent and scheme association
             obj@ana.config.common(Parent=options.Parent,Scheme=sch);
             obj.PrivateIndex_ = index;
         end
@@ -212,7 +212,8 @@ classdef (Abstract) hierarchy < ana.config.common
             %KEY   Return the local navigation key.
             %
             %   Returns the last component of the navigation index as a
-            %   string, or "/" for an empty index or the global root.
+            %   string. The global root may return "/", and independent root
+            %   will return "".
             %
             arguments
                 obj ana.config.hierarchy
@@ -226,17 +227,18 @@ classdef (Abstract) hierarchy < ana.config.common
         end
 
         function res = isroot(obj)
-            %ISROOT   Check whether the object represents the global root.
+            %ISROOT   Check if the object is the root of a hierarchy.
             %
-            %   The global root has the absolute navigation index "/".
-            %   An empty index identifies an independent hierarchy and
-            %   does not represent the global root.
+            %   An object is a root if it has no parent. To check for 
+            %   ANA's global root, use
+            %
+            %       obj.index() == "/"
             %
             arguments
                 obj ana.config.hierarchy
             end
-
-            res = obj.PrivateIndex_ == "/";
+        
+            res = isempty(obj.PrivateParent_);
         end
     end
 end

@@ -77,15 +77,15 @@ classdef session < handle
 
                 % bootstrap system
                 ana.bootstrap();
-                obj.Config = ana.config.branch("/", AutoHierarchy=false);
+                obj.Config = ana.config.branch("/", Hierarchy=false);
 
                 % load essential config
                 try
                     configdir = ana.os.paths('configdir');
-                    storage = ana.config.file(configdir/"storage.yml", Scheme="/ana/storage", AutoHierarchy=false);
+                    storage = ana.config.file(configdir/"storage.yml", Scheme="/ana/storage", Hierarchy=false);
     
                     % setup Config
-                    obj.Config.ana = ana.config.branch(Scheme="/ana", AutoHierarchy=false);
+                    obj.Config.ana = ana.config.branch(Scheme="/ana", Hierarchy=false);
                     obj.Config.ana.storage = storage;
     
                     % fill standard aliases from general config

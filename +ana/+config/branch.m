@@ -153,12 +153,35 @@ classdef branch < ana.config.hierarchy & ...
     %% DOT ACCESS
     methods(Access=protected)
         function value = doGet(obj, name)
-            % FIXME missing node creation
+            if ~isfield(obj.PrivateData_, name)
+                % load from scheme
+                sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
+                sch = ana.config.scheme(sch);
+                switch (sch.kind())
+                    case 'branch'
+                        obj.PrivateData_.(name) = ana.config.branch(obj.PrivateIndex_ / name, ...
+                            Parent=obj, Scheme=sch, ...
+                            Hierarchy=false);
+                    case 'config'
+                        obj.PrivateData_.(name) = ana.config.file(obj.PrivateIndex_ / name, ...
+                            Parent=obj, Scheme=sch, ...
+                            Hierarchy=false);
+                    otherwise
+                        % FIXME: this should have been sorted out in doHas
+                        error("ANA:Config:NoSuchKey", "Index '%s' is not valid.", string(obj.PrivateIndex_ / name))
+                end
+            end
+
             value = obj.PrivateData_.(name);
         end
 
         function tf = doHas(obj, name)
             tf = isfield(obj.PrivateData_, name);
+
+            % if not populated, check if can be 
+            if ~tf && (obj.PrivateIndex_(1) == "/")
+                tf = ana.config.scheme.has(obj.PrivateIndex_ / name);
+            end
         end
 
         function obj = doSet(obj, name, child)
@@ -167,16 +190,14 @@ classdef branch < ana.config.hierarchy & ...
                     isequal(doGet(obj, name) == child, true)
                 return
             end
+            
             attach(obj, name, child);
         end
     end
 
     methods
         function fields = fieldnames(obj)
-            if obj.hasscheme()
-                % FIXME
-            end
-            
+            % FIXME
             fields = fieldnames(obj.PrivateData_);
         end
 

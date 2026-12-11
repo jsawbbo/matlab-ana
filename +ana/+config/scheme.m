@@ -329,7 +329,7 @@ classdef scheme
                 end
             end
 
-            % Bundled schemes are available before the first catalog scan.
+            % bundled schemes are available before the first catalog scan
             if ~isempty(regexp(char(index), '^/[\w-]+(?:/[\w-]+)*$', 'once'))
                 filename = ana.os.paths('toolboxdir') / "scheme" / (extractAfter(string(index), 1) + ".yml");
                 if isfile(filename)
@@ -341,6 +341,13 @@ classdef scheme
                 end
             end
             error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", index)
+        end
+
+        function res = has(index)
+            %HAS    Check, if scheme exists by index.
+            %
+            priv = ana.config.scheme.private();
+            res = isfield(priv.index, index);
         end
     end
 
