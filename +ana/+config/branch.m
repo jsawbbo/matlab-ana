@@ -39,20 +39,6 @@ classdef branch < ana.config.hierarchy & ...
         PrivateData_ = [];              % Representation of encapsulated data.
     end
 
-    %% MATLAB
-    methods(Hidden)
-        % function disp(obj)
-        %     wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
-        %     wr.indent(1);
-        %     obj.serialize_(wr,Comment=false);
-        %     wr.putln();
-        % end
-        % 
-        % function display(obj) %#ok<DISPLAY>
-        %     ana.type.display(obj, inputname(1));
-        % end
-    end        
-
     %% INTERNAL
     methods (Hidden, Access=protected)
         function serialize_(obj, wr, options)
@@ -63,28 +49,18 @@ classdef branch < ana.config.hierarchy & ...
                 options.Comment (1,1) {mustBeNumericOrLogical} = true
             end
 
-            % names = obj.fieldnames();
-            % if isempty(names)
-            %     if options.Level == 0
-            %         fprintf(fd, "{}\n");
-            %     else
-            %         fprintf(fd, " {}");
-            %     end
-            %     return
-            % end
-            % 
-            % for k = 1:numel(names)
-            %     if k > 1 || options.Level > 0
-            %         fprintf(fd, "\n");
-            %     end
-            %     indent_s = pad("", ana.default.Indentation*options.Level);
-            %     fprintf(fd, "%s%s:", indent_s, ana.file.yaml.key2str(names{k}));
-            %     child = doGet(obj, names{k});
-            %     save_(child, fd, Level=options.Level+1, Comment=options.Comment);
-            % end
-            % if options.Level == 0
-            %     fprintf(fd, "\n");
-            % end
+            names = obj.fieldnames();
+            for k = 1:numel(names)
+                name = names{k};
+                if doHas(obj, name)
+                    wr.ensureln();
+                    wr.putln("%s:", name);
+                    child = doGet(obj, name);
+                    wr.indent(+1);
+                    serialize_(child, wr, Comment=options.Comment);
+                    wr.indent(-1);
+                end
+            end
         end
     end
 
@@ -113,9 +89,29 @@ classdef branch < ana.config.hierarchy & ...
             obj.PrivateData_ = ana.type.dict();
         end
 
-        function clear(obj, key)
-            %CLEAR  FIXME
-            TODO()
+        function clear(obj,key)
+            %CLEAR   Remove instantiated children from the branch.
+            %
+            %   Without an argument, removes all instantiated children
+            %   (but does not handle their life time). Registered schemes 
+            %   remain unaffected and their associated objects may be 
+            %   instantiated again upon subsequent access.
+            %
+            arguments
+                obj ana.config.branch
+                key = []
+            end
+        
+            if nargin == 1
+                fields = fieldnames(obj.PrivateData_);
+                for k = 1:numel(fields)
+                    unlink(obj.PrivateData_.(fields{k}));
+                end
+                obj.PrivateData_ = ana.type.dict();
+            elseif isfield(obj.PrivateData_,key)
+                unlink(obj.PrivateData_.(key));
+                obj.PrivateData_ = rmfield(obj.PrivateData_,key);
+            end
         end
     end
 

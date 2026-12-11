@@ -12,7 +12,7 @@ config:
     file: "{config}/dialogs.yml"
 content:
 -   key: disabled
-    type: dict
+    type: table
     meta:
         label: Disabled dialogs
     content:

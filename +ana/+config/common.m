@@ -11,7 +11,32 @@ classdef (Abstract) common < handle
         PrivateScheme_ = [];        % Associated scheme (if available).
     end
 
+    %% MATLAB
+    methods(Hidden)
+        function disp(obj)
+            wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
+            wr.indent(1);
+            obj.serialize_(wr,Comment=false);
+            wr.putln();
+        end
+
+        function display(obj) %#ok<DISPLAY>
+            ana.type.display(obj, inputname(1));
+        end
+    end        
+
     %% INTERNAL
+    methods (Abstract, Access=protected)
+        %SERIALIZE_     Serialize node contents in YAML format.
+        %
+        % This method serializes the content using ana.io.writer. 
+        %
+        % Options:
+        %   Comment     Logical flag indicating whether to include comments in the output.
+        %
+        serialize_(obj, writer, options)
+    end
+    
     methods (Access=protected)
         function unlink(obj)
             %UNLINK     Remove the reference to the parent.

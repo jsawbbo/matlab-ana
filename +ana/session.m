@@ -81,12 +81,7 @@ classdef session < handle
 
                 % load essential config
                 try
-                    configdir = ana.os.paths('configdir');
-                    storage = ana.config.file(configdir/"storage.yml", Scheme="/ana/storage", Hierarchy=false);
-    
-                    % setup Config
-                    obj.Config.ana = ana.config.branch(Scheme="/ana", Hierarchy=false);
-                    obj.Config.ana.storage = storage;
+                    storage = ana.config.file("/ana/storage", Hierarchy=false);
     
                     % fill standard aliases from general config
                     searchpath = storage.searchpath;
@@ -115,7 +110,7 @@ classdef session < handle
         end
 
         function persist()
-            %PERSIST    Make the instance not "clearable".
+            %PERSIST    Make the instance "unclearable".
             %
             % See: ana.session.release
             %

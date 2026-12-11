@@ -48,7 +48,7 @@
 %
 % The complete index is returned by index(), and its local navigation
 % key by key(). The parent() method returns the associated parent object,
-% or [] if none. isroot() identifies the absolute root ("/").
+% or [] if none. isroot() identifies the root.
 %
 % The global configuration hierarchy is accessible through the Config
 % property of ana.session. Absolute indices identify canonical objects
