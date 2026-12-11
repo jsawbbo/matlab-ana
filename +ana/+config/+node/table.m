@@ -124,6 +124,30 @@ classdef table < ana.config.node.sequence
             %   field names and identical field sets. -> see branch
         end
 
+        function idx = select(obj,key,value)
+            %SELECT     Find records matching a key-value pair.
+            %
+            %   Returns the indices of all records containing the specified
+            %   key with the specified value. Records lacking the key are
+            %   ignored. Returns an empty array if no records match.
+            %
+            arguments
+                obj ana.config.node.table
+                key (1,1) string
+                value
+            end
+
+            found = false(size(obj.PrivateData_));
+            for k = 1:numel(found)
+                row = obj.PrivateData_{k};
+                if isfield(row,key)
+                    found(k) = isequaln(get(row.(key)),value);
+                end
+            end
+
+            idx = find(found);
+        end        
+
         function set(obj,varargin)
             %SET    Assign table records.
             %

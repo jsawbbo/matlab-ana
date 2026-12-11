@@ -6,7 +6,7 @@ meta:
     label: Dialogs
     comment: |
         ANA uses the notion of "optional dialogs". This idea was borrowed from Qt, where dialogs
-        can have a toggle: [ ] Do not show this dialog again. 
+        can have a toggle: ☒ Never show this dialog again.
 config:
     ui: ana.config.ui.dialogs
     file: "{config}/dialogs.yml"
@@ -20,8 +20,16 @@ content:
         type: string
         meta:
             label: Dialog ID
-    -   key: comment
+    -   key: result
         type: string
         meta:
-            label: Comment
-           
+            label: Result   
+    -   key: title
+        type: string
+        meta:
+            label: Title
+    -   key: message
+        type: string
+        meta:
+            label: Message
+
