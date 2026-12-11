@@ -1,0 +1,16 @@
+version: "1.0"
+
+index: /project/settings
+type: dict
+meta:
+    label: Settings
+    comment: |
+        FIXME
+config:
+    ui: ana.project.ui.settings
+    file: "{project}/settings.yml"
+content:
+-   key: name
+    type: string
+    meta:
+        label: Project name

@@ -8,7 +8,7 @@ classdef branch < ana.config.hierarchy & ...
     %
     %   A branch associates unique navigation keys with subordinate
     %   branches or configuration files. Both are instances of
-    %   ana.config.indexed and are identified by their navigation paths.
+    %   ana.config.hierarchy and are identified by their navigation paths.
     %
     %   Individual children are accessed through dot indexing. Unlike
     %   assignment to configuration nodes, assignment to a branch
@@ -31,7 +31,7 @@ classdef branch < ana.config.hierarchy & ...
     %   Subordinate objects are instantiated on demand when accessed.
     %   Enumerating available children does not instantiate them.
     %
-    % See also: ana.config.indexed, ana.config.file, ana.config.scheme,
+    % See also: ana.config.hierarchy, ana.config.file, ana.config.scheme,
     %           ana.config.node, ana.session
 
     %% PROPERTIES
@@ -105,48 +105,12 @@ classdef branch < ana.config.hierarchy & ...
             end
 
             obj@ana.config.hierarchy(index,Parent=options.Parent,Scheme=options.Scheme,Hierarchy=options.Hierarchy);
-            [obj,foreign] = obj.instance(options.Hierarchy);
+            [obj,foreign] = instance(obj, options.Hierarchy);
             if foreign
                 return
             end
 
             obj.PrivateData_ = ana.type.dict();
-        end
-
-        function data = get(obj)
-            %GET    Return the values of the branch's immediate children.
-            %
-            names = obj.fieldnames();
-            if all(cellfun(@isvarname, names))
-                data = struct();
-            else
-                data = ana.type.dict();
-            end
-            for k = 1:numel(names)
-                child = doGet(obj, names{k});
-                data.(names{k}) = child.get();
-            end
-        end
-
-        function [complete, missing] = iscomplete(obj, missing, key)
-            %ISCOMPLETE     FIXME
-            %
-            arguments
-                obj
-                missing = {}
-                key = {}
-            end
-
-            complete = true;
-            names = obj.fieldnames();
-            for k = 1:numel(names)
-                child = doGet(obj, names{k});
-                [childcomplete, missing] = child.iscomplete(missing, [key; names(k)]);
-                if ~childcomplete
-                    complete = false;
-                    missing{end+1} = strjoin([key;names(k)],'.');
-                end
-            end
         end
     end
 
@@ -156,7 +120,6 @@ classdef branch < ana.config.hierarchy & ...
             if ~isfield(obj.PrivateData_, name)
                 % load from scheme
                 sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
-                sch = ana.config.scheme(sch);
                 switch (sch.kind())
                     case 'branch'
                         obj.PrivateData_.(name) = ana.config.branch(obj.PrivateIndex_ / name, ...
@@ -167,7 +130,6 @@ classdef branch < ana.config.hierarchy & ...
                             Parent=obj, Scheme=sch, ...
                             Hierarchy=false);
                     otherwise
-                        % FIXME: this should have been sorted out in doHas
                         error("ANA:Config:NoSuchKey", "Index '%s' is not valid.", string(obj.PrivateIndex_ / name))
                 end
             end
@@ -175,16 +137,29 @@ classdef branch < ana.config.hierarchy & ...
             value = obj.PrivateData_.(name);
         end
 
-        function tf = doHas(obj, name)
+        function [tf,sch] = doHas_(obj,name)
             tf = isfield(obj.PrivateData_, name);
+            sch = [];
 
             % if not populated, check if can be 
-            if ~tf && (obj.PrivateIndex_(1) == "/")
+            if ~tf && obj.PrivateIndex_.isabsolute()
                 tf = ana.config.scheme.has(obj.PrivateIndex_ / name);
+                if tf
+                    sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
+                end
+            end
+        end
+
+        function tf = doHas(obj, name)
+            [tf,sch] = obj.doHas_(obj,name);
+            if tf && ~isempty(sch)
+                tf = sch.available();
             end
         end
 
         function obj = doSet(obj, name, child)
+            % FIXME needs to be adapted to the lazy instantiation above
+
             % chained dot assignment has already updated the child handle
             if isa(child, 'ana.config.node.base') && doHas(obj, name) && ...
                     isequal(doGet(obj, name) == child, true)
@@ -197,8 +172,10 @@ classdef branch < ana.config.hierarchy & ...
 
     methods
         function fields = fieldnames(obj)
-            % FIXME
-            fields = fieldnames(obj.PrivateData_);
+            fields = ana.config.scheme.fields(obj.PrivateIndex_);
+            if isempty(fields)
+                fields = fieldnames(obj.PrivateData_);
+            end
         end
 
         function obj = rmfield(obj, field)

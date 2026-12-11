@@ -1,0 +1,6 @@
+version: "1.0"
+
+index: /project
+meta:
+    label: Project
+    available: ana.project.available()

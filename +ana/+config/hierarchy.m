@@ -80,7 +80,7 @@ classdef (Abstract) hierarchy < ana.config.common
                         last = node;
                         try
                             % this triggers automatic node-creation in branch 
-                            node = node.(index(k));
+                            node = node.(string(index(k)));
                         catch me
                             switch (me.identifier)
                                 %TODO if a project is not defined, this needs to throw a different message?
@@ -220,7 +220,7 @@ classdef (Abstract) hierarchy < ana.config.common
             end
 
             if isempty(obj.PrivateIndex_)
-                res = "/";
+                res = "";
             else
                 res = string(obj.PrivateIndex_(end));
             end

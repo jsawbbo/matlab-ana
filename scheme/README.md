@@ -41,7 +41,7 @@ The minimal body of a branch scheme is
         label: <label>
         [comment]: |
             <long description>
-        [visibility]: <visibility-function>
+        [available]: <availability-function>
 
 The ``key`` refers to the navigational path in the configuration tree. By default it is identical to the
 scheme path and can be omitted.
@@ -377,18 +377,16 @@ For type-dependent rules, see ``ana.config.node.validate`` for further informati
 
 #### Visibility
 
-The optional `visibility` entry specifies a MATLAB function that
+The optional `available` entry specifies a MATLAB function that
 determines whether a configuration node or branch is to be displayed
 in the configuration UI.
 
 The function returns two values:
 
-    [visible,alt]
+    [available,alt]
 
-- `visible`: Logical value indicating whether the regular UI
-  representation is to be displayed.
-- `alt`: Alternative content to be displayed if `visible` is false,
-  currently provided as a descriptive string.
+- `available`: Logical value indicating whether the branch is available.
+- `alt`: The alternative representation for UIs. This may be either a string or a UI component.
 
 This allows the configuration UI to account for context-dependent
 availability of configuration options. For example, project-specific

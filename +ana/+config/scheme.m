@@ -265,7 +265,7 @@ classdef scheme
 
                 % check stack
                 for c = 1:depth-1
-                    if isempty(stack{c}) || (stack{c}.key ~= string(branch(1+c)))
+                    if isempty(stack{c}) || (stack{c}(end).key ~= string(branch(1+c)))
                         error("ANA:Scheme:MissingBranch", "A scheme file is missing for a branch above '%s'.", name)
                     end
                 end
@@ -316,7 +316,11 @@ classdef scheme
             priv = ana.config.scheme.private();
             if isfield(priv.index, index)
                 res = priv.index.(index);
-                if ~isa(res, 'ana.fs.path')
+                if isa(res, 'ana.config.scheme')
+                    return
+                elseif isstruct(res)
+                    res = ana.config.scheme(res);
+                    priv.index.(index) = res;
                     return
                 elseif isfile(res)
                     if options.Lint
@@ -324,6 +328,7 @@ classdef scheme
                     else
                         res = ana.file.yaml.load(res);
                     end
+                    res = ana.config.scheme(res);
                     priv.index.(index) = res;
                     return
                 end
@@ -334,6 +339,7 @@ classdef scheme
                 filename = ana.os.paths('toolboxdir') / "scheme" / (extractAfter(string(index), 1) + ".yml");
                 if isfile(filename)
                     res = ana.file.yaml.load(filename);
+                    res = ana.config.scheme(res);
                     if ~isfield(res, 'index') || strcmp(res.index, index)
                         priv.index.(index) = res;
                         return
@@ -348,6 +354,37 @@ classdef scheme
             %
             priv = ana.config.scheme.private();
             res = isfield(priv.index, index);
+        end
+
+        function res = fields(index)
+            %FIELDS     Get list of known fields for given index.
+            %
+
+            priv = ana.config.scheme.private();
+
+            index = ana.fs.path(index);
+            if ~index.isabsolute()
+                res = cell(0,1);
+                return
+            end
+
+            branches = priv.tree;
+            for k = 2:numel(index)
+                idx = find([branches.key] == string(index(k)));
+
+                if isempty(idx)
+                    res = cell(0,1);
+                    return
+                end
+
+                branches = branches(idx).branches;
+            end
+
+            if isempty(branches)
+                res = cell(0,1);
+            else
+                res = cellstr([branches.key].');
+            end
         end
     end
 
@@ -642,6 +679,17 @@ classdef scheme
                     sch = ana.config.scheme(child);
                     return;
                 end
+            end
+        end
+
+        function [avail,alt] = available(obj)
+            %AVAILABLE      Check if configuration node is available.
+            %
+            if isfield(obj.Scheme.meta, 'available')
+                [avail,alt] = eval(obj.Scheme.meta.available);
+            else
+                avail = true;
+                alt = [];
             end
         end
     end
