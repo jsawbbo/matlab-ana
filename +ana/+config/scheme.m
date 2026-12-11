@@ -14,7 +14,6 @@ classdef scheme
     % For further information, see <a href="https://github.com/jsawbbo/matlab-ana/blob/main/scheme/README.md">scheme/README.md</a>.
 
     %TODO:
-    %- make indentation configurable (start with making it a constant here)?
     %- add support for units
     %- scan toolbox.yml (see scan())
     %- implement lint() (see below)
@@ -388,56 +387,6 @@ classdef scheme
         end
     end
 
-    %% HELPER
-    methods(Hidden)
-        function follow = comment(obj,wr,options)
-            %COMMENT    Serialize comment.
-            %
-            arguments
-                obj (1,1) ana.config.scheme
-                wr (1,1) ana.io.writer
-                options.Column (1,1)        % Target column for comments
-            end
-
-            assert(~isempty(obj.Scheme));
-
-            follow = true;
-            meta = obj.Scheme.meta;
-            if isfield(meta,'comment')
-                column_s = pad("", options.Column);
-                comment = strrep(meta.comment, sprintf('\r'), '');
-                lines = strsplit(comment, '\n', CollapseDelimiters=false);
-                if strlength(lines(end)) == 0
-                    lines = lines(1:end-1);
-                end
-
-                switch (obj.Scheme.type)
-                    case "category"
-                        cats = obj.Scheme.meta.rules;
-                        lines = ["Categories: " + strjoin([cats.value], ", "); ""; lines(:)];
-                end
-
-                for k = 1:numel(lines)
-                    fprintf(fd, "%s# %s%s\n", column_s, indent_s, lines{k});
-                end
-
-                switch (obj.Scheme.type)
-                    case "table"
-                        fprintf(fd, "%s# \n", column_s);
-                        fprintf(fd, "%s# %sEntries:\n", column_s, indent_s);
-
-                        for k = 1:numel(obj.Scheme.content)
-                            node = ana.config.scheme(obj.Scheme.content{k});
-                            fprintf(fd, "%s# %s- ""%s""\n", column_s, indent_s, node.Scheme.key);
-                            node.comment(fd,Column=options.Column,Level=options.Level+1);
-                        end
-
-                        follow = false;
-                end
-            end
-        end
-    end
-
     %% PUBLIC
     methods
         function obj = scheme(doc)
@@ -690,6 +639,64 @@ classdef scheme
             else
                 avail = true;
                 alt = [];
+            end
+        end
+
+        function [lines,follow] = comment(obj, indent)
+            %COMMENT    Get comment lines (as string array).
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+                indent = 0 
+            end
+
+            assert(~isempty(obj.Scheme));
+
+            lines = string([]);
+            follow = true;
+
+            meta = obj.Scheme.meta;
+            if isfield(meta,'comment')
+                indent_s = pad("",indent*ana.default.Indentation);
+
+                comment = strrep(meta.comment, sprintf('\r'), '');
+                lines = strsplit(comment, '\n', CollapseDelimiters=false);
+
+                if strlength(lines(end)) == 0
+                    lines = lines(1:end-1);
+                end
+
+                switch (obj.Scheme.type)
+                    case "category"
+                        cats = obj.Scheme.meta.rules;
+                        lines = ["Categories: " + strjoin([cats.value], ", "), "", lines(:)'];
+                end
+
+                % indent 
+                for k = 1:numel(lines)
+                    lines(k) = indent_s + lines(k);
+                end
+
+                switch (obj.Scheme.type)
+                    case "table"
+                        lines = [lines, "", indent_s + "Table columns"];
+
+                        for k = 1:numel(obj.Scheme.content)
+                            if k > 1 
+                                lines = [lines, ""]; %#ok<AGROW>
+                            end
+
+                            node = ana.config.scheme(obj.Scheme.content{k});
+                            [childLines,~] = node.comment(indent+1);
+                            if ~isempty(childLines)
+                                lines = [lines, ...
+                                    indent_s + string(node.key()) + ":", ...
+                                    childLines]; %#ok<AGROW>
+                            end
+                        end
+
+                        follow = false;
+                end
             end
         end
     end
