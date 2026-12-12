@@ -88,6 +88,8 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyEqual(data.('config version'), "1.0");
             testCase.verifyEqual(data.settings, expected);
 
+            cfg.save();
+            testCase.verifyTrue(contains(fileread(filename), "# Counter documentation."));
             reloaded = ana.config.file("project/settings", File=filename, Scheme=doc);
             testCase.verifyEqual(reloaded.get(), expected);
             testCase.verifyFalse(reloaded == cfg);
@@ -211,6 +213,8 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyClass(cfg.searchpath, 'ana.config.node.table');
             values = cfg.get();
             testCase.verifyEqual(values.searchpath, {struct('location', "data", 'category', "local")});
+            searchpath = cfg.searchpath;
+            testCase.verifyEqual(searchpath.select("category", "local"), 1);
 
             cfg.clear('searchpath');
             rows = {struct('location', "updated", 'category', "external")};
@@ -220,6 +224,7 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyError(@() searchpath.set(1, {'category', "unknown"}), ...
                 'ANA:Config:ValidationFailed');
             testCase.verifyEqual(searchpath.get(), rows);
+            testCase.verifyEqual(searchpath.select("category", "external"), 1);
         end
 
         function rejectsMalformedMappingsAndMismatchedIndices(testCase)

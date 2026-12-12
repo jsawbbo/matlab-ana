@@ -307,7 +307,9 @@ classdef testlist < matlab.unittest.TestCase
         
             node = obj(2);
             node.clear();
-            testCase.verifyFalse(obj.iscomplete());
+            [complete, missing] = obj.iscomplete();
+            testCase.verifyFalse(complete);
+            testCase.verifyEqual(string(missing), "(2)");
         
             node.set(2);
             testCase.verifyTrue(obj.iscomplete());

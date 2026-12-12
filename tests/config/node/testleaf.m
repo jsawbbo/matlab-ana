@@ -290,6 +290,11 @@ classdef testleaf < matlab.unittest.TestCase
         function assigningAnotherLeafStoresItsValue(testCase)
             target = ana.config.node.leaf(1);
             source = ana.config.node.leaf(23);
+            [valid, ~, value] = target.validate(source);
+            testCase.verifyTrue(valid);
+            testCase.verifyEqual(value, 23);
+            testCase.verifyEqual(target.get(), 1);
+
             target.set(source);
             testCase.verifyEqual(target.get(), 23);
         end

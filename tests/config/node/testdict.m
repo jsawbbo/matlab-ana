@@ -432,6 +432,13 @@ classdef testdict < matlab.unittest.TestCase
             [complete, missing] = d.iscomplete();
             testCase.verifyFalse(complete);
             testCase.verifyEqual(string(missing), "inner.flag");
+
+            inner = d.inner;
+            inner.clear('flag');
+            testCase.verifyFalse(isfield(inner, 'flag'));
+            [complete, missing] = d.iscomplete();
+            testCase.verifyFalse(complete);
+            testCase.verifyEqual(string(missing), "inner.flag");
         end
     end
 

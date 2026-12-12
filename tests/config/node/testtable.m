@@ -119,6 +119,61 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyEmpty(nodes);
         end
 
+        function fieldnamesIncludesKeysFromAllUnschemedRecords(testCase)
+            %FIELDNAMESINCLUDESKEYSFROMALLUNSCHEMEDRECORDS List each record key once.
+            obj = ana.config.node.table();
+            obj.set({struct('id', "first"), struct('id', "second", 'count', 2)});
+
+            names = string(fieldnames(obj));
+            testCase.verifyEqual(sort(names(:)), ["count"; "id"]);
+        end
+
+        %% Key-value selection
+        function selectReturnsMatchingRowsInTableOrder(testCase)
+            %SELECTRETURNSMATCHINGROWSINTABLEORDER Use the indices for parenthesis lookup.
+            obj = ana.config.node.table();
+            obj.set({struct('id', "target", 'count', 1), ...
+                struct('id', "other"), struct('count', 3), ...
+                struct('id', "target", 'count', 4)});
+            first = obj(1);
+
+            indices = obj.select('id', "target");
+            testCase.assertEqual(indices(:), [1; 4]);
+            rows = obj(indices);
+            testCase.verifyTrue(rows{1} == first);
+            testCase.verifyEqual(rows{2}.count.get(), 4);
+        end
+
+        function selectDistinguishesEmptyValuesFromMissingFields(testCase)
+            %SELECTDISTINGUISHESEMPTYVALUESFROMMISSINGFIELDS Match only records containing the key.
+            obj = ana.config.node.table();
+            testCase.verifyEmpty(obj.select("label", []));
+
+            obj.set({struct('label', []), struct('count', 2), struct('label', "")});
+            testCase.verifyEqual(obj.select("label", []), 1);
+            testCase.verifyEqual(obj.select("label", ""), 3);
+            testCase.verifyEmpty(obj.select("label", "unknown"));
+            testCase.verifyEmpty(obj.select("unknown", []));
+        end
+
+        function selectComparesWholeArraysIncludingNaNs(testCase)
+            %SELECTCOMPARESWHOLEARRAYSINCLUDINGNANS Preserve element order and dimensions.
+            obj = ana.config.node.table();
+            obj.set({struct('score', [1 NaN]), struct('score', [NaN 1]), ...
+                struct('score', [1; NaN])});
+
+            testCase.verifyEqual(obj.select("score", [1 NaN]), 1);
+        end
+
+        function selectMatchesNestedMappingsWithArbitraryKeys(testCase)
+            %SELECTMATCHESNESTEDMAPPINGSWITHARBITRARYKEYS Compare materialized dictionary values.
+            obj = ana.config.node.table();
+            obj.set({{'record details', struct('count', 1)}, ...
+                     {'record details', struct('count', 2)}});
+
+            testCase.verifyEqual(obj.select("record details", struct('count', 2)), 2);
+        end
+
         %% Whole-table replacement and editing
         function replacingRowsRemovesPreviousRows(testCase)
             obj = ana.config.node.table();
@@ -306,6 +361,8 @@ classdef testtable < matlab.unittest.TestCase
             obj(2) = [];
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 1);
             testCase.verifyEqual(testtable.field(obj, 2, 'x'), 3);
+            testCase.verifyEmpty(obj.select("x", 2));
+            testCase.verifyEqual(obj.select("x", 3), 2);
         end
 
         function deletingAllRowsEmptiesTable(testCase)
@@ -331,6 +388,8 @@ classdef testtable < matlab.unittest.TestCase
             row = obj(1);
             row.set('x', 25);
             testCase.verifyEqual(testtable.field(obj, 1, 'x'), 25);
+            testCase.verifyEmpty(obj.select("x", 4));
+            testCase.verifyEqual(obj.select("x", 25), 1);
         end
 
         %% Scheme-backed rows (in-memory synthetic scheme)

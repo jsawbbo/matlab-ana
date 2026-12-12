@@ -93,6 +93,29 @@ classdef testbranch < matlab.unittest.TestCase
             testCase.verifyEmpty(fieldnames(root));
         end
 
+        function clearDetachesChildrenWithoutClearingTheirContents(testCase)
+            %CLEARDETACHESCHILDRENWITHOUTCLEARINGTHEIRCONTENTS Check selective and full removal.
+            root = ana.config.branch("project");
+            child = ana.config.branch("project/settings");
+            storage = ana.config.branch("project/settings/storage");
+            sibling = ana.config.branch("project/other");
+            root.settings = child;
+            root.other = sibling;
+            child.storage = storage;
+
+            root.clear('settings');
+            testCase.verifyFalse(isfield(root, 'settings'));
+            testCase.verifyEmpty(child.parent());
+            testCase.verifyTrue(child.storage == storage);
+            testCase.verifyTrue(storage.parent() == child);
+            testCase.verifyTrue(root.other == sibling);
+            testCase.verifyTrue(sibling.parent() == root);
+
+            root.clear();
+            testCase.verifyEmpty(fieldnames(root));
+            testCase.verifyEmpty(sibling.parent());
+        end
+
         function rejectsChildAlreadyAssociatedWithAnotherParent(testCase)
             %REJECTSCHILDALREADYASSOCIATEDWITHANOTHERPARENT Preserve the original owner.
             root = ana.config.branch("project");
@@ -146,6 +169,13 @@ classdef testbranch < matlab.unittest.TestCase
             testCase.verifyTrue(child.hasscheme());
             testCase.verifyTrue(child.parent() == root);
             testCase.verifyTrue(root.testbranch == child);
+
+            root.clear('testbranch');
+            testCase.verifyEmpty(child.parent());
+            testCase.verifyEqual(fieldnames(root), {'testbranch'});
+            reopened = root.testbranch;
+            testCase.verifyFalse(reopened == child);
+            testCase.verifyTrue(reopened.parent() == root);
         end
     end
 end
