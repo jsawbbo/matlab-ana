@@ -4,7 +4,7 @@ index: /ana/storage
 type: dict
 meta:
     label: Storage
-    comment: |
+    comment: >
         Data storage locations.
 config:
     ui: ana.config.component.storage
