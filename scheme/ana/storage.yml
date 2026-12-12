@@ -7,7 +7,7 @@ meta:
     comment: |
         Data storage locations.
 config:
-    ui: ana.config.ui.storage
+    ui: ana.config.component.storage
     file: "{config}/storage.yml"
 content:
 -   key: searchpath

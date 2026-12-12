@@ -83,5 +83,15 @@ classdef (Abstract) common < handle
             %
             res = ~isempty(obj.PrivateScheme_);
         end
+
+        function sch = getscheme(obj)
+            %GETSCHEME  Get associated scheme.
+            %
+            arguments
+                obj ana.config.common
+            end
+
+            sch = obj.PrivateScheme_;
+        end
     end
 end
