@@ -19,6 +19,11 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
     %   Stored indices are checked against supplied nonempty indices; they
     %   do not cause automatic scheme selection or hierarchy association.
     %
+    %   Note: External modifications to configuration files are not
+    %   detected automatically. Once loaded, a configuration remains
+    %   in memory until explicitly removed from the hierarchy or the
+    %   ANA session is terminated.
+    %
     % See also: ana.config.hierarchy, ana.config.node.dict, ana.config.scheme
 
     %% PROPERTIES
