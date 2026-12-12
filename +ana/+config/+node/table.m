@@ -270,9 +270,13 @@ classdef table < ana.config.node.sequence
                 obj ana.config.node.table
             end
 
-            names = {};
+            names = cell(0,1);
             if obj.hasscheme()
-                % FIXME (see dict.iscomplete)
+                cnt = obj.PrivateScheme_.content();
+                for k = 1:numel(cnt)
+                    names{end+1,1} = char(cnt{k}.key());
+                end
+                names = unique(names,'stable');
             else
                 for k = 1:numel(obj)
                     child = obj(k);
