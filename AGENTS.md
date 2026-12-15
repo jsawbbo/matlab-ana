@@ -110,7 +110,7 @@ Configuration is intended to be schema-driven, verifiable and documented.
 - `ana.config.common` provides parent and optional scheme association for
   branches and data nodes. `parent()` returns the immediate parent or `[]`.
 - `ana.config.branch` organizes the navigation hierarchy and stores immediate
-  child branches keyed by local name. `ana.config.file` inherits from `branch`.
+  child branches and configuration files keyed by local name.
   Attachment, replacement and removal must keep parent links consistent and
   preserve an acyclic tree.
 - For data nodes, `dump()` returns YAML text through the `serialize_` hook and
@@ -120,22 +120,28 @@ Configuration is intended to be schema-driven, verifiable and documented.
   `reset()` restores scheme defaults or clears contents in the absence of a
   scheme. On a dictionary, list, or table, `set([])` leaves the contents
   unchanged when `[]` is supplied in place of the entire mapping or sequence.
+- Use `ana.type.isequal()` to compare configuration values for changes. It
+  preserves array dimensions, nesting, and the distinctions between cells,
+  numeric values, and logical values. Scalar structs and dictionaries compare
+  by key and value regardless of key order. Character vectors and scalar
+  strings compare by text.
 - Construct a branch from a navigation index or a branch scheme. Keep the
   scheme's registry index distinct from its navigation key when both are
   supplied. Determine the scheme kind independently of any default node type
   supplied during normalization.
-- A plain branch is ready after construction. `ana.config.file` owns
-  initialization of configuration nodes and attaches to its parent after
-  initialization and loading succeed. A file has a dictionary root and
-  exposes its child nodes directly. `set()` applies the scheme when one is
-  supplied, including when recreating a removed child. `get()` returns plain
-  MATLAB values.
-- `ana.config.file` owns one live instance per resolved filename. Reopening
-  returns the same handle, including unsaved edits. Filename-less
-  configurations remain independent.
-- Named configuration files save their dictionary under the local `Index`.
-  Unnamed files use a flat mapping, and the loader accepts older flat files.
-  Format branch and file mapping keys with the existing YAML writer.
+- `ana.config.file` inherits from `ana.config.node.dict` and
+  `ana.config.hierarchy`. It exposes its child nodes directly, and `get()`
+  returns their MATLAB values. `File=` specifies the backing filename
+  independently of the navigation index. `Parent=` establishes the parent
+  reference. The parent inserts the child after initialization succeeds.
+- Absolute navigation indices normally select canonical objects in the session
+  hierarchy. `Hierarchy=false` allows independent construction. Independent
+  configurations can use the same filename.
+- Named files save a YAML envelope with `config index`, optional
+  `config version`, and the contents under the local navigation key. Anonymous
+  files normally use a flat mapping and use `config contents` for the payload
+  when an envelope is needed. The loader accepts older named envelopes and
+  flat mappings.
 - Use the declared scheme key for lookup, assignment, and serialization of
   configuration entries. For example, `/ana/storage` exposes its table as
   `searchpath`.
