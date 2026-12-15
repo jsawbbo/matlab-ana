@@ -6,9 +6,12 @@ function tf = isequal(a,b)
     %   equal values, regardless of key order. A missing key differs
     %   from a key that contains an empty value.
     %
-    %   Cell arrays are compared recursively with other cell arrays.
-    %   Array dimensions and levels of nesting are significant. Row and
-    %   column vectors are distinct, including empty vectors.
+    %   Cell arrays of the same size are compared element by element.
+    %   A struct array with multiple records also compares element by
+    %   element with a same-sized cell array of scalar structs, dictionaries,
+    %   or a mix of both. Array dimensions, record order, and levels of
+    %   nesting are significant. A scalar mapping and a cell containing it
+    %   are distinct.
     %
     %   Logical values, numbers and text are distinct kinds of values.
     %   Character vectors can match scalar strings with the same text.
@@ -19,23 +22,52 @@ function tf = isequal(a,b)
     %
     %       changed = ~ana.type.isequal(cfg.get(), backup);
     %
+    %   For example, these record sequences compare equal:
+    %
+    %       records = struct('x', {1, 2});
+    %       ana.type.isequal(records, {ana.type.dict("x", 1), struct('x', 2)})
+    %
     % See also: isequaln, ana.type.dict
 
     if iscell(a) || iscell(b)
-        tf = iscell(a) && iscell(b) && isequaln(size(a), size(b)) && ...
-            all(cellfun(@ana.type.isequal, a(:), b(:)));
-    elseif (isstruct(a) || isa(a,'ana.type.dict')) && ...
-            (isstruct(b) || isa(b,'ana.type.dict'))
-        names = fieldnames(a);
-        tf = isequaln(size(a), size(b)) && ...
-            isequaln(sort(names), sort(fieldnames(b)));
+        if isstruct(a) && numel(a) > 1
+            a = num2cell(a);
+        elseif isstruct(b) && numel(b) > 1
+            b = num2cell(b);
+        end
+
+        tf = iscell(a) && iscell(b) && isequaln(size(a), size(b));
         if ~tf
             return
         end
 
+        for k = 1:numel(a)
+            if ~ana.type.isequal(a{k}, b{k})
+                tf = false;
+                return
+            end
+        end
+    elseif (isstruct(a) || isa(a,'ana.type.dict')) && ...
+            (isstruct(b) || isa(b,'ana.type.dict'))
+        names = fieldnames(a);
+        otherNames = fieldnames(b);
+        tf = isequaln(size(a), size(b)) && ...
+            isequaln(sort(names(:)), sort(otherNames(:)));
+        if ~tf
+            return
+        end
+
+        scalarMapping = isscalar(a);
         for k = 1:numel(names)
             name = names{k};
-            if ~ana.type.isequal({a.(name)}, {b.(name)})
+            if scalarMapping
+                left = a.(name);
+                right = b.(name);
+            else
+                left = {a.(name)};
+                right = {b.(name)};
+            end
+            if ~ana.type.isequal(left, right)
                 tf = false;
                 return
             end
