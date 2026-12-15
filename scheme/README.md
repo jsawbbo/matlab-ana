@@ -41,6 +41,7 @@ The minimal body of a branch scheme is
         label: <label>
         [comment]: |
             <long description>
+        [order]: <integer>
         [available]: <availability-function>
 
 The ``key`` refers to the navigational path in the configuration tree. By default it is identical to the
@@ -292,7 +293,7 @@ Common node types may also be defined in "type schemes" (see above). They can be
 
 Note:
 - type, content, and meta.rules cannot be overridden.
-- meta.label, meta.comment, and meta.default can be overridden.
+- meta.label, meta.comment, meta.order, and meta.default can be overridden.
 - Imported schemes never cause configuration files to be loaded.
 
 ### Meta-information
@@ -305,6 +306,7 @@ The ``meta`` field has the following format:
             label: <short-label>
             comment: |
                 <long-description>
+            [order]: <integer>
             ...
 
 The label and comment are used for presentation and documentation. Configuration
@@ -342,6 +344,40 @@ TODO:
             [value]: <default-value>
 
 - Language independence: should the key be ``matlab`` rather than ``eval``?
+
+#### Presentation order
+
+The optional ``order`` entry in ``meta`` specifies the presentation order of
+configuration nodes and branches relative to their siblings. It is a finite
+integer and defaults to ``0``.
+
+- Positive values place entries before the alphabetically ordered entries.
+  They are sorted in ascending order, with ``1`` having the highest priority.
+- Zero (or an omitted ``order``) places entries in the alphabetically ordered
+  middle group.
+- Negative values place entries after the alphabetically ordered entries.
+  They are sorted in ascending order, with ``-1`` appearing last in this group.
+
+Entries with identical orders are sorted alphabetically. Gaps and duplicate
+orders are permitted: the values express relative priorities, not absolute
+positions.
+
+For example:
+
+| Label | ``order`` |
+| --- | ---: |
+| Overview | 1 |
+| General | 2 |
+| Acquisition | 0 |
+| Equipment | 0 |
+| Participants | 0 |
+| Storage | 0 |
+| Advanced | -2 |
+| Notes | -1 |
+
+The order is local to each group of siblings and is exclusively a presentation
+property. It does not affect configuration contents, indexing, validation,
+serialization or the order of entries in list and table values.
 
 #### Rules for validation
 
