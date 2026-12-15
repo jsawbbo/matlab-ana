@@ -13,12 +13,12 @@ This allows components to be implemented using MATLAB App Designer.
 
 ## Mandatory interface (from the main UI perspective)
 
-### `initialize(obj, config)`
+### `initialize(obj, options)`
 
 Initialize the component and associate it with the supplied `ana.config.file`
-instance. This method is called once by the main UI after creating the component.
-It is distinct from MATLAB's `setup()` method, which constructs the graphical
-contents of the component.
+instance (`Config=config`), and, as well, set the change callback (`ChangedFcn=@()`). 
+This method is called once by the main UI after creating the component. It is distinct 
+from MATLAB's `setup()` method, which constructs the graphical contents of the component.
 
 The component should retain the configuration instance and initialize its
 editable contents from the configuration's current values.
@@ -63,13 +63,13 @@ The following methods are recommended for separating the graphical presentation
 from the configuration data. They are primarily used internally by the
 component, but may be public. The main UI does not require or call them directly.
 
-### `data = get(obj)`
+### `data = export(comp)`
 
 Return the values currently represented by the component in the same data
 format as `ana.config.node.get()`, i.e. materialized values rather than
 configuration nodes.
 
-### `set(obj, data)`
+### `import(comp, data)`
 
 Populate the component with the supplied materialized configuration values.
 The method should accept the data returned by `config.get()` and replace the
@@ -100,49 +100,58 @@ A general-purpose `reset()` method is deliberately not part of the GUI interface
 
 The following is a starting point for the editable properties and methods of an
 App Designer component. The generated `setup()` and `update()` methods remain
-under MATLAB's component lifecycle. Implement `get()` and `set()` for the
+under MATLAB's component lifecycle. Implement `export()` and `import()` for the
 specific widgets before using the component; the placeholders deliberately
 raise errors.
 
 ```matlab
-properties (Access = private)
-    Config
-end
-
-methods (Access = public)
-    function initialize(obj, config)
-        %INITIALIZE     Associate and initialize the configuration.
-        obj.Config = config;
-        obj.set(config.get());
+    properties (Access = private)
+        Config ana.config.file
+        ChangedFcn (1,1) function_handle = @() [];
     end
-
-    function refresh(obj)
-        %REFRESH        Refresh the presentation, preserving edits.
-        % Optional: update component-specific status indicators.
+    
+    methods (Access = public)
+        function initialize(comp, options)
+            %INITIALIZE     Associate and initialize the configuration.
+            arguments
+                comp
+                options.Config ana.config.file
+                options.ChangedFcn = []
+            end
+    
+            comp.Config = options.Config;
+            comp.ChangedFcn = options.ChangedFcn;
+    
+            comp.import(comp.Config.get());
+        end
+    
+        function refresh(comp)
+            %REFRESH        Refresh the presentation, preserving edits.
+            % Optional: update component-specific status indicators.
+        end
+    
+        function apply(comp)
+            %APPLY          Commit and save the edited configuration.
+            comp.Config.set(comp.export());
+            comp.Config.save();
+        end
+    
+        function modified = check(comp)
+            %CHECK          Check for modifications and update visual feedback.
+            modified = ~ana.type.isequal(comp.export(), comp.Config.get());
+            % Optional: check values and highlight invalid entries.
+        end
+    
+        function data = export(comp)
+            %EXPORT          Retrieve the values represented by the component.
+            % TODO: Read the editable widget values.
+            error('ANA:Config:NotImplemented', 'Component get() is not implemented.');
+        end
+    
+        function import(comp, data)
+            %IMPORT         Populate the component with configuration values.
+            % TODO: Populate the editable widgets.
+            error('ANA:Config:NotImplemented', 'Component set() is not implemented.');
+        end
     end
-
-    function apply(obj)
-        %APPLY          Commit and save the edited configuration.
-        obj.Config.set(obj.get());
-        obj.Config.save();
-    end
-
-    function modified = check(obj)
-        %CHECK          Check for modifications and update visual feedback.
-        modified = ~ana.type.isequal(obj.get(), obj.Config.get());
-        % Optional: check values and highlight invalid entries.
-    end
-
-    function data = get(obj)
-        %GET            Retrieve the values represented by the component.
-        % TODO: Read the editable widget values.
-        error('ANA:Config:NotImplemented', 'Component get() is not implemented.');
-    end
-
-    function set(obj, data)
-        %SET            Populate the component with configuration values.
-        % TODO: Populate the editable widgets.
-        error('ANA:Config:NotImplemented', 'Component set() is not implemented.');
-    end
-end
 ```
