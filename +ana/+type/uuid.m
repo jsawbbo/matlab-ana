@@ -70,7 +70,7 @@ classdef uuid
                 options.Bytes = []
             end
 
-            if isequal(text,[])
+            if isequal(text,[]) && ~ischar(text)
                 obj.Version = options.Version;
                 switch (options.Version)
                     case 0
@@ -147,70 +147,17 @@ classdef uuid
                     otherwise
                         error("ANA:UUID:InvalidVersion", "Unsupported UUID version or special value.")
                 end
-
             elseif isa(text, 'ana.type.uuid')
                 obj = text;
             else
                 assert((ischar(text) && isrow(text)) || ...
                     (isstring(text) && isscalar(text) && ~ismissing(text)), ...
                     "ANA:UUID:InvalidFormat", "Expected a UUID string.");
-                pattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
-                obj.Version = bitshift(obj.Bytes(7), -4);
-
-                switch (obj.Version)
-                    case 1
-                        bytes = obj.Bytes;
-                        
-                        low  = uint64(typecast(bytes(1:4), 'uint32'));
-                        mid  = uint64(typecast(bytes(5:6), 'uint16'));
-                        high = uint64(typecast(bytes(7:8), 'uint16'));
-                        
-                        [~,~,endian] = computer;
-                        if endian == 'L'
-                            low  = uint64(swapbytes(uint32(low)));
-                            mid  = uint64(swapbytes(uint16(mid)));
-                            high = uint64(swapbytes(uint16(high)));
-                        end
-                        
-                        obj.Timestamp = bitor( ...
-                            bitshift(bitand(high, uint64(0x0FFF)), 48), ...
-                            bitor(bitshift(mid, 32), low));
-                        
-                        obj.Node = bytes(11:16);
-                    case {2,3,4,5,8}
-                        % No complete timestamp or node metadata decoded.
-                    case 6
-                        time = uint64(0);
-                        for k = 1:6
-                            time = bitor(bitshift(time,8),uint64(obj.Bytes(k)));
-                        end
-                        time = bitor(bitshift(time,4),uint64(bitand(obj.Bytes(7),uint8(15))));
-                        obj.Timestamp = bitor(bitshift(time,8),uint64(obj.Bytes(8)));
-                        obj.Node = obj.Bytes(11:16);
-                    case 7
-                        obj.Timestamp = uint64(0);
-                        for k = 1:6
-                            obj.Timestamp = bitor(bitshift(obj.Timestamp, 8), uint64(obj.Bytes(k)));
-                        end
-                end
-            end
-        end
-
-        function res = string(obj)
-            %STRING     String representation.
-            %
-            bytes = obj.Bytes;
-            res = sprintf('%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x', bytes);
-        end
-    end
-end
-% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
-% SPDX-License-Identifier: GPL-3.0-or-later
-% Author(s):
-%   Jürgen "George" Sawinski
-;
+                
+                pattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
                 assert(strlength(text) == 36 && ~isempty(regexp(char(text), pattern, 'once')), ...
                     "ANA:UUID:InvalidFormat", "Invalid UUID format.");
+
                 obj.Bytes = uint8(sscanf(erase(char(text), '-'), '%2x').');
                 obj.Version = bitshift(obj.Bytes(7), -4);
 

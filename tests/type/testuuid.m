@@ -3,7 +3,7 @@ classdef testuuid < matlab.unittest.TestCase
 
     methods (Test)
         function specialValues(tc)
-            a = ana.type.uuid();
+            a = ana.type.uuid(Version=0);
             tc.verifyEqual(a.Bytes, zeros(1,16,'uint8'));
             tc.verifyEqual(string(string(a)), "00000000-0000-0000-0000-000000000000");
             b = ana.type.uuid(Version=15);
