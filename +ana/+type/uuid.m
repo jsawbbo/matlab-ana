@@ -146,6 +146,9 @@ classdef uuid
                     otherwise
                         error("ANA:UUID:InvalidVersion", "Unsupported UUID version or special value.")
                 end
+
+            elseif isa(text, 'ana.type.uuid')
+                obj = text;
             else
                 obj.Bytes = uint8(sscanf(erase(char(text), '-'), '%2x').');
                 obj.Version = bitshift(obj.Bytes(7), -4);

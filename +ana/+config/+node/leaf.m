@@ -71,6 +71,44 @@ classdef leaf < ana.config.node.base
         end
     end
 
+    methods(Static)
+        function [valid,reason,value] = normalize(obj, value)
+            %NORMALIZE      Normalize value.
+            %
+            if isa(value,"ana.config.node.base")
+                value = value.get();
+            end
+
+            if ~isempty(obj.PrivateType_) && ~isequal(value,[])
+                try
+                    switch (obj.PrivateType_)
+                        case "datetime"
+                            value = ana.type.datetime(value);
+                        case "path"
+                            value = ana.fs.path(value);
+                        case "url"
+                            value = ana.type.url(value);
+                        case "uuid"
+                            if isempty(value)
+                                valid = false;
+                                reason = "UUID must be none-empty.";
+                                return
+                            end
+
+                            value = ana.type.uuid(value);
+                    end
+                catch me
+                    valid = false;
+                    reason = string(me.message);
+                    return
+                end
+            end
+
+            reason = [];
+            valid = true;
+        end
+    end
+
     methods
         function [valid,reason,value] = validate(obj,value)
             %VALIDATE   Validate a prospective assignment.
@@ -97,21 +135,9 @@ classdef leaf < ana.config.node.base
             end
 
             % normalize value
-            if isa(value,"ana.config.node.base")
-                value = value.get();
-            end
-
-            if ~isempty(obj.PrivateType_) && ~isequal(value,[])
-                switch (obj.PrivateType_)
-                    case "datetime"
-                        try
-                            value = ana.type.datetime(value);
-                        catch me
-                            valid = false;
-                            reason = string(me.message);
-                            return
-                        end
-                end
+            [valid,reason,value] = ana.config.node.leaf.normalize(obj,value);
+            if ~valid
+                return
             end
 
             % check, if 'value' is an acceptable type
@@ -127,7 +153,7 @@ classdef leaf < ana.config.node.base
                 case "string"
                     valid = isscalar(value) || ...
                         (ischar(value) && (isrow(value) || isempty(value)));
-                case {"url","datetime"}
+                case {"url","datetime","uuid"}
                     valid = isscalar(value);
                 otherwise
                     valid = true;
@@ -148,6 +174,8 @@ classdef leaf < ana.config.node.base
                         valid = strcmp(T,"path") || strcmp(T,"string");
                     case "url"
                         valid = strcmp(T,"url") || strcmp(T,"string");
+                    case "uuid"
+                        valid = strcmp(T,"uuid") || strcmp(T,"string");
                     case "category"
                         valid = strcmp(T,"string");
                     otherwise

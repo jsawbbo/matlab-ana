@@ -25,12 +25,19 @@ classdef list < ana.config.node.sequence
 
     %% INTERNAL
     methods
-        function [valid,reason] = validate(obj,value)
+        function [valid,reason,value] = validate(obj,value)
             arguments
                 obj ana.config.node.list
                 value 
             end
 
+            % normalize value
+            [valid,reason,value] = ana.config.node.leaf.normalize(obj,value);
+            if ~valid
+                return
+            end
+
+            % check
             reason = [];
 
             T = ana.config.typeid(value);
@@ -41,6 +48,8 @@ classdef list < ana.config.node.sequence
                     valid = strcmp(T,"path") || strcmp(T,"string");
                 case "url"
                     valid = strcmp(T,"url") || strcmp(T,"string");
+                case "uuid"
+                    valid = strcmp(T,"uuid") || strcmp(T,"string");
                 case "category"
                     valid = strcmp(T,"string");
                 otherwise
@@ -142,7 +151,7 @@ classdef list < ana.config.node.sequence
                         for k = 1:numel(s)
                             value = s{k};
     
-                            [valid,msg] = obj.validate(value);
+                            [valid,msg,value] = obj.validate(value);
                             if ~valid
                                 error("ANA:Config:ValidationFailed", "%s", msg)
                             end

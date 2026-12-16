@@ -220,8 +220,9 @@ Supported leaf types include:
 - **numeric** (floating-point values),
 - **string** (a single textual value, supplied as a scalar string or character vector),
 - **datetime** (see ``ana.type.datetime``),
-- **path** (see ``ana.fs.path``), and
-- **url** (see ``ana.type.url``).
+- **path** (see ``ana.fs.path``),
+- **url** (see ``ana.type.url``), and
+- **uuid** (see ``ana.type.uuid``).
 
 See ``ana.config.typeid`` for the identification of MATLAB value types.
 In particular, MATLAB integer classes are distinguished from other numeric classes.
