@@ -4,7 +4,7 @@ classdef uuid
     %   FIXME
     %
 
-    properties
+    properties(SetAccess = immutable)
         Bytes (1,16) uint8
 
         Version
@@ -62,6 +62,7 @@ classdef uuid
                 text = []
                 options.Version = 0
                 options.Node = []
+                options.Namespace = []
             end
 
             if isempty(text)
@@ -82,9 +83,17 @@ classdef uuid
                         obj.Bytes = [typecast(swapbytes(uint32(timeLow)), 'uint8'), ...
                             typecast(swapbytes(uint16(timeMid)), 'uint8'), ...
                             typecast(swapbytes(uint16(timeHigh)), 'uint8'), uint8(128), uint8(0), node];
+                    case 2
+                        error("ANA:UUID:NotSupported", "UUID v2 (DCE Security) is not supported.")
+                    case 3
+                        % FIXME
                     case 4
                         id = java.util.UUID.randomUUID();
                         obj.Bytes = uint8(sscanf(erase(char(id.toString()), '-'), '%2x').');
+                    case 5
+                        % FIXME
+                    case 6
+                        % FIXME
                     case 7
                         id = java.util.UUID.randomUUID();
                         obj.Bytes = uint8(sscanf(erase(char(id.toString()), '-'), '%2x').');
@@ -95,7 +104,7 @@ classdef uuid
                         end
                         obj.Bytes(7) = bitor(bitand(obj.Bytes(7), uint8(15)), uint8(112));
                     otherwise
-                        error("ANA:UUID:InvalidVersion", "Invalid version, must be 0, 1, 4 or 7.")
+                        error("ANA:UUID:InvalidVersion", "Invalid version, must be 1-7.")
                 end
             else
                 obj.Bytes = uint8(sscanf(erase(char(text), '-'), '%2x').');
@@ -121,8 +130,16 @@ classdef uuid
                             bitor(bitshift(mid, 32), low));
                         
                         obj.Node = bytes(11:16);
+                    case 2
+                        % FIXME
+                    case 3
+                        % FIXME
                     case 4
                         % No timestamp or node identifier.
+                    case 5
+                        % FIXME
+                    case 6
+                        % FIXME
                     case 7
                         obj.Timestamp = uint64(0);
                         for k = 1:6
@@ -140,3 +157,7 @@ classdef uuid
         end
     end
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski
