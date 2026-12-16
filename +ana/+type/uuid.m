@@ -65,6 +65,7 @@ classdef uuid
             end
 
             if isempty(text)
+                obj.Version = options.Version;
                 switch (options.Version)
                     case 0
                         obj.Bytes = zeros(1,16,'uint8');
@@ -82,9 +83,17 @@ classdef uuid
                             typecast(swapbytes(uint16(timeMid)), 'uint8'), ...
                             typecast(swapbytes(uint16(timeHigh)), 'uint8'), uint8(128), uint8(0), node];
                     case 4
-                        % FIXME
+                        id = java.util.UUID.randomUUID();
+                        obj.Bytes = uint8(sscanf(erase(char(id.toString()), '-'), '%2x').');
                     case 7
-                        % FIXME
+                        id = java.util.UUID.randomUUID();
+                        obj.Bytes = uint8(sscanf(erase(char(id.toString()), '-'), '%2x').');
+                        epoch = datetime(1970,1,1,'TimeZone','UTC');
+                        obj.Timestamp = uint64(floor(seconds(datetime('now','TimeZone','UTC') - epoch) * 1e3));
+                        for k = 1:6
+                            obj.Bytes(k) = uint8(bitand(bitshift(obj.Timestamp, -8*(6-k)), uint64(255)));
+                        end
+                        obj.Bytes(7) = bitor(bitand(obj.Bytes(7), uint8(15)), uint8(112));
                     otherwise
                         error("ANA:UUID:InvalidVersion", "Invalid version, must be 0, 1, 4 or 7.")
                 end
@@ -113,9 +122,12 @@ classdef uuid
                         
                         obj.Node = bytes(11:16);
                     case 4
-                        % FIXME
+                        % No timestamp or node identifier.
                     case 7
-                        % FIXME
+                        obj.Timestamp = uint64(0);
+                        for k = 1:6
+                            obj.Timestamp = bitor(bitshift(obj.Timestamp, 8), uint64(obj.Bytes(k)));
+                        end
                 end
             end
         end
