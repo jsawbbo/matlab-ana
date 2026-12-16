@@ -1,7 +1,10 @@
 classdef uuid
     %ana.type.uuid      Representation of UUID.
     %
-    %   FIXME
+    %   Generate name-based UUIDs using Version=3 or 5, Namespace and Name.
+    %   Generate custom UUIDv8 using Version=8 and Bytes (16 uint8 values).
+    %   Version=15 generates the special Max UUID, not a UUID version.
+    %   UUIDv2 generation is not supported.
     %
 
     properties(SetAccess = immutable)
@@ -62,6 +65,8 @@ classdef uuid
                 options.Version = 0
                 options.Node = []
                 options.Namespace = []
+                options.Name = []
+                options.Bytes = []
             end
 
             if isempty(text)
@@ -84,15 +89,41 @@ classdef uuid
                             typecast(swapbytes(uint16(timeHigh)), 'uint8'), uint8(128), uint8(0), node];
                     case 2
                         error("ANA:UUID:NotSupported", "UUID v2 (DCE Security) is not supported.")
-                    case 3
-                        % FIXME
+                    case {3,5}
+                        assert(~isempty(options.Namespace) && ~isempty(options.Name), ...
+                            "ANA:UUID:MissingName", "Namespace and Name are required.");
+                        namespace = options.Namespace;
+                        if ~isa(namespace, 'ana.type.uuid')
+                            namespace = ana.type.uuid(namespace);
+                        end
+                        name = unicode2native(char(options.Name), 'UTF-8');
+                        if options.Version == 3
+                            algorithm = 'MD5';
+                        else
+                            algorithm = 'SHA-1';
+                        end
+                        digest = java.security.MessageDigest.getInstance(algorithm);
+                        digest.update(typecast([namespace.Bytes, name(:).'], 'int8'));
+                        bytes = typecast(int8(digest.digest()), 'uint8');
+                        bytes = bytes(:).';
+                        bytes = bytes(1:16);
+                        bytes(7) = bitor(bitand(bytes(7), uint8(15)), uint8(16*options.Version));
+                        bytes(9) = bitor(bitand(bytes(9), uint8(63)), uint8(128));
+                        obj.Bytes = bytes;
                     case 4
                         id = java.util.UUID.randomUUID();
                         obj.Bytes = uint8(sscanf(erase(char(id.toString()), '-'), '%2x').');
-                    case 5
-                        % FIXME
                     case 6
-                        % FIXME
+                        id = ana.type.uuid(Version=1, Node=options.Node);
+                        obj.Timestamp = id.Timestamp;
+                        obj.Node = id.Node;
+                        bytes = id.Bytes;
+                        for k = 1:6
+                            bytes(k) = uint8(bitand(bitshift(obj.Timestamp, -12-8*(6-k)), uint64(255)));
+                        end
+                        bytes(7) = bitor(uint8(96), uint8(bitand(bitshift(obj.Timestamp,-8),uint64(15))));
+                        bytes(8) = uint8(bitand(obj.Timestamp,uint64(255)));
+                        obj.Bytes = bytes;
                     case 7
                         id = java.util.UUID.randomUUID();
                         obj.Bytes = uint8(sscanf(erase(char(id.toString()), '-'), '%2x').');
@@ -102,8 +133,18 @@ classdef uuid
                             obj.Bytes(k) = uint8(bitand(bitshift(obj.Timestamp, -8*(6-k)), uint64(255)));
                         end
                         obj.Bytes(7) = bitor(bitand(obj.Bytes(7), uint8(15)), uint8(112));
+                    case 8
+                        bytes = options.Bytes;
+                        assert(isa(bytes,'uint8') && numel(bytes)==16, ...
+                            "ANA:UUID:InvalidBytes", "UUIDv8 requires 16 uint8 values.");
+                        bytes = bytes(:).';
+                        bytes(7) = bitor(bitand(bytes(7),uint8(15)),uint8(128));
+                        bytes(9) = bitor(bitand(bytes(9),uint8(63)),uint8(128));
+                        obj.Bytes = bytes;
+                    case 15
+                        obj.Bytes = repmat(uint8(255),1,16);
                     otherwise
-                        error("ANA:UUID:InvalidVersion", "Invalid version, must be 1-7.")
+                        error("ANA:UUID:InvalidVersion", "Unsupported UUID version or special value.")
                 end
             else
                 obj.Bytes = uint8(sscanf(erase(char(text), '-'), '%2x').');
@@ -129,16 +170,16 @@ classdef uuid
                             bitor(bitshift(mid, 32), low));
                         
                         obj.Node = bytes(11:16);
-                    case 2
-                        % FIXME
-                    case 3
-                        % FIXME
-                    case 4
-                        % No timestamp or node identifier.
-                    case 5
-                        % FIXME
+                    case {2,3,4,5,8}
+                        % No complete timestamp or node metadata decoded.
                     case 6
-                        % FIXME
+                        time = uint64(0);
+                        for k = 1:6
+                            time = bitor(bitshift(time,8),uint64(obj.Bytes(k)));
+                        end
+                        time = bitor(bitshift(time,4),uint64(bitand(obj.Bytes(7),uint8(15))));
+                        obj.Timestamp = bitor(bitshift(time,8),uint64(obj.Bytes(8)));
+                        obj.Node = obj.Bytes(11:16);
                     case 7
                         obj.Timestamp = uint64(0);
                         for k = 1:6
