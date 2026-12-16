@@ -101,6 +101,21 @@ classdef testuuid < matlab.unittest.TestCase
             tc.verifyRoundTrip(a);
         end
 
+        function textualFormat(tc)
+            canonical = "c232ab00-9414-11ec-b3c8-9f6bdeced846";
+            a = ana.type.uuid(upper(canonical));
+            tc.verifyEqual(string(string(a)), canonical);
+            invalid = ["", erase(canonical,"-"), canonical+"0", ...
+                " "+canonical, canonical+newline, ...
+                replace(canonical,"c232","g232"), ...
+                replace(canonical,"c232ab00-","c232ab0-0")];
+            for k = 1:numel(invalid)
+                tc.verifyError(@() ana.type.uuid(invalid(k)), "ANA:UUID:InvalidFormat");
+            end
+            tc.verifyError(@() ana.type.uuid(''), "ANA:UUID:InvalidFormat");
+            tc.verifyError(@() ana.type.uuid([canonical canonical]), "ANA:UUID:InvalidFormat");
+        end
+
         function unsupportedAndInvalidOptions(tc)
             tc.verifyError(@() ana.type.uuid(Version=2), "ANA:UUID:NotSupported");
             tc.verifyError(@() ana.type.uuid(Version=9), "ANA:UUID:InvalidVersion");
