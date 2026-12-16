@@ -10,7 +10,6 @@ classdef uuid
         Version
         Timestamp
         Node
-        Namespace
     end
 
     methods(Static, Hidden)
