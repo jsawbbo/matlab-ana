@@ -170,12 +170,6 @@ classdef leaf < ana.config.node.base
                 valid = true;
             else
                 switch (obj.PrivateType_)
-                    case "path"
-                        valid = strcmp(T,"path") || strcmp(T,"string");
-                    case "url"
-                        valid = strcmp(T,"url") || strcmp(T,"string");
-                    case "uuid"
-                        valid = strcmp(T,"uuid") || strcmp(T,"string");
                     case "category"
                         valid = strcmp(T,"string");
                     otherwise

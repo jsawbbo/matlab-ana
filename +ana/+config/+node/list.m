@@ -44,12 +44,6 @@ classdef list < ana.config.node.sequence
             switch (obj.PrivateType_) % Note: keep in sync with leaf
                 case "*"
                     valid = true;
-                case "path"
-                    valid = strcmp(T,"path") || strcmp(T,"string");
-                case "url"
-                    valid = strcmp(T,"url") || strcmp(T,"string");
-                case "uuid"
-                    valid = strcmp(T,"uuid") || strcmp(T,"string");
                 case "category"
                     valid = strcmp(T,"string");
                 otherwise
@@ -177,7 +171,7 @@ classdef list < ana.config.node.sequence
                     if idx <= N
                         obj.PrivateData_{idx}.set(value);
                     else
-                        [valid,msg] = obj.validate(value);
+                        [valid,msg,value] = obj.validate(value);
                         if ~valid
                             error("ANA:Config:ValidationFailed", "%s", msg)
                         end
