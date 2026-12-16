@@ -251,7 +251,12 @@ classdef testleaf < matlab.unittest.TestCase
             sch = struct('type', 'path');
             node = ana.config.node.leaf("alpha/beta", Scheme=sch);
             node.set("gamma/delta");
-            testCase.verifyEqual(node.get(), "gamma/delta");
+            [valid, ~, value] = node.validate("epsilon/zeta");
+            testCase.verifyTrue(valid);
+            testCase.verifyClass(value, 'ana.fs.path');
+            testCase.verifyEqual(string(value), string(ana.fs.path("epsilon/zeta")));
+            testCase.verifyClass(node.get(), 'ana.fs.path');
+            testCase.verifyEqual(string(node.get()), string(ana.fs.path("gamma/delta")));
         end
 
         function leafPreservesPathWithMultipleComponents(testCase)
