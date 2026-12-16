@@ -4,8 +4,9 @@ classdef testisequal < matlab.unittest.TestCase
     % Tests specify the agreed semantics, independently of the current
     % implementation. No YAML parser or configuration instance is needed.
     %
-    % Cell arrays are compared only with other cell arrays. Array shape
-    % and nesting are significant. Numeric and logical values are distinct.
+    % Struct arrays with multiple records can compare with same-sized cell
+    % arrays of mappings. Array shape and nesting are significant. Numeric
+    % and logical values are distinct.
     % Scalar structs and dictionaries, and character vectors and scalar
     % strings, are equivalent representations of mappings and text.
 
@@ -104,6 +105,58 @@ classdef testisequal < matlab.unittest.TestCase
             tc.verifyComparison(a, b, false);
         end
 
+        function mappingSequencesAreRepresentationIndependent(tc)
+            a = struct( ...
+                id="Test:Simple:Message", ...
+                result="ok", ...
+                title="TITLE!", ...
+                message="A message with some more info....");
+
+            b = a;
+            b.id = "Test:Simple:Message2";
+
+            c = a;
+            c.id = "Test:Simple:Message3";
+
+            % Equivalent representations.
+            records = [a,b,c];
+            structs = {a,b,c};
+            dicts = {ana.type.dict(a),ana.type.dict(b),ana.type.dict(c)};
+            mixed = {a,ana.type.dict(b),c};
+
+            % Include the enclosing configuration dictionary.
+            values = {
+                struct(disabled=records)
+                struct(disabled={structs})
+                struct(disabled={dicts})
+                struct(disabled={mixed})
+                };
+
+            % All representations must be mutually equivalent.
+            for i = 1:numel(values)
+                for j = 1:numel(values)
+                    tc.verifyComparison(values{i},values{j},true);
+                end
+            end
+
+            % Record order remains significant.
+            tc.verifyComparison(records,structs([2,1,3]),false);
+
+            % Dimensions remain significant.
+            tc.verifyComparison(records,structs.',false);
+
+            % Record count remains significant.
+            tc.verifyComparison(records,structs(1:2),false);
+
+            % Record values remain significant.
+            b.result = "cancel";
+            tc.verifyComparison(records,{a,b,c},false);
+
+            % Record keys remain significant.
+            b = rmfield(b,'result');
+            tc.verifyComparison(records,{a,b,c},false);
+        end        
+
         %% Sequences and arrays
         function comparesHeterogeneousCellsRecursively(tc)
             a = {1, 'text', true, struct('x', NaN)};
@@ -150,14 +203,15 @@ classdef testisequal < matlab.unittest.TestCase
             tc.verifyComparison({dates(1), dates(2)}, dates.', false);
         end
 
-        function recordArraysDifferFromCellsOfMappings(tc)
+        function recordArraysMatchSameShapedCellsOfMappings(tc)
+            %RECORDARRAYSMATCHSAMESHAPEDCELLSOFMAPPINGS Compare records at matching positions.
             records = struct('id', {1, 2}, 'name', {"first", "second"});
             a = ana.type.dict("name", 'first', "id", 1);
             b = ana.type.dict("name", 'second', "id", 2);
-            tc.verifyComparison(records, {a, b}, false);
-            tc.verifyComparison(records, {records(1), records(2)}, false);
-            tc.verifyComparison(records, {records(1), b}, false);
-            tc.verifyComparison(reshape(records, [], 1), {a; b}, false);
+            tc.verifyComparison(records, {a, b}, true);
+            tc.verifyComparison(records, {records(1), records(2)}, true);
+            tc.verifyComparison(records, {records(1), b}, true);
+            tc.verifyComparison(reshape(records, [], 1), {a; b}, true);
             tc.verifyComparison(records, {a; b}, false);
             tc.verifyComparison({records(1), records(2)}, {a, b}, true);
             tc.verifyComparison({records(1), records(2)}, {b, a}, false);
