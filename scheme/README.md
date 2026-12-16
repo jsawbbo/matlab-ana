@@ -227,6 +227,15 @@ Supported leaf types include:
 See ``ana.config.typeid`` for the identification of MATLAB value types.
 In particular, MATLAB integer classes are distinguished from other numeric classes.
 
+For declared types ``datetime``, ``path``, ``url`` and ``uuid``, validation
+normalizes compatible external representations to the corresponding MATLAB classes.
+This applies to individual leaves and entries of typed lists, including leaves in
+table records. The third output of ``validate()`` is the normalized value;
+``set()`` stores that value and ``get()`` returns it. Validation alone does not
+modify the node. Object-valued leaves are serialized as text in YAML.
+An unset value (``[]``) is not converted into a typed value, in particular not
+into a Nil UUID.
+
 Only numeric, integral and logical values may be array-valued. Other types represent
 single values. A leaf need not be a MATLAB scalar: a numeric vector or matrix may
 represent a single meaningful configuration value, such as image dimensions or
