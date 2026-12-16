@@ -1,0 +1,41 @@
+version: "1.0"
+
+index: /ana/resources
+type: dict
+meta:
+    label: Resources
+    comment: >
+        Settings for resource management.
+config:
+    ui: ana.config.component.resources
+    file: "{config}/resources/config.yml"
+content:
+-   key: primary
+    type: dict
+    meta:
+        label: Primary database
+        comment: |
+            This is the primary resources database.
+    content:
+    -   key: searchpath
+        type: list
+        meta:
+            label: Searchpath
+            comment: File-system searchpath (auto-generated from primary and supplemental locations).
+        content:
+            type: path
+    -   key: location
+        type: url
+        meta:
+            label: Git URL
+    -   key: editable
+        type: logical
+        meta:
+            label: Editable
+
+# resources:
+#     primary:
+#             FIXME needs additional data, like identify file or so?
+#     supplemental:
+#     -   location: "{shared}/partner/resources"
+#     -   location: "{shared}/university/resources"
