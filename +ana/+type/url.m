@@ -1,15 +1,35 @@
 classdef url
-    %ana.type.url       URL/URI scheme
+    %ana.type.url       Parse and represent URLs and filesystem locations.
     %
-    %   The format of an URL (or URI, respectively) is:
+    %   u = ana.type.url()
+    %   u = ana.type.url(text)
+    %   u = ana.type.url(path)
+    %
+    %   Text may be a scalar string or character vector. Path may be an
+    %   ana.fs.path instance. The supported URL syntax is:
     %
     %       scheme ":" ["//" authority] path ["?" query] ["#" fragment]
-    %
-    %   where "authority" itself is of the form:
-    %
     %       authority = [userinfo "@"] host [":" port]
     %
-    % Note: Encoded characters are not parsed.
+    %   Plain paths without a scheme are retained as paths, including
+    %   Windows drive-qualified paths. UNC paths are represented using
+    %   the ANA-specific share scheme. An ana.fs.path instance uses the
+    %   file scheme unless it represents a network share.
+    %
+    %   For URLs with a nonempty host, Path excludes the separating slash.
+    %   URL and share paths are canonicalized to forward slashes; plain
+    %   textual paths are retained unchanged. Query and Fragment contain
+    %   raw text without their leading delimiters. Port is numeric.
+    %
+    %   string(u) reconstructs a URL from its components, not necessarily
+    %   the original spelling. Empty authority and trailing slash markers
+    %   are not retained; query and fragment are emitted only with a
+    %   nonempty path.
+    %
+    %   This is a practical parser, not a full RFC 3986 validator.
+    %   Percent-encoded characters are not decoded. IPv6 authority parsing
+    %   is incomplete, and repeated query/fragment delimiters are not
+    %   generally supported.
     %
     % See: https://www.rfc-editor.org/rfc/rfc3986.html
 
@@ -27,7 +47,7 @@ classdef url
     %% HELPER
     methods
         function res = string(obj)
-            %STRING     Create string representation of the URL.
+            %STRING     Reconstruct a URL from its stored components.
             % scheme
             if ~ana.util.strempty(obj.Scheme)
                 res = string(obj.Scheme) + ":";
@@ -75,7 +95,7 @@ classdef url
     %% PUBLIC
     methods
         function obj = url(str)
-            %URL Construct an instance of this class
+            %URL     Construct from text or an ana.fs.path instance.
             arguments
                 str = []
             end
@@ -203,7 +223,9 @@ classdef url
         end
 
         function [drv,scheme] = driver(obj)
-            %DRIVER 
+            %DRIVER     Retrieve the driver name (currently the stored scheme).
+            %   Compound schemes are not yet interpreted; the second output
+            %   is currently empty.
             arguments
                 obj ana.type.url
             end
