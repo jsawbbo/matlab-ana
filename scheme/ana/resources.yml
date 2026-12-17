@@ -17,17 +17,10 @@ content:
         comment: |
             This is the primary resources database.
     content:
-    -   key: searchpath
-        type: list
-        meta:
-            label: Searchpath
-            comment: File-system searchpath (auto-generated from primary and supplemental locations).
-        content:
-            type: path
     -   key: location
         type: url
         meta:
-            label: Git URL
+            label: Location
     -   key: readwrite
         type: logical
         meta:
@@ -44,4 +37,30 @@ content:
         type: string
         meta:
             label: Email
+-   key: supplemental
+    type: table
+    meta:
+        label: Supplemental databases
+        comment: |
+            This is the primary resources database.
+    content:
+    -   key: enabled
+        type: logical
+        meta:
+            label: Enabled
+    -   key: location
+        type: string
+        meta:
+            label: Location
+    -   key: user
+        type: string
+        meta:
+            label: Username
+-   key: searchpath
+    type: list
+    meta:
+        label: Searchpath
+        comment: File-system searchpath (auto-generated from primary and supplemental locations).
+    content:
+        type: path
 
