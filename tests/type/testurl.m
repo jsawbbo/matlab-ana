@@ -1,6 +1,10 @@
 classdef testurl < matlab.unittest.TestCase
     %TESTURL Unit tests for ana.type.url.
-    % Run with: runtests('testUrl')
+    % Run with: runtests('testurl')
+
+    properties (TestParameter)
+        textType = {'char', 'string'};
+    end
 
     methods (Test)
         function emptyConstructor(testCase)
@@ -12,23 +16,23 @@ classdef testurl < matlab.unittest.TestCase
             testCase.verifyEqual(string(u.Path), "");
         end
 
-        function ordinaryPath(testCase)
-            u = ana.type.url("relative/to/file.dat");
+        function ordinaryPath(testCase, textType)
+            u = ana.type.url(feval(textType, "relative/to/file.dat"));
             testCase.verifyEmpty(u.Scheme);
             testCase.verifyEmpty(u.Host);
             testCase.verifyEqual(string(u.Path), "relative/to/file.dat");
             testCase.verifyEqual(string(u), "relative/to/file.dat");
         end
 
-        function windowsDriveIsNotScheme(testCase)
-            u = ana.type.url("C:\data\file.dat");
+        function windowsDriveIsNotScheme(testCase, textType)
+            u = ana.type.url(feval(textType, "C:\data\file.dat"));
             testCase.verifyEmpty(u.Scheme);
             testCase.verifyEqual(string(u.Path), "C:\data\file.dat");
             testCase.verifyEqual(string(u), "C:\data\file.dat");
         end
 
-        function urlWithHostAndPath(testCase)
-            u = ana.type.url("https://example.org/data/file.dat");
+        function urlWithHostAndPath(testCase, textType)
+            u = ana.type.url(feval(textType, "https://example.org/data/file.dat"));
             testCase.verifyEqual(string(u.Scheme), "https");
             testCase.verifyEqual(string(u.Host), "example.org");
             testCase.verifyEmpty(u.Userinfo);
@@ -37,14 +41,14 @@ classdef testurl < matlab.unittest.TestCase
             testCase.verifyEqual(string(u), "https://example.org/data/file.dat");
         end
 
-        function urlWithAuthorityOnly(testCase)
-            u = ana.type.url("https://example.org");
+        function urlWithAuthorityOnly(testCase, textType)
+            u = ana.type.url(feval(textType, "https://example.org"));
             testCase.verifyEqual(string(u.Host), "example.org");
             testCase.verifyEqual(string(u), "https://example.org");
         end
 
-        function urlWithUserinfoAndPort(testCase)
-            u = ana.type.url("ftp://user:secret@example.org:2121/archive");
+        function urlWithUserinfoAndPort(testCase, textType)
+            u = ana.type.url(feval(textType, "ftp://user:secret@example.org:2121/archive"));
             testCase.verifyEqual(string(u.Scheme), "ftp");
             testCase.verifyEqual(string(u.Userinfo), "user:secret");
             testCase.verifyEqual(string(u.Host), "example.org");
@@ -53,22 +57,22 @@ classdef testurl < matlab.unittest.TestCase
             testCase.verifyEqual(string(u), "ftp://user:secret@example.org:2121/archive");
         end
 
-        function schemeWithoutAuthority(testCase)
-            u = ana.type.url("file:/tmp/data.bin");
+        function schemeWithoutAuthority(testCase, textType)
+            u = ana.type.url(feval(textType, "file:/tmp/data.bin"));
             testCase.verifyEqual(string(u.Scheme), "file");
             testCase.verifyEmpty(u.Host);
             testCase.verifyEqual(string(u.Path), "/tmp/data.bin");
             testCase.verifyEqual(string(u), "file:/tmp/data.bin");
         end
 
-        function pathSeparatorsAreCanonicalizedInUrl(testCase)
-            u = ana.type.url("file:/tmp\\folder\\data.bin");
+        function pathSeparatorsAreCanonicalizedInUrl(testCase, textType)
+            u = ana.type.url(feval(textType, "file:/tmp\\folder\\data.bin"));
             testCase.verifyEqual(string(u.Path), "/tmp/folder/data.bin");
             testCase.verifyEqual(string(u), "file:/tmp/folder/data.bin");
         end
 
-        function uncShare(testCase)
-            u = ana.type.url("\\server\folder\file.dat");
+        function uncShare(testCase, textType)
+            u = ana.type.url(feval(textType, "\\server\folder\file.dat"));
             testCase.verifyEqual(string(u.Scheme), "share");
             testCase.verifyEqual(string(u.Host), "server");
             testCase.verifyEqual(string(u.Path), "folder/file.dat");
@@ -86,14 +90,91 @@ classdef testurl < matlab.unittest.TestCase
             testCase.verifyEqual(string(v.Path), string(u.Path));
         end
 
-        function queryIsNotYetSupported(testCase)
-            testCase.verifyError(@() ana.type.url("https://example.org/a?q=1"), ...
-                'ANA:internal');
+        function query(testCase, textType)
+            original = "https://example.org/a?q=1&name=a%20b";
+            u = ana.type.url(feval(textType, original));
+            testCase.verifyEqual(string(u.Path), "a");
+            testCase.verifyEqual(string(u.Query), "q=1&name=a%20b");
+            testCase.verifyTrue(ana.util.strempty(u.Fragment));
+            testCase.verifyEqual(string(u), original);
         end
 
-        function fragmentIsNotYetSupported(testCase)
-            testCase.verifyError(@() ana.type.url("https://example.org/a#section"), ...
-                'ANA:internal');
+        function fragment(testCase, textType)
+            original = "https://example.org/a#section";
+            u = ana.type.url(feval(textType, original));
+            testCase.verifyEqual(string(u.Path), "a");
+            testCase.verifyTrue(ana.util.strempty(u.Query));
+            testCase.verifyEqual(string(u.Fragment), "section");
+            testCase.verifyEqual(string(u), original);
+        end
+
+        function queryAndFragment(testCase, textType)
+            original = "https://user@example.org:8080/a/b?q=1#section";
+            u = ana.type.url(feval(textType, original));
+            testCase.verifyEqual(string(u.Scheme), "https");
+            testCase.verifyEqual(string(u.Userinfo), "user");
+            testCase.verifyEqual(string(u.Host), "example.org");
+            testCase.verifyEqual(u.Port, 8080);
+            testCase.verifyEqual(string(u.Path), "a/b");
+            testCase.verifyEqual(string(u.Query), "q=1");
+            testCase.verifyEqual(string(u.Fragment), "section");
+            testCase.verifyEqual(string(u), original);
+            v = ana.type.url(string(u));
+            testCase.verifyEqual(v, u);
+        end
+
+        function absolutePath(testCase, textType)
+            for original = ["/a/path", "/"]
+                u = ana.type.url(feval(textType, original));
+                testCase.verifyEmpty(u.Scheme);
+                testCase.verifyEmpty(u.Host);
+                testCase.verifyEqual(string(u.Path), original);
+                testCase.verifyEqual(string(u), original);
+            end
+        end
+
+        function emptyText(testCase, textType)
+            u = ana.type.url(feval(textType, ""));
+            testCase.verifyEmpty(u.Scheme);
+            testCase.verifyEqual(string(u), "");
+        end
+
+        function emptyAuthority(testCase, textType)
+            u = ana.type.url(feval(textType, "file:///a/path"));
+            testCase.verifyEqual(string(u.Scheme), "file");
+            testCase.verifyTrue(ana.util.strempty(u.Host));
+            testCase.verifyEqual(string(u.Path), "/a/path");
+            testCase.verifyEqual(string(u), "file:/a/path");
+        end
+
+        function queryWithoutPath(testCase, textType)
+            u = ana.type.url(feval(textType, "https://example.org?q=1"));
+            testCase.verifyEqual(string(u.Host), "example.org");
+            testCase.verifyTrue(ana.util.strempty(u.Path));
+            testCase.verifyEqual(string(u.Query), "q=1");
+        end
+
+        function fragmentWithoutPath(testCase, textType)
+            u = ana.type.url(feval(textType, "https://example.org#section"));
+            testCase.verifyEqual(string(u.Host), "example.org");
+            testCase.verifyTrue(ana.util.strempty(u.Path));
+            testCase.verifyEqual(string(u.Fragment), "section");
+        end
+
+        function filesystemPath(testCase)
+            p = ana.fs.path("/a/path");
+            u = ana.type.url(p);
+            testCase.verifyEqual(string(u.Scheme), "file");
+            testCase.verifyEqual(string(u.Path), string(p));
+            testCase.verifyTrue(ana.fs.path(u) == p);
+        end
+
+        function forwardSlashShare(testCase, textType)
+            u = ana.type.url(feval(textType, "//server/folder/file.dat"));
+            testCase.verifyEqual(string(u.Scheme), "share");
+            testCase.verifyEqual(string(u.Host), "server");
+            testCase.verifyEqual(string(u.Path), "folder/file.dat");
+            testCase.verifyEqual(string(u), "share://server/folder/file.dat");
         end
 
         function invalidInputType(testCase)
