@@ -190,6 +190,16 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyTrue(isempty(obj));
             testCase.verifyEqual(obj.get(), {});
         end
+        
+        function setEmptySequenceClearsTable(tc)
+            obj = ana.config.node.table();
+            obj.set(struct(id="test"));
+
+            tc.verifyEqual(numel(obj),1);
+
+            obj.set(zeros(1,0));
+            tc.verifyEmpty(obj);
+        end
 
         function nullSequenceLeavesRecordsUnchanged(testCase)
             obj = ana.config.node.table();
