@@ -6,7 +6,7 @@ A long-term goal of ANA is scientific reproducibility and portable scientific da
 
 ## Identity and resolution
 
-The intended semantics are analogous to DOI resolution within ANA's configured resource space: a persistent identity survives relocation. UUIDs identify objects; ANA provides the resolution mechanism. A UUID alone does not provide resolution.
+The intended semantics are analogous to DOI resolution within ANA's configured resource space: a persistent identity survives relocation. UUIDs, DOIs and potentially other persistent identifiers identify objects; ANA provides the appropriate resolution mechanism. A UUID alone does not provide resolution. DOI resolution may require external services, and a DOI does not necessarily identify an immutable revision.
 
 An illustrative interface is:
 
@@ -16,6 +16,18 @@ cal = ana.object.find("0a20585f-6b72-4316-8469-d519a486d2aa", ...
 ```
 
 The caller need not know the physical location or serialization format. `Type` should constrain the declared object type, not arbitrarily instruct the resolver to construct a class. Reconstruction should use supported, validated object representations.
+
+### Language-independent types
+
+Distinguish three concepts:
+
+- Identity: a persistent identifier (UUID, DOI, etc.).
+- Type: a language-independent designation of what the object represents.
+- Implementation: the language-specific mechanism that interprets or reconstructs the object (e.g. a MATLAB or Python class).
+
+In the example above, `ana.camera.calibration` is a conceptual type identifier. It may coincide with a MATLAB class name, but this correspondence must not be required. A Python implementation should be able to interpret the same representation without knowing the MATLAB package hierarchy. Type identifiers should remain stable across implementation changes; the naming convention and mapping to language-specific implementations remain open design questions.
+
+The serialized representation should describe what the object is, not how a particular programming language constructs it. Validation and reconstruction should be separate concerns; language-specific executable instructions should not be required to interpret the scientific content.
 
 Persistent objects should have machine-readable identity, type, representation version and references to dependencies where applicable. Representations should be documented, verifiable and language-independent wherever practical. Schemes may provide the relevant validation and documentation. No common MATLAB superclass or particular serialization format is prescribed yet.
 
@@ -34,7 +46,7 @@ Resource setup establishes local availability; resource update establishes curre
 
 ## Registration and indexing (open design question)
 
-Consider introducing `ana.object.register()` early, as registration may become relevant to resource management and retrofitting object creation sites later could be tedious. A provisional interface is `ana.object.register(filename)`; the signature and semantics are not yet settled.
+Consider introducing `ana.object.register()` early, as registration may become relevant to resource management and retrofitting object creation sites later could be tedious. The intended initial MATLAB skeleton is `ana.object.register(uuid_or_doi, varargin)`. This establishes a lifecycle entry point without prescribing the registry, additional arguments or identifier representation. Until implemented, registration does not guarantee discoverability. The eventual registration model should be language-independent; the MATLAB signature is only a local API.
 
 Distinguish registration from indexing. Object metadata should remain authoritative, and any lookup index should be reconstructible from persistent representations. Registration should preferably occur at centralized successful save/import boundaries, rather than throughout domain-specific code. Objects introduced by external synchronization must also be discoverable without having been registered by the current ANA process.
 
