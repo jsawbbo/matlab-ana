@@ -56,14 +56,14 @@ classdef url
                     res = res + "/";
                 end
                 res = res + obj.Path;
+            end
 
-                if ~ana.util.strempty(obj.Query)
-                    res = res + "?" + string(obj.Query);
-                end
+            if ~ana.util.strempty(obj.Query)
+                res = res + "?" + string(obj.Query);
+            end
 
-                if ~ana.util.strempty(obj.Fragment)
-                    res = res + "#" + string(obj.Fragment);
-                end
+            if ~ana.util.strempty(obj.Fragment)
+                res = res + "#" + string(obj.Fragment);
             end
         end
     end
