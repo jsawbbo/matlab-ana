@@ -46,44 +46,63 @@ classdef url
 
     %% HELPER
     methods
-        function res = string(obj)
+        function res = string(obj, options)
             %STRING     Reconstruct a URL from its stored components.
-            % scheme
-            if ~ana.util.strempty(obj.Scheme)
-                res = string(obj.Scheme) + ":";
-            else
-                res = "";
+            % 
+            arguments
+                obj ana.type.url
+                options.Format (1,1) string = 'url'
             end
 
-            % authority
-            if ~ana.util.strempty(obj.Host)
-                res = res + "//";
-            
-                if ~ana.util.strempty(obj.Userinfo)
-                    res = res + string(obj.Userinfo) + "@";
-                end
+            switch (options.Format)
+                case {'url','default'}
+                    if ~ana.util.strempty(obj.Scheme)
+                        res = string(obj.Scheme) + ":";
+                    else
+                        res = "";
+                    end
+        
+                    % authority
+                    if ~ana.util.strempty(obj.Host)
+                        res = res + "//";
+                    
+                        if ~ana.util.strempty(obj.Userinfo)
+                            res = res + string(obj.Userinfo) + "@";
+                        end
+        
+                        res = res + string(obj.Host);
+        
+                        if ~isempty(obj.Port)
+                            res = res + ":" + string(obj.Port);
+                        end
+                    end
+        
+                    % path, query, fragment
+                    if ~ana.util.strempty(obj.Path)
+                        if ~ana.util.strempty(obj.Host)
+                            res = res + "/";
+                        end
+                        res = res + obj.Path;
+                    end
+        
+                    if ~ana.util.strempty(obj.Query)
+                        res = res + "?" + string(obj.Query);
+                    end
+        
+                    if ~ana.util.strempty(obj.Fragment)
+                        res = res + "#" + string(obj.Fragment);
+                    end
+                case 'scp'
+                    res = obj.Userinfo + "@" + obj.Host + ":";
+                    if startsWith(obj.Path, "/~/")
+                        res = res + extractAfter(obj.Path,3);
+                    else
+                        res = res + obj.Path;
+                    end
 
-                res = res + string(obj.Host);
-
-                if ~isempty(obj.Port)
-                    res = res + ":" + string(obj.Port);
-                end
-            end
-
-            % path, query, fragment
-            if ~ana.util.strempty(obj.Path)
-                if ~ana.util.strempty(obj.Host)
-                    res = res + "/";
-                end
-                res = res + obj.Path;
-            end
-
-            if ~ana.util.strempty(obj.Query)
-                res = res + "?" + string(obj.Query);
-            end
-
-            if ~ana.util.strempty(obj.Fragment)
-                res = res + "#" + string(obj.Fragment);
+                otherwise
+                    error("ana:type:url:InvalidFormat", ...
+                        "Unsupported format: %s", options.Format);
             end
         end
     end
@@ -100,7 +119,10 @@ classdef url
                 str = []
             end
 
-            if isa(str, 'ana.fs.path')
+            if isa(str,'ana.type.url')
+                obj = str;
+                return
+            elseif isa(str, 'ana.fs.path')
                 if str.isshare()
                     str = string(str);
                 else
@@ -112,6 +134,25 @@ classdef url
                 str = "";
             else 
                 assert(ischar(str) || isstring(str))
+            end
+
+            % SCP-like format
+            pattern = '^(?<user>[^@/:\s]+)@(?<host>[^@/:\s]+):(?<path>.+)$';
+            parts = regexp(str, pattern, 'names', 'once');
+            
+            if ~isempty(parts)
+                obj.Scheme = "ssh";
+                obj.Userinfo = string(parts.user);
+                obj.Host = string(parts.host);
+                obj.Path = string(parts.path);
+
+                %TODO: 
+                % Decide if canonical path is required:
+                %   if ~startsWith(obj.Path, "/")
+                %       obj.Path = "/~/" + obj.Path;
+                %   end
+            
+                return
             end
 
             % Parse the input string and assign properties

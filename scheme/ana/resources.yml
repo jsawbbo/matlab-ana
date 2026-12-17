@@ -21,22 +21,6 @@ content:
         type: url
         meta:
             label: Location
-    -   key: readwrite
-        type: logical
-        meta:
-            label: Read/write access
-    -   key: user
-        type: string
-        meta:
-            label: Username
-    -   key: name
-        type: string
-        meta:
-            label: Full name
-    -   key: email
-        type: string
-        meta:
-            label: Email
 -   key: supplemental
     type: table
     meta:
@@ -62,5 +46,5 @@ content:
         label: Searchpath
         comment: File-system searchpath (auto-generated from primary and supplemental locations).
     content:
-        type: path
+        type: url
 

@@ -201,7 +201,10 @@ classdef table < ana.config.node.sequence
                 records = varargin{1};
                 if isstruct(records)
                     records = num2cell(records);
-                elseif ~iscell(records)
+                elseif iscell(records)
+                elseif isempty(records)
+                    return
+                else
                     error("ANA:Config:InvalidArgument", "Argument type not recognized.")
                 end
                 nodes = {};
