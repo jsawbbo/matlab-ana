@@ -94,8 +94,8 @@ classdef url
                 assert(ischar(str) || isstring(str))
             end
 
-
             % Parse the input string and assign properties
+            str = string(str);
             parts = regexp(str, ':', 'split', 'once');
 
             if strlength(parts(1)) == 1     % Windows drive letter
@@ -108,8 +108,22 @@ classdef url
                 rest = parts(2);
                 if startsWith(rest, '//')
                     rest = extractAfter(parts(2), 2);
-                    parts = regexp(rest, '/', 'split', 'once');
-                    assert((numel(parts) == 2) || (strlength(parts(1)) > 0), "invalid url");
+
+                    if startsWith(rest, '/')
+                        parts = ["";rest];
+                    else
+                        qfidx = regexp(rest, '[?#]', 'once');
+                        if ~isempty(qfidx)
+                            slash = strfind(rest, "/");
+                    
+                            if isempty(slash) || (qfidx(1) < slash(1))
+                                rest = insertBefore(rest, qfidx(1), "/");
+                            end
+                        end
+
+                        parts = regexp(rest, '/', 'split', 'once');
+                        assert((numel(parts) == 2) || (strlength(parts(1)) > 0), "invalid url");
+                    end
 
                     authority = parts(1);
                     if numel(parts) > 1
@@ -125,10 +139,16 @@ classdef url
                     else
                         obj.Userinfo = [];
                     end
-                    if contains(authority, ':')
-                        hostPort = regexp(authority, ':', 'split', 'once');
-                        obj.Host = hostPort(1);
-                        obj.Port = str2double(hostPort(2));
+
+                    if contains(authority, ':') 
+                        if contains(authority, '::')
+                            %TODO: correctly parse IPv6
+                            obj.Host = authority;
+                        else
+                            hostPort = regexp(authority, ':', 'split', 'once');
+                            obj.Host = hostPort(1);
+                            obj.Port = str2double(hostPort(2));
+                        end
                     else
                         obj.Host = authority;
                         obj.Port = [];
@@ -136,7 +156,29 @@ classdef url
                 end
 
                 if contains(rest, {'?','#'})
-                    error("ANA:internal", "internal error: query and fragment not supported")
+                    qfidx = regexp(rest, '[?#]');
+                    n = numel(qfidx);
+                    if n == 1
+                        parts = [extractAfter(rest, qfidx-1)];
+                    elseif n == 2
+                        parts = [extractBetween(rest,qfidx(1),qfidx(2)-1), extractAfter(rest, qfidx(2)-1)];
+                    else
+                        error("invalid url");
+                    end
+
+                    rest = extractBefore(rest,qfidx(1));
+
+                    for k = 1:n
+                        first = extractBetween(parts(k),1,1);
+                        switch first
+                            case "?"
+                                obj.Query = extractAfter(parts(k), 1);
+                            case "#"
+                                obj.Fragment = extractAfter(parts(k), 1);
+                            otherwise
+                                error("invalid url");
+                        end
+                    end                    
                 end
 
                 obj.Path = ana.fs.canonicalize(rest);
