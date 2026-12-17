@@ -28,14 +28,20 @@ content:
         type: url
         meta:
             label: Git URL
-    -   key: editable
+    -   key: readwrite
         type: logical
         meta:
-            label: Editable
+            label: Read/write access
+    -   key: user
+        type: string
+        meta:
+            label: Username
+    -   key: name
+        type: string
+        meta:
+            label: Full name
+    -   key: email
+        type: string
+        meta:
+            label: Email
 
-# resources:
-#     primary:
-#             FIXME needs additional data, like identify file or so?
-#     supplemental:
-#     -   location: "{shared}/partner/resources"
-#     -   location: "{shared}/university/resources"
