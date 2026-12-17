@@ -1,9 +1,13 @@
 function content = dump(data)
-    %ana.file.ini.dump     Convert a mapping to INI text.
+    %ana.file.ini.dump     Convert a mapping to generic INI text.
     %
     % Accepts scalar structs and ana.type.dict objects. Nested mappings
     % define sections. Strings and character vectors define values. A true
     % logical scalar defines a bare key, and a cell vector repeats the key.
+    % Text values are literal INI expressions, including any double quotes
+    % and escape sequences. They must already be valid single-line values;
+    % no quoting or escaping is added automatically. Comments, formatting
+    % and original section ordering cannot be reconstructed.
 
     arguments
         data
@@ -65,16 +69,13 @@ function lines = writeEntry(key, values)
         end
 
         raw = char(value);
-        if any(raw == char(13) | raw == char(0))
-            error("ANA:ini:InvalidValue", "Value for '%s' contains a carriage return or null byte.", key);
+        if any(ismember(raw, char([0 10 13])))
+            error("ANA:ini:InvalidValue", "Value for '%s' contains a line break or null byte.", key);
         end
-        escaped = strrep(raw, '\', '\\');
-        escaped = strrep(escaped, '"', '\"');
-        escaped = strrep(escaped, char(10), '\n');
-        escaped = strrep(escaped, char(9), '\t');
-        escaped = strrep(escaped, char(8), '\b');
-        if ~strcmp(raw, escaped) || value ~= strip(value) || contains(value, ["#", ";"])
-            value = string(['"', escaped, '"']);
+        % Check that the literal expression survives parsing unchanged.
+        parsed = ana.file.ini.parse("value = " + value);
+        if ~isequal(parsed.value, value)
+            error("ANA:ini:InvalidValue", "Value for '%s' requires explicit quoting or escaping.", key);
         end
         lines(index) = key + " = " + value;
     end

@@ -1,12 +1,15 @@
 function data = parse(content)
-    %ana.file.ini.parse     Parse INI text into a mapping.
+    %ana.file.ini.parse     Parse generic INI text into a mapping.
     %
     % Section headers are keys, including any quoted Git subsection name.
     % Each mapping is a struct when its keys are valid MATLAB identifiers
     % and an ana.type.dict otherwise. Values are strings, with true for
     % bare keys and cell vectors for repeated keys.
-    % Comments and formatting are discarded. Repeated sections with the
-    % same spelling are merged.
+    % Double quotes and escape sequences are retained literally. Unquoted
+    % surrounding whitespace and comments are discarded; backslash-newline
+    % continuations are joined. Repeated sections with the same spelling
+    % are merged, so original ordering and formatting are not preserved.
+    % Supports selected Git syntax extensions, not Git configuration semantics.
 
     arguments
         content (1, 1) string
@@ -89,7 +92,7 @@ function data = parse(content)
 end
 
 function [value, lineNumber] = readValue(line, lines, lineNumber)
-    %READVALUE  Decode Git-style quotes, escapes and continued lines.
+    %READVALUE  Scan quotes, escapes and continued lines without decoding.
     value = '';
     last = 0;
     quoted = false;
@@ -97,8 +100,12 @@ function [value, lineNumber] = readValue(line, lines, lineNumber)
     while index <= numel(line)
         c = line(index);
         index = index + 1;
-        if c == '"'
+        if c == char(0)
+            error("ANA:ini:InvalidValue", "Null byte on line %d.", lineNumber);
+        elseif c == '"'
             quoted = ~quoted;
+            value(end + 1) = c;
+            last = numel(value);
         elseif ~quoted && any(c == '#;')
             break
         elseif c == '\'
@@ -113,12 +120,10 @@ function [value, lineNumber] = readValue(line, lines, lineNumber)
             end
             escaped = line(index);
             index = index + 1;
-            escape = find(escaped == 'ntb"\', 1);
-            if isempty(escape)
-                error("ANA:ini:InvalidValue", "Invalid escape on line %d.", lineNumber);
+            if escaped == char(0)
+                error("ANA:ini:InvalidValue", "Null byte on line %d.", lineNumber);
             end
-            chars = [char([10 9 8]), '"\'];
-            value(end + 1) = chars(escape);
+            value = [value, c, escaped];
             last = numel(value);
         elseif quoted || ~isspace(c)
             value(end + 1) = c;
