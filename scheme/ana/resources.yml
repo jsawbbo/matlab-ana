@@ -33,13 +33,9 @@ content:
         meta:
             label: Enabled
     -   key: location
-        type: string
+        type: url
         meta:
             label: Location
-    -   key: user
-        type: string
-        meta:
-            label: Username
 -   key: searchpath
     type: list
     meta:

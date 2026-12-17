@@ -14,7 +14,8 @@ function s = paths(what)
     %
     %   s = ana.os.paths(what)
     %
-    %   where 'what' are the respective fields in the struct given above. 
+    %   where 'what' are the respective fields in the struct given above
+    %   (or the respective field without 'dir').
     %
     arguments
         what = [];
@@ -26,21 +27,21 @@ function s = paths(what)
 
     if isempty(what)
         s = struct();
-        s.configdir = ana.os.paths('configdir');
-        s.tmpdir = ana.os.paths('tmpdir');
-        s.toolboxdir = ana.os.paths('toolboxdir');
-        s.cachedir = ana.os.paths('cachedir');
-        s.homedir = ana.os.paths('homedir');
+        s.configdir = ana.os.paths('config');
+        s.tmpdir = ana.os.paths('tmp');
+        s.toolboxdir = ana.os.paths('toolbox');
+        s.cachedir = ana.os.paths('cache');
+        s.homedir = ana.os.paths('home');
     else
         switch(what)
-            case 'homedir'
+            case {'home','homedir'}
                 if ispc
                     s = getenv('USERPROFILE');
                 else
                     s = getenv('HOME');
                 end
                 
-            case 'configdir'
+            case {'config','configdir'}
                 if ispc
                     s = getenv('LOCALAPPDATA');                                 
                     if isempty(s) % older than Vista
@@ -66,7 +67,7 @@ function s = paths(what)
                 end
                 s = ana.fs.path(s);
 
-            case 'tmpdir'
+            case {'tmp','tmpdir'}
                 if ispc
                     s = getenv('TEMP');
                 elseif isunix
@@ -83,7 +84,7 @@ function s = paths(what)
                 end
                 s = ana.fs.path(s);
 
-            case 'cachedir'
+            case {'cache','cachedir'}
                 if ispc
                     s = getenv('LOCALAPPDATA');                                 
                     if isempty(s) % older than Vista
@@ -109,7 +110,7 @@ function s = paths(what)
                 end
                 s = ana.fs.path(s);
                 
-            case 'toolboxdir'
+            case {'toolbox','toolboxdir'}
                 s = fileparts(fileparts(which('ana.version')));
                 s = ana.fs.path(s);
 
