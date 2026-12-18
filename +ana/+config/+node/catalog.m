@@ -81,6 +81,7 @@ classdef catalog < ana.config.node.table
             for k = 1:numel(records)
                 names = union(names,fieldnames(records{k}),'stable');
             end
+            names = names(:);
         end
 
         function set(obj,varargin)
@@ -236,7 +237,7 @@ classdef catalog < ana.config.node.table
             if ~isscalar(indices)
                 error("ANA:Config:InvalidIndex","Expected a single catalog subscript.")
             end
-            if isa(indices{1},'matlab.indexing.Colon')
+            if isequal(indices{1},':')
                 names = keys(obj.PrivateData_);
             else
                 names = recordKeys(indices{1});
