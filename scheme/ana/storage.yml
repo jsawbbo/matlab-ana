@@ -4,7 +4,7 @@ index: /ana/storage
 type: dict
 meta:
     label: Storage
-    comment: >
+    description: >
         Data storage locations.
 config:
     ui: ana.config.component.storage
@@ -15,7 +15,7 @@ content:
     type: table
     meta:
         label: Search paths
-        comment: |
+        description: |
             File storage search path.
 
             Depending on the computing environment, files may be stored in locations with
@@ -34,7 +34,7 @@ content:
         type: path
         meta:
             label: Location
-            comment: |
+            description: |
                 Local path or remote URL.
 
                 Supported schemes:
@@ -49,16 +49,16 @@ content:
     type: path
     meta:
         label: Scratch directory
-        comment: |
+        description: |
             Local, fast storage for temporary data.
         default: 
-            eval: |
+            matlab: |
                 ana.os.paths('tmpdir')
 -   key: cache
     type: dict
     meta:
         label: Cache
-        comment: |
+        description: |
             The "cache" is used to store data for offline use. 
 
             See 'ana.fs.cache' for further information.
@@ -67,16 +67,16 @@ content:
         type: path
         meta:
             label: Path
-            comment: |
+            description: |
                 Local cache directory.
             default: 
-                eval: |
+                matlab: |
                     ana.os.paths('cachedir')
     -   key: size
         type: numeric
         meta:
             label: Size
-            comment: |
+            description: |
                 Maximum size of the cache directory (GiB).
             default: 256
             rules:
