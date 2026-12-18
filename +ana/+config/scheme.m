@@ -554,6 +554,10 @@ classdef scheme
 
         function [value,defined] = default(obj)
             %DEFAULT    Get default value.
+            % A literal default may be supplied directly. A mapping with a
+            % matlab field specifies a MATLAB expression to evaluate.
+            % Future versions may support other execution languages, e.g.
+            % system (external executables) or python. These are not supported yet.
             %
             assert(~isempty(obj.Scheme));
             value = [];
@@ -563,8 +567,8 @@ classdef scheme
             if isfield(meta,"default")
                 value = meta.default;
                 defined = true;
-                if ana.type.dict.iscompatible(value) && isfield(value,"eval")
-                    value = eval(meta.default.eval);
+                if ana.type.dict.iscompatible(value) && isfield(value,"matlab")
+                    value = eval(meta.default.matlab);
                 end
             end
         end
@@ -639,7 +643,8 @@ classdef scheme
         end
 
         function [lines,follow] = comment(obj, indent)
-            %COMMENT    Get comment lines (as string array).
+            %COMMENT    Generate comment lines from scheme descriptions.
+            % Descriptions should preferably use Markdown.
             %
             arguments
                 obj (1,1) ana.config.scheme
@@ -652,11 +657,11 @@ classdef scheme
             follow = true;
 
             meta = obj.Scheme.meta;
-            if isfield(meta,'comment')
+            if isfield(meta,'description')
                 indent_s = pad("",indent*ana.default.Indentation);
 
-                comment = strrep(meta.comment, sprintf('\r'), '');
-                lines = strsplit(comment, '\n', CollapseDelimiters=false);
+                description = strrep(meta.description, sprintf('\r'), '');
+                lines = strsplit(description, '\n', CollapseDelimiters=false);
 
                 if strlength(lines(end)) == 0
                     lines = lines(1:end-1);
