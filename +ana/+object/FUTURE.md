@@ -12,26 +12,58 @@ An illustrative interface is:
 
 ```matlab
 cal = ana.object.find("0a20585f-6b72-4316-8469-d519a486d2aa", ...
-    By="uuid", Type="ana.camera.calibration");
+    By="uuid", ID="urn:ana:camera:calibration");
 ```
 
-The caller need not know the physical location or serialization format. `Type` should constrain the declared object type, not arbitrarily instruct the resolver to construct a class. Reconstruction should use supported, validated object representations.
+The illustrative ID argument constrains the semantic identifier, not the implementation class. Finding returns a descriptor; access and reconstruction are separate operations and need not occur during lookup.
 
-### Language-independent types
+### Language-independent semantic identifiers
 
 Distinguish three concepts:
 
 - Identity: a persistent identifier (UUID, DOI, etc.).
-- Type: a language-independent designation of what the object represents.
+- Semantic ID (`id`): a language-independent designation of what the object represents.
 - Implementation: the language-specific mechanism that interprets or reconstructs the object (e.g. a MATLAB or Python class).
 
-In the example above, `ana.camera.calibration` is a conceptual type identifier. It may coincide with a MATLAB class name, but this correspondence must not be required. A Python implementation should be able to interpret the same representation without knowing the MATLAB package hierarchy. Type identifiers should remain stable across implementation changes; the naming convention and mapping to language-specific implementations remain open design questions.
+Use URNs such as `urn:ana:camera:calibration` and `urn:ana:video:stream`. Colon-separated components express a semantic hierarchy, not a MATLAB package contract. Python and other implementations may interpret the same representation. Semantic IDs remain stable across implementation changes; representation versions are separate. The ANA namespace must not be described as formally registered with IANA unless registration is completed.
 
 The serialized representation should describe what the object is, not how a particular programming language constructs it. Validation and reconstruction should be separate concerns; language-specific executable instructions should not be required to interpret the scientific content.
 
-Persistent objects should have machine-readable identity, type, representation version and references to dependencies where applicable. Representations should be documented, verifiable and language-independent wherever practical. Schemes may provide the relevant validation and documentation. No common MATLAB superclass or particular serialization format is prescribed yet.
+Persistent objects should have machine-readable identity, semantic ID, representation version and references to dependencies where applicable. Representations should be documented, verifiable and language-independent wherever practical. Schemes may provide the relevant validation and documentation. No common MATLAB superclass or particular serialization format is prescribed yet.
 
 Relocation must not change identity. Scientifically significant changes must be distinguishable so that an existing reference cannot silently resolve to different scientific content. New UUIDs for changed objects or explicitly pinned immutable revisions are possible approaches; the revision model remains open. Content hashes can verify integrity and may be computed during ingestion or acquisition for large datasets.
+
+## Object descriptors and locations
+
+A resource is also an object; resource repositories contribute search locations, not a separate identity or discovery mechanism.
+
+Illustrative descriptor (not a finalized scheme):
+
+```yaml
+uuid: 53eb8267-d7c1-4682-82b5-573940620dc4
+id: urn:ana:tracking:result
+version: "1.0"
+name: Animal tracking
+description: |
+    Corrected tracking coordinates of the animal.
+location: "{project}/tracking/result.h5"
+created: "2026-12-18T09:30:00+01:00"
+creator: null
+source:
+- urn:uuid:0a20585f-6b72-4316-8469-d519a486d2aa
+```
+
+The UUID identifies the instance, the semantic ID identifies its meaning, and the version identifies the representation format. Descriptions should preferably use Markdown. Scheme descriptions explain the meaning of data definitions; object descriptions explain particular instances. Capture creation time, creator and explicit provenance/dependency references early. Source references describe derivation, not necessarily every access dependency. Creator representation (e.g. ORCID), revisions, checksums, modification times, licenses and other optional metadata remain open design questions.
+
+Location may be a URL or alias-based path, or a reference to a containing object expressed as a UUID URN (e.g. `urn:uuid:0a20585f-6b72-4316-8469-d519a486d2aa`). No separate parent field is needed for containment. The containing object's implementation locates embedded objects by UUID; generic discovery need not interpret HDF5 paths or video stream indices. Access must handle unresolved references and containment cycles.
+
+In project context the intended resource search order is:
+
+1. `{project}/resources`
+2. Primary resource repository
+3. Supplemental resource repositories
+
+Thus alias-based locations such as `{resources}/cameras/calibration.yml` can remain unchanged during publication packaging. Project-local resources take precedence. Publication validation must detect missing packaged resources rather than silently relying on external fallback.
 
 ## Responsibilities
 
@@ -50,13 +82,23 @@ Consider introducing `ana.object.register()` early, as registration may become r
 
 Distinguish registration from indexing. Object metadata should remain authoritative, and any lookup index should be reconstructible from persistent representations. Registration should preferably occur at centralized successful save/import boundaries, rather than throughout domain-specific code. Objects introduced by external synchronization must also be discoverable without having been registered by the current ANA process.
 
-An index may eventually support efficient UUID and type lookup, and potentially other criteria such as hashes or names. Avoid committing prematurely to a database format, index scope or update mechanism. Consider stale entries, moved objects, duplicate copies, conflicting content under one identity and reconciliation after resource updates. Identical copies need not constitute distinct objects.
+An index may eventually support efficient UUID and semantic ID lookup, and potentially other criteria such as hashes or names. Avoid committing prematurely to a database format, index scope or update mechanism. Consider stale entries, moved objects, duplicate copies, conflicting content under one identity and reconciliation after resource updates. Identical copies need not constitute distinct objects.
 
 ## Publication and archival
 
 A future publication facility should resolve transitive dependencies from project objects, collect required representations and data, verify integrity, and generate a manifest. Explicit machine-readable references are essential; dependencies should not be hidden exclusively in executable code. Missing or conflicting dependencies should be reported rather than silently omitted. Record relevant analysis parameters, software versions and provenance as needed to reproduce results.
 
-A publication package should remain usable independently of the original resource locations. Revisit BIDS, RO-Crate and BagIt as potential interoperability or archival formats, without assuming that any must become ANA's internal representation.
+A publication package should be a self-contained, relocatable ANA project, usable independently of original resource locations. Verify dependency closure and integrity with external resource fallback disabled. Publication authors, affiliations, funding, license and citation information generally belong at project level, with object-level overrides where appropriate.
+
+## Export and interoperability
+
+Treat external standards as export targets rather than internal architectural foundations. Exporters should translate authoritative ANA metadata and report missing required information or mappings rather than inventing it.
+
+- [RO-Crate](https://www.researchobject.org/ro-crate/): generate `ro-crate-metadata.json` (JSON-LD) describing packaged data, contextual entities and relationships. Map semantic IDs to external vocabulary terms where appropriate and preserve ANA identifiers and provenance. Consider workflow provenance profiles. RO-Crate can wrap an existing ANA project without prescribing its internal scientific file formats.
+- [BIDS](https://bids.neuroimaging.io/): consider domain-specific export for compatible neuroimaging datasets. Its layout, naming and metadata requirements may require data conversion rather than merely adding a manifest.
+- [BagIt (RFC 8493)](https://www.rfc-editor.org/rfc/rfc8493.html): consider archival and transfer packaging with payload manifests and checksums, complementary to semantic metadata.
+
+Capture useful metadata early so export does not depend on reconstructing lost information. Export interfaces, vocabulary mappings, supported profiles and compliance validation are deferred until concrete use cases arise.
 
 ## Scope
 
