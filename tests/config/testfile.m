@@ -72,7 +72,7 @@ classdef testfile < matlab.unittest.TestCase
             filename = testfile.temporaryFilename(testCase);
             doc = testfile.scheme();
             doc.config.file = filename;
-            doc.content{1}.content{1}.meta.comment = "Counter documentation.";
+            doc.content{1}.content{1}.meta.description = "Counter documentation.";
             cfg = ana.config.file(Scheme=doc);
             cfg.set(struct('inner', struct('count', 17)));
             expected = cfg.get();
