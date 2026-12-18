@@ -4,7 +4,7 @@ index: /ana/resources
 type: dict
 meta:
     label: Resources
-    comment: >
+    description: >
         Settings for resource management.
 config:
     ui: ana.config.component.resources
@@ -14,7 +14,7 @@ content:
     type: dict
     meta:
         label: Primary database
-        comment: |
+        description: |
             This is the primary resources database.
     content:
     -   key: location
@@ -25,7 +25,7 @@ content:
     type: table
     meta:
         label: Supplemental databases
-        comment: |
+        description: |
             This is the primary resources database.
     content:
     -   key: enabled
@@ -40,7 +40,7 @@ content:
     type: list
     meta:
         label: Searchpath
-        comment: File-system searchpath (auto-generated from primary and supplemental locations).
+        description: File-system searchpath (auto-generated from primary and supplemental locations).
     content:
         type: url
 
