@@ -150,7 +150,9 @@ classdef uuid
             elseif isa(text, 'ana.type.uuid')
                 obj = text;
             elseif isa(text, 'ana.type.urn')
-                assert(strcmp(text.NID,'uuid'));
+                assert(strcmp(text.NID,'uuid'), ...
+                    "ANA:UUID:InvalidFormat", ...
+                    "Expected a URN in the UUID namespace.");
                 obj = ana.type.uuid(text.NSS);
             else
                 assert((ischar(text) && isrow(text)) || ...
@@ -207,7 +209,7 @@ classdef uuid
             %STRING     String representation.
             %
             bytes = obj.Bytes;
-            res = sprintf('%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x', bytes);
+            res = string(sprintf('%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x', bytes));
         end
     end
 end

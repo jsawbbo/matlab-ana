@@ -88,6 +88,16 @@ classdef testurn < matlab.unittest.TestCase
             testCase.verifyError(@() ana.type.urn(42), 'ana:type:urn:InvalidInput');
             testCase.verifyError(@() ana.type.urn(["a","b"]), 'ana:type:urn:InvalidInput');
         end
+
+        function urnAndUUIDRoundtrip(testCase)
+            u = ana.type.uuid(Version=4);
+            r = ana.type.urn(u);
+
+            testCase.verifyEqual(r.NID, "uuid");
+            testCase.verifyEqual(r.NSS, string(u));
+            testCase.verifyEqual(ana.type.uuid(r), u);
+            testCase.verifyEqual(ana.type.urn(string(r)), r);
+        end
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
