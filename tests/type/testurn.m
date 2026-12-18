@@ -53,6 +53,12 @@ classdef testurn < matlab.unittest.TestCase
             end
         end
 
+        function emptyFragment(testCase)
+            % A trailing delimiter represents a present but empty fragment.
+            u = ana.type.urn("urn:example:item#");
+            testCase.verifyEqual(u.Fragment, "");
+        end
+
         function copyConstructor(testCase)
             % Editing a copy leaves the original name intact.
             u = ana.type.urn("urn:isbn:0451450523");

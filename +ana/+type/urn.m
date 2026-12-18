@@ -52,12 +52,13 @@ classdef urn
             % where the corresponding URN component permits them.
             pchar = "(?:[a-zA-Z0-9._~!$&'()*+,=:@-]|%[0-9a-fA-F]{2})";
             tail = "(?:" + pchar + "|[/?])*";
+            % MATLAB captures only outermost tokens, so include delimiters.
             pattern = "^(?<scheme>[uU][rR][nN]):" + ...
                 "(?<nid>[a-zA-Z0-9][a-zA-Z0-9-]{0,30}[a-zA-Z0-9]):" + ...
                 "(?<nss>" + pchar + "(?:" + pchar + "|/)*)" + ...
-                "(?:\?\+(?<resolution>" + pchar + "(?:" + pchar + "|/|\?(?!=))*))?" + ...
-                "(?:\?=(?<query>" + pchar + tail + "))?" + ...
-                "(?:#(?<fragment>" + tail + "))?$";
+                "(?<resolution>\?\+" + pchar + "(?:" + pchar + "|/|\?(?!=))*)?" + ...
+                "(?<query>\?=" + pchar + tail + ")?" + ...
+                "(?<fragment>#" + tail + ")?$";
 
             parts = regexp(char(str), char(pattern), 'names', 'once');
             if isempty(parts)
@@ -67,14 +68,14 @@ classdef urn
             obj.Scheme = string(parts.scheme);
             obj.NID = string(parts.nid);
             obj.NSS = string(parts.nss);
-            if isfield(parts,'resolution') && ~ana.util.strempty(parts.resolution)
-                obj.Resolution = string(parts.resolution);
+            if ~isempty(parts.resolution)
+                obj.Resolution = extractAfter(string(parts.resolution), 2);
             end
-            if isfield(parts,'query') && ~ana.util.strempty(parts.query)
-                obj.Query = string(parts.query);
+            if ~isempty(parts.query)
+                obj.Query = extractAfter(string(parts.query), 2);
             end
-            if isfield(parts,'fragment')
-                obj.Fragment = string(parts.fragment);
+            if ~isempty(parts.fragment)
+                obj.Fragment = extractAfter(string(parts.fragment), 1);
             end
         end
 
