@@ -563,12 +563,8 @@ classdef scheme
             if isfield(meta,"default")
                 value = meta.default;
                 defined = true;
-                if ana.type.dict.iscompatible(value)
-                    if isfield(value,"eval")
-                        value = eval(meta.default.eval);
-                    else
-                        error("ANA:Config:UnexpectedScheme", "Internal error: unexpected scheme layout.")
-                    end
+                if ana.type.dict.iscompatible(value) && isfield(value,"eval")
+                    value = eval(meta.default.eval);
                 end
             end
         end
@@ -678,8 +674,12 @@ classdef scheme
                 end
 
                 switch (obj.Scheme.type)
-                    case "table"
-                        lines = [lines, "", indent_s + "Table columns"];
+                    case {"table","catalog"}
+                        if obj.Scheme.type == "catalog"
+                            lines = [lines, "", indent_s + "Record fields"];
+                        else
+                            lines = [lines, "", indent_s + "Table columns"];
+                        end
 
                         for k = 1:numel(obj.Scheme.content)
                             if k > 1 
