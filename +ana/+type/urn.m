@@ -73,7 +73,7 @@ classdef urn
             if isfield(parts,'query') && ~ana.util.strempty(parts.query)
                 obj.Query = string(parts.query);
             end
-            if isfield(parts,'fragment') && ~ana.util.strempty(parts.fragment)
+            if isfield(parts,'fragment')
                 obj.Fragment = string(parts.fragment);
             end
         end

@@ -48,7 +48,8 @@ classdef testurn < matlab.unittest.TestCase
             % Each optional component can occur on its own.
             for suffix = ["?+service", "?=lang=en", "#section", "#"]
                 original = "urn:example:item" + suffix;
-                testCase.verifyEqual(string(ana.type.urn(original)), original);
+                u = ana.type.urn(original);
+                testCase.verifyEqual(string(u), original);
             end
         end
 
