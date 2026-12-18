@@ -41,42 +41,83 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
             %LOAD_  Read the file envelope and assign its dictionary contents.
             data = ana.file.yaml.load(obj.PrivateFilename_);
             if ~ana.type.dict.iscompatible(data)
-                error("ANA:Config:InvalidFileContents", ...
+                error("ANA:Config:InvalidFileFormat", ...
                     "Configuration file '%s' must contain a YAML mapping.", ...
                     string(obj.PrivateFilename_))
             end
 
             key = obj.key();
-            if isfield(data, 'config index')
-                % The current scheme version takes precedence over a saved
-                % version. The stored index describes the envelope; it does
-                % not determine the object's navigation identity.
-                if isfield(data,'config version')
-                    if isempty(obj.Version_)
-                        obj.Version_ = data.('config version');
+            if isfield(data, 'scheme')
+                % check scheme
+                urn = ana.type.urn(data.scheme);
+
+                if urn.NID == "ana"
+                    if urn.NSS ~= "scheme"
+                        error("ANA:Config:InvalidFileFormat",...
+                            "Configuration file '%s' has an invalid scheme urn.", ...
+                            string(obj.PrivateFilename_))
                     end
-                    data = rmfield(data,'config version');
-                end
-                saved = ana.fs.path(data.('config index'));
-                data = rmfield(data,'config index');
-                if ~isempty(obj.PrivateIndex_) && ~(saved == obj.PrivateIndex_)
-                    error("ANA:Config:InvalidIndex", ...
-                        "Configuration file '%s' has index '%s', expected '%s'.", ...
-                        string(obj.PrivateFilename_), string(saved), string(obj.PrivateIndex_))
-                end
-                if isempty(saved)
-                    key = "config contents";
+    
+                    % check index
+                    index = urn.Fragment;
+                    if ~isempty(obj.PrivateIndex_) && ~(obj.PrivateIndex_ == index)
+                        error("ANA:Config:InvalidIndex", ...
+                            "Configuration file '%s' has index '%s', expected '%s'.", ...
+                            string(obj.PrivateFilename_), string(index), string(obj.PrivateIndex_))
+                    end
+    
+                    % check version
+                    if ~isfield(data, 'version')
+                        error("ANA:Config:InvalidFileFormat", ...
+                            "Configuration file '%s' must contain a scheme version.", ...
+                            string(obj.PrivateFilename_))
+                    end
+                    obj.Version_ = data.version;
+
+                    %TODO: check version
                 else
-                    key = string(saved(end));
+                    error("ANA:Config:ForeignScheme", ...
+                            "Configuration file '%s' was created with a foreign scheme.", ...
+                            string(obj.PrivateFilename_))
                 end
-                if ~isfield(data,key) || ~isscalar(fieldnames(data)) || ...
-                        ~ana.type.dict.iscompatible(data.(key))
-                    error("ANA:Config:InvalidFileContents", ...
-                        "Configuration '%s' must contain a mapping under '%s'.", ...
-                        string(obj.PrivateFilename_), key)
-                end
-                data = data.(key);
+
+                % cleanup
+                data = rmfield(data,["scheme","version"]);
+
+
+                FIXME()
+
+                % % The current scheme version takes precedence over a saved
+                % % version. The stored index describes the envelope; it does
+                % % not determine the object's navigation identity.
+                % if isfield(data,'config version')
+                %     if isempty(obj.Version_)
+                %         obj.Version_ = data.('config version');
+                %     end
+                %     data = rmfield(data,'config version');
+                % end
+                % saved = ana.fs.path(data.('config index'));
+                % data = rmfield(data,'config index');
+                % if ~isempty(obj.PrivateIndex_) && ~(saved == obj.PrivateIndex_)
+                %     error("ANA:Config:InvalidIndex", ...
+                %         "Configuration file '%s' has index '%s', expected '%s'.", ...
+                %         string(obj.PrivateFilename_), string(saved), string(obj.PrivateIndex_))
+                % end
+                % if isempty(saved)
+                %     key = "config contents";
+                % else
+                %     key = string(saved(end));
+                % end
+                % if ~isfield(data,key) || ~isscalar(fieldnames(data)) || ...
+                %         ~ana.type.dict.iscompatible(data.(key))
+                %     error("ANA:Config:InvalidFileContents", ...
+                %         "Configuration '%s' must contain a mapping under '%s'.", ...
+                %         string(obj.PrivateFilename_), key)
+                % end
+                % data = data.(key);
             else
+                FIXME()
+
                 % Accept older named envelopes and flat mappings. Do not
                 % remove a normal data field named 'version'.
                 if strlength(key) > 0 && isfield(data,key) && ...
@@ -104,38 +145,41 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
 
         function save_(obj,wr,options)
             %SAVE_  Write the file envelope and inherited dictionary contents.
+            %
             arguments
                 obj ana.config.file
                 wr (1,1) ana.io.writer
                 options.Comment (1,1) logical = true
             end
 
-            key = obj.key();
-            envelope = strlength(key) > 0 || ~isempty(obj.Version_) || ...
-                isfield(obj,'config index') || isfield(obj,'config version');
-            if envelope
-                if strlength(key) == 0
-                    key = "config contents";
-                elseif any(key == ["config index", "config version"])
-                    error("ANA:Config:InvalidIndex", ...
-                        "The navigation key '%s' is reserved for file metadata.", key)
-                end
-                if ~isempty(obj.Version_)
-                    header = ana.type.dict("config version", obj.Version_);
-                    wr.put("%s", ana.file.yaml.dump(header,Style="block"));
-                    wr.ensureln();
-                end
-                header = ana.type.dict("config index", string(obj.PrivateIndex_));
-                wr.put("%s", ana.file.yaml.dump(header,Style="block"));
-                wr.ensureln();
-                wr.put("%s: ", ana.file.yaml.key2str(key));
-                wr.indent(+1);
-                serialize_(obj,wr,Comment=options.Comment);
-                wr.indent(-1);
-            else
-                serialize_(obj,wr,Comment=options.Comment);
-            end
-            wr.ensureln();
+            FIXME()
+
+            % key = obj.key();
+            % envelope = strlength(key) > 0 || ~isempty(obj.Version_) || ...
+            %     isfield(obj,'config index') || isfield(obj,'config version');
+            % if envelope
+            %     if strlength(key) == 0
+            %         key = "config contents";
+            %     elseif any(key == ["config index", "config version"])
+            %         error("ANA:Config:InvalidIndex", ...
+            %             "The navigation key '%s' is reserved for file metadata.", key)
+            %     end
+            %     if ~isempty(obj.Version_)
+            %         header = ana.type.dict("config version", obj.Version_);
+            %         wr.put("%s", ana.file.yaml.dump(header,Style="block"));
+            %         wr.ensureln();
+            %     end
+            %     header = ana.type.dict("config index", string(obj.PrivateIndex_));
+            %     wr.put("%s", ana.file.yaml.dump(header,Style="block"));
+            %     wr.ensureln();
+            %     wr.put("%s: ", ana.file.yaml.key2str(key));
+            %     wr.indent(+1);
+            %     serialize_(obj,wr,Comment=options.Comment);
+            %     wr.indent(-1);
+            % else
+            %     serialize_(obj,wr,Comment=options.Comment);
+            % end
+            % wr.ensureln();
         end
     end
 

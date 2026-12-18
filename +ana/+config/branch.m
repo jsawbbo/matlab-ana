@@ -119,7 +119,7 @@ classdef branch < ana.config.hierarchy & ...
     methods(Access=protected)
         function value = doGet(obj, name)
             if ~isfield(obj.PrivateData_, name)
-                % load from scheme
+                % auto-load from scheme
                 sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
                 switch (sch.kind())
                     case 'branch'

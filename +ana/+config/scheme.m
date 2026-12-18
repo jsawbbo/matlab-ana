@@ -101,6 +101,12 @@ classdef scheme
         end
     end
 
+    methods(Static,Hidden)
+        function stack = lint_(s,stack)
+            % check structure...
+        end
+    end
+
     methods(Static)
         function res = lint(filename)
             %LINT   Check a scheme for potential issues and deficiencies.
@@ -110,11 +116,47 @@ classdef scheme
             %   documentation or presentation metadata.
             %
             arguments
-                filename (1,1) ana.fs.path
+                filename (1,:) ana.fs.path
             end
 
-            % FIXME
             res = ana.file.yaml.load(+filename);
+
+            if ~isfield(res,'scheme')
+                error("ANA:Scheme:InvalidFormat", "In %s: 'scheme: URN' is required.", string(filename))
+            else
+                try
+                    scheme = ana.type.urn(res.scheme);
+                catch
+                    error("ANA:Scheme:InvalidFormat", "In %s: invalid URN format.", string(filename))
+                end
+                assert(scheme.NID == "ana", "ANA:Scheme:InvalidFormat", "In %s: expected 'ana' as URN identifier.", string(filename))
+                assert(scheme.NSS == "scheme:1.0", "ANA:Scheme:InvalidFormat", "In %s: expected 'scheme:<version>' as URN namespace.", string(filename))
+            end
+
+            if ~isfield(res,'version')
+                error("ANA:Scheme:InvalidFormat", "In %s: scheme version is required.", string(filename))
+            end
+
+            % check meta
+            if isfield(res, 'meta') 
+                meta = res.meta;
+
+                if ~ana.type.dict.iscompatible(meta)
+                    error("ANA:Scheme:InvalidFormat", ...
+                        "In %s: scheme metadata must be defined as a mapping.", string(filename));
+                end
+
+                % meta.session
+                if isfield(meta,'session')
+                    if ~islogical(meta.session)
+                        error("ANA:Scheme:InvalidFormat", ...
+                            "In %s: meta.session must be a logical value (true/false).", string(filename));
+                    end
+                end
+            end
+
+            % check nodes
+            ana.config.scheme.lint_(res, {});
         end
 
         function scan()
@@ -147,7 +189,7 @@ classdef scheme
 
                     % load
                     try
-                        sch = ana.file.yaml.load(string(schemefile));
+                        sch = ana.config.scheme.lint(schemefile);
 
                         % kind
                         if isfield(sch, 'config')
