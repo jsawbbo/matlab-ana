@@ -279,7 +279,7 @@ classdef testleaf < matlab.unittest.TestCase
 
         function resetRestoresEvaluatedDefault(testCase)
             sch = struct('type','numeric', ...
-                'meta',struct('default',struct('eval','2 + 3')));
+                'meta',struct('default',struct('matlab','2 + 3')));
             node = ana.config.node.leaf(1, Scheme=sch);
             node.reset();
             testCase.verifyEqual(node.get(), 5);
