@@ -41,6 +41,13 @@ classdef urn
                 return
             end
 
+            if isa(str,'ana.type.uuid')
+                obj.Scheme = "urn";
+                obj.NID = "uuid";
+                obj.NSS = string(str);
+                return
+            end
+
             assert((ischar(str) && isrow(str)) || ...
                 (isstring(str) && isscalar(str) && ~ismissing(str)), ...
                 'ana:type:urn:InvalidInput', 'Expected a text scalar.');
@@ -65,7 +72,7 @@ classdef urn
                 error('ana:type:urn:InvalidURN', 'Invalid URN: %s', str);
             end
 
-            obj.Scheme = lower(string(parts.scheme));
+            obj.Scheme = "urn";
             obj.NID = lower(string(parts.nid));
             obj.NSS = string(parts.nss);
             if ~isempty(parts.resolution)

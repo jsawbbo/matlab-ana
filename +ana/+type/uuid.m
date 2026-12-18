@@ -149,6 +149,9 @@ classdef uuid
                 end
             elseif isa(text, 'ana.type.uuid')
                 obj = text;
+            elseif isa(text, 'ana.type.urn')
+                assert(strcmp(text.NID,'uuid'));
+                obj = ana.type.uuid(text.NSS);
             else
                 assert((ischar(text) && isrow(text)) || ...
                     (isstring(text) && isscalar(text) && ~ismissing(text)), ...
