@@ -64,6 +64,8 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                     node = ana.config.node.dict(Parent=obj, Scheme=sch);
                 case "table"
                     node = ana.config.node.table(Parent=obj, Scheme=sch);
+                case "catalog"
+                    node = ana.config.node.catalog(Parent=obj, Scheme=sch);
                 case "list"
                     node = ana.config.node.list(Parent=obj, Scheme=sch);
                 otherwise
