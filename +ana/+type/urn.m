@@ -65,8 +65,8 @@ classdef urn
                 error('ana:type:urn:InvalidURN', 'Invalid URN: %s', str);
             end
 
-            obj.Scheme = string(parts.scheme);
-            obj.NID = string(parts.nid);
+            obj.Scheme = lower(string(parts.scheme));
+            obj.NID = lower(string(parts.nid));
             obj.NSS = string(parts.nss);
             if ~isempty(parts.resolution)
                 obj.Resolution = extractAfter(string(parts.resolution), 2);
