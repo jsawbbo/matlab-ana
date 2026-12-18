@@ -19,8 +19,9 @@ classdef scheme
     %- implement lint() (see below)
         
     %% PROPERTIES
-    properties (SetAccess = private)
+    properties (SetAccess = protected)
         Scheme = []
+        Identity = []
     end
 
     properties (Access = private)
@@ -103,12 +104,13 @@ classdef scheme
 
     methods(Static,Hidden)
         function stack = lint_(s,stack)
-            % check structure...
+            %LINT_  Check node structure.
+            %TODO implement lint_
         end
     end
 
     methods(Static)
-        function res = lint(filename)
+        function sch = lint(filename)
             %LINT   Check a scheme for potential issues and deficiencies.
             %
             %   Unlike validation, linting identifies issues that do not
@@ -119,13 +121,13 @@ classdef scheme
                 filename (1,:) ana.fs.path
             end
 
-            res = ana.file.yaml.load(+filename);
+            sch = ana.file.yaml.load(+filename);
 
-            if ~isfield(res,'scheme')
+            if ~isfield(sch,'scheme')
                 error("ANA:Scheme:InvalidFormat", "In %s: 'scheme: URN' is required.", string(filename))
             else
                 try
-                    scheme = ana.type.urn(res.scheme);
+                    scheme = ana.type.urn(sch.scheme);
                 catch
                     error("ANA:Scheme:InvalidFormat", "In %s: invalid URN format.", string(filename))
                 end
@@ -133,13 +135,13 @@ classdef scheme
                 assert(scheme.NSS == "scheme:1.0", "ANA:Scheme:InvalidFormat", "In %s: expected 'scheme:<version>' as URN namespace.", string(filename))
             end
 
-            if ~isfield(res,'version')
+            if ~isfield(sch,'version')
                 error("ANA:Scheme:InvalidFormat", "In %s: scheme version is required.", string(filename))
             end
 
             % check meta
-            if isfield(res, 'meta') 
-                meta = res.meta;
+            if isfield(sch, 'meta') 
+                meta = sch.meta;
 
                 if ~ana.type.dict.iscompatible(meta)
                     error("ANA:Scheme:InvalidFormat", ...
@@ -155,8 +157,30 @@ classdef scheme
                 end
             end
 
+            % check top-level content (may not have 'scheme' and 'version' as keys)
+            if isfield(sch,'type')
+                switch (sch.type)
+                    case 'dict'
+                        content = sch.content;
+                        for k = 1:numel(content)
+                            if iscell(content)
+                                key = content{k}.key;
+                            else
+                                key = content(k).key;
+                            end
+
+                            if contains(key, {'scheme','version'})
+                                error("ANA:Scheme:InvalidKey",...
+                                    "In %s: top-level key '%s' is forbidden.",...
+                                    string(filename), content(k).key);
+                            end
+                        end
+                    otherwise
+                end
+            end
+
             % check nodes
-            ana.config.scheme.lint_(res, {});
+            ana.config.scheme.lint_(sch, {});
         end
 
         function scan()
@@ -245,7 +269,7 @@ classdef scheme
 
                     catch me
                         % FIXME ana.log.error("%s: %!\n", string(schemefile), me);
-                        disp(me)
+                        throwAsCaller(me)
                     end
                 end
             end
@@ -346,22 +370,22 @@ classdef scheme
             ana.file.yaml.save(cfgdir / "internal" / "schemes.yml", priv.catalog);
         end
 
-        function res = load(index,options)
+        function res = load(identity,options)
             %LOAD       Load scheme file index.
             %
             arguments
-                index (1,1) string 
+                identity (1,1) string 
                 options.Lint = false
             end
 
             priv = ana.config.scheme.private();
-            if isfield(priv.index, index)
-                res = priv.index.(index);
+            if isfield(priv.index, identity)
+                res = priv.index.(identity);
                 if isa(res, 'ana.config.scheme')
                     return
                 elseif isstruct(res)
                     res = ana.config.scheme(res);
-                    priv.index.(index) = res;
+                    priv.index.(identity) = res;
                     return
                 elseif isfile(res)
                     if options.Lint
@@ -370,24 +394,26 @@ classdef scheme
                         res = ana.file.yaml.load(res);
                     end
                     res = ana.config.scheme(res);
-                    priv.index.(index) = res;
+                    res.Identity = identity;
+                    priv.index.(identity) = res;
                     return
                 end
             end
 
             % bundled schemes are available before the first catalog scan
-            if ~isempty(regexp(char(index), '^/[\w-]+(?:/[\w-]+)*$', 'once'))
-                filename = ana.os.paths('toolboxdir') / "scheme" / (extractAfter(string(index), 1) + ".yml");
+            if ~isempty(regexp(char(identity), '^/[\w-]+(?:/[\w-]+)*$', 'once'))
+                filename = ana.os.paths('toolboxdir') / "scheme" / (extractAfter(string(identity), 1) + ".yml");
                 if isfile(filename)
                     res = ana.file.yaml.load(filename);
                     res = ana.config.scheme(res);
-                    if ~isfield(res, 'index') || strcmp(res.index, index)
-                        priv.index.(index) = res;
+                    res.Identity = identity;
+                    if ~isfield(res, 'index') || strcmp(res.index, identity)
+                        priv.index.(identity) = res;
                         return
                     end
                 end
             end
-            error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", index)
+            error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", identity)
         end
 
         function res = has(index)
