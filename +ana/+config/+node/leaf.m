@@ -88,6 +88,8 @@ classdef leaf < ana.config.node.base
                             value = ana.fs.path(value);
                         case "url"
                             value = ana.type.url(value);
+                        case "urn"
+                            value = ana.type.urn(value);
                         case "uuid"
                             if isempty(value)
                                 valid = false;
@@ -153,7 +155,7 @@ classdef leaf < ana.config.node.base
                 case "string"
                     valid = isscalar(value) || ...
                         (ischar(value) && (isrow(value) || isempty(value)));
-                case {"url","datetime","uuid"}
+                case {"url","urn","datetime","uuid"}
                     valid = isscalar(value);
                 otherwise
                     valid = true;

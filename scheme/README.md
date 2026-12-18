@@ -221,13 +221,14 @@ Supported leaf types include:
 - **string** (a single textual value, supplied as a scalar string or character vector),
 - **datetime** (see ``ana.type.datetime``),
 - **path** (see ``ana.fs.path``),
-- **url** (see ``ana.type.url``), and
+- **url** (see ``ana.type.url``),
+- **urn** (see ``ana.type.urn``), and
 - **uuid** (see ``ana.type.uuid``).
 
 See ``ana.config.typeid`` for the identification of MATLAB value types.
 In particular, MATLAB integer classes are distinguished from other numeric classes.
 
-For declared types ``datetime``, ``path``, ``url`` and ``uuid``, validation
+For declared types ``datetime``, ``path``, ``url``, ``urn`` and ``uuid``, validation
 normalizes compatible external representations to the corresponding MATLAB classes.
 This applies to individual leaves and entries of typed lists, including leaves in
 table records. The third output of ``validate()`` is the normalized value;

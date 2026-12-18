@@ -247,6 +247,48 @@ classdef testleaf < matlab.unittest.TestCase
             testCase.verifyEqual(node.get(), "local");
         end
 
+        function untypedLeafPreservesUrn(testCase)
+            % Infer the type from the object while leaving plain text alone.
+            value = ana.type.urn("urn:ana:camera:calibration");
+            testCase.verifyEqual(ana.config.typeid(value), "urn");
+            node = ana.config.node.leaf(value);
+            testCase.verifyEqual(node.get(), value);
+            node.set(string(value));
+            testCase.verifyEqual(node.get(), string(value));
+        end
+
+        function urnSchemeNormalizesText(testCase)
+            % Validation returns the normalized URN without assigning it.
+            node = ana.config.node.leaf([], Scheme=struct('type','urn'));
+            [valid,reason,value] = node.validate('URN:ANA:Camera:Calibration');
+            testCase.verifyTrue(valid);
+            testCase.verifyEmpty(reason);
+            testCase.verifyEqual(value, ana.type.urn("urn:ana:Camera:Calibration"));
+            testCase.verifyEmpty(node.get());
+            node.set(value);
+            testCase.verifyEqual(node.get(), value);
+        end
+
+        function urnLeafRejectsInvalidValues(testCase)
+            % Reject malformed names and arrays without replacing the value.
+            value = ana.type.urn("urn:example:item");
+            node = ana.config.node.leaf(value, Type="urn");
+            testCase.verifyFalse(node.validate(repmat(value,1,2)));
+            testCase.verifyError(@() node.set("urn:example:"), ...
+                'ANA:Config:ValidationFailed');
+            testCase.verifyEqual(node.get(), value);
+        end
+
+        function urnYamlRoundTrip(testCase)
+            % The scheme restores the object from its serialized text.
+            sch = struct('type','urn');
+            node = ana.config.node.leaf("URN:ANA:Camera?=x=1#part", Scheme=sch);
+            text = ana.file.yaml.parse(node.dump());
+            testCase.verifyEqual(string(text), "urn:ana:Camera?=x=1#part");
+            restored = ana.config.node.leaf(text, Scheme=sch);
+            testCase.verifyEqual(restored.get(), node.get());
+        end
+
         function pathSchemeAcceptsText(testCase)
             sch = struct('type', 'path');
             node = ana.config.node.leaf("alpha/beta", Scheme=sch);

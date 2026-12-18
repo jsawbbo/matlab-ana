@@ -12,6 +12,7 @@ function id = typeid(value)
     %       string      Character arrays and strings.
     %       path        ana.fs.path instances.
     %       url         ana.type.url instances.
+    %       urn         ana.type.urn instances.
     %       datetime    MATLAB datetime and ana.type.datetime instances.
     %       uuid        ana.type.uuid instances.
     %       *           Empty numeric arrays (unspecified type).
@@ -35,6 +36,8 @@ function id = typeid(value)
         id = "path";
     elseif isa(value,"ana.type.url")
         id = "url";
+    elseif isa(value,"ana.type.urn")
+        id = "urn";
     elseif isa(value,"datetime") || isa(value,"ana.type.datetime")
         id = "datetime";
     elseif isa(value,"ana.type.uuid")
