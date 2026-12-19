@@ -20,12 +20,28 @@ Throughout this document, optional scheme entries are denoted by ``[key]``.
 
 A scheme file begins with the following header:
 
+    scheme: urn:ana:scheme:1.0
     version: "<version-string>"
-    [index]: <branch-index>
+    [index]: <navigation-index>
 
-The ``branch-index`` specifies the location of the branch within the scheme and configuration hierarchy.
-It takes the form of a path (e.g., /ana/storage). If omitted, the index is automatically derived from
-the location of the scheme file within the directory hierarchy.
+The `scheme` URN identifies the scheme document format; `version` identifies the
+version of the individual definition.
+
+A scheme's **identity** is its path relative to the scheme directory, with a
+leading slash and without the filename extension. For example,
+`scheme/ana/storage.yml` has identity `/ana/storage`.
+
+The optional **index** specifies placement in the configuration hierarchy.
+Only explicitly declared absolute indices participate in the session hierarchy.
+Relative indices describe independent hierarchies; an omitted index does not
+imply placement. Matching the index to the scheme identity is recommended,
+not required. Type schemes do not participate in the navigation hierarchy.
+
+The physical configuration filename is a third, independent concept.
+Use `ana.config.scheme.load(identity)` to load a definition and
+`[tf, identity] = ana.config.scheme.has(index)` to resolve a navigation index.
+`ana.config.scheme.scan()` generates the internal scheme catalog
+(`internal/schemes.yml`) and hierarchical index (`internal/index.yml`).
 
 It is followed by the body that depends on the kind of the scheme, which is either a
 1. ``configuration scheme`` - defining a persistent configuration based on a particular structure,
@@ -36,16 +52,12 @@ It is followed by the body that depends on the kind of the scheme, which is eith
 
 The minimal body of a branch scheme is
 
-    [key]: <navigation-key>
     meta:
         label: <label>
-        [comment]: |
+        [description]: |
             <long description>
         [order]: <integer>
         [available]: <availability-function>
-
-The ``key`` refers to the navigational path in the configuration tree. By default it is identical to the
-scheme path and can be omitted.
 
 The ``meta`` information — as with any node in the scheme — is used for display purposes.
 
@@ -62,8 +74,6 @@ Type schemes follow the same semantics as the content (see below). The format is
     [content]:
         <content-definition>
 
-Note: The top-level key is meaningful only for branch and configuration schemes. It is ignored in type schemes.
-
 For further information, see [Node format](#node-format) below.
 
 #### Configuration schemes
@@ -71,7 +81,6 @@ For further information, see [Node format](#node-format) below.
 Configuration schemes refer to an actual configuration file. In addition to the content (see below), the top-level definition also
 contains the ``config`` entry:
 
-    [key]: <navigation-key>
     [type]: dict
     meta:
         <meta-information>
@@ -82,19 +91,34 @@ contains the ``config`` entry:
     [content]:
         <content-definition>
 
-The ``config.file`` entry sets the filename. By default it is created from the navigation key under the default
+The ``config.file`` entry sets the filename. By default it is created from the declared index under the default
 configuration save path (see ``ana.os.paths()``). Project configurations may instead use a settings path within
 the project tree, for example "{project}/settings/config.yml".
 
-TODO: key vs. file location persistence vs. expected sorting order (accessing ana.storage.cachedir should somehow be reflected in the config file path...)
+The optional `config.ui` names a configuration page component, for example
+`ana.config.component.storage`. If no dedicated component is provided, a generic
+editor is used.
 
-The user interface definition is the form:
+#### Configuration files
 
-        ui:
-            component: <page-component>
+A configuration file associated with a registered scheme contains a flat mapping:
 
-where the component can be loaded with ana.config.ui as a configuration page. If a dedicated component is not
-provided, a generic editor will be used.
+    scheme: urn:ana:scheme#/ana/storage
+    version: "1.0"
+    searchpath: []
+
+The URN fragment identifies the scheme, not its navigation index. The version
+must match the scheme definition. Configuration values appear directly at the
+top level, without a wrapper named after the navigation key. The header keys
+`scheme` and `version` are reserved in configuration schemes.
+
+Open a configuration by scheme identity using `ana.config.file(identity)` or
+`ana.config.file(Scheme=identity)`. Alternatively, `ana.config.file(File=filename)`
+discovers the scheme from the header, if present, or opens an untyped mapping.
+Direct file discovery creates an independent object, even for an indexed scheme.
+An explicit File and Scheme combination is permitted only for a scheme without
+a declared index. Anonymous mappings without a scheme header are stored directly.
+Use `save()` to write the file and `dump()` to serialize only its contents.
 
 ### Node format
 
@@ -119,7 +143,7 @@ distinct from its keys. Returned mappings and saved files use the canonical ``ke
 The **node kind** determines how configuration data are organized, whereas the **value type**
 describes the data represented by a leaf or the entries of a list.
 
-There are four fundamental node kinds:
+There are five fundamental node kinds:
 
 - **leaf** (``ana.config.node.leaf``): a terminal node representing a single configuration
   value, which may be array-valued where appropriate.
@@ -128,7 +152,9 @@ There are four fundamental node kinds:
 - **list** (``ana.config.node.list``): an ordered sequence of leaves subject to a common
   element type constraint.
 - **table** (``ana.config.node.table``): an ordered sequence of dictionaries conforming
-  to a common record definition.
+  to a common record definition;
+- **catalog** (``ana.config.node.catalog``): a mapping of unique string keys to
+  dictionaries conforming to a common record definition.
 
 A scheme defines the node kind and, where applicable, the value or element type.
 For leaf nodes, the ``type`` field specifies the value type directly.
@@ -140,9 +166,9 @@ using the ``Type`` constructor option; an associated scheme takes precedence.
 The declared type is a constraint on the contents, independent of the current value,
 and is retained when the contents are cleared or reset.
 
-#### Dictionaries and tables
+#### Dictionaries, tables and catalogs
 
-For **dict** and **table**, ``content`` is a list of named node definitions:
+For **dict**, **table** and **catalog**, ``content`` is a list of named node definitions:
 
     -   key: "key-name"
         type: dict
@@ -157,8 +183,9 @@ For **dict** and **table**, ``content`` is a list of named node definitions:
                 <content definition>
         ...
 
-For a dictionary, the definitions describe the individual entries. For a table,
-the same definitions describe the common structure of each record.
+For a dictionary, the definitions describe the individual entries. For a table or catalog,
+the same definitions describe the common structure of each record. Tables use
+positional indices; catalogs use string keys and serialize as YAML mappings.
 
 #### Lists
 
@@ -304,7 +331,7 @@ Common node types may also be defined in "type schemes" (see above). They can be
 
 Note:
 - type, content, and meta.rules cannot be overridden.
-- meta.label, meta.comment, meta.order, and meta.default can be overridden.
+- meta.label, meta.description, meta.order, and meta.default can be overridden.
 - Imported schemes never cause configuration files to be loaded.
 
 ### Meta-information
@@ -315,12 +342,15 @@ The ``meta`` field has the following format:
 
         meta:
             label: <short-label>
-            comment: |
+            description: >
                 <long-description>
             [order]: <integer>
             ...
 
-The label and comment are used for presentation and documentation. Configuration
+The label and description are used for presentation and documentation. Descriptions
+may contain Markdown. Use YAML folded scalars (`>`) for prose and literal scalars
+(`|`) where line breaks matter. In folded prose, two empty source lines preserve
+one empty line between paragraphs. Configuration
 file comments are generated from the associated scheme during serialization.
 The scheme is optional; the node contents do not depend on these comments.
 
@@ -331,7 +361,7 @@ Default values can be assigned with
 or
 
             default:
-                eval: |
+                matlab: |
                     <script>
 
 The absence of a default definition is distinct from an explicitly defined empty
@@ -349,12 +379,12 @@ TODO:
   Possible format:
 
         default:
-            [eval]: |
+            [matlab]: |
                 <script>
             [import]: <yaml-file>
             [value]: <default-value>
 
-- Language independence: should the key be ``matlab`` rather than ``eval``?
+- Future dynamic default providers may include ``python`` and ``system`` (external executables).
 
 #### Presentation order
 
@@ -444,8 +474,8 @@ Rather than silently hiding unavailable configuration options, the
 alternative content informs the user about the circumstances under
 which these options become available.
 
-Visibility is exclusively a presentation-related property and does
-not affect configuration contents, validation or persistence.
+Availability also governs lazy access to registered branches and configuration
+files. It does not change the validation rules or serialized data.
 
 TODO:
 - Allow `alt` to specify a UI component instead of a descriptive
