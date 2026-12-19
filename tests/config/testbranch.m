@@ -51,6 +51,9 @@ classdef testbranch < matlab.unittest.TestCase
                 'meta', struct('label', "Locations"));
             sch = ana.config.scheme(doc);
             branch = ana.config.branch(Scheme=sch, Hierarchy=false);
+            testCase.verifyError(@() ana.config.branch("project/storage", Scheme=doc), ...
+                'ANA:Config:InvalidIndex');
+            doc.index = "project/storage";
             explicit = ana.config.branch("project/storage", Scheme=doc);
 
             testCase.verifyTrue(branch.hasscheme());
@@ -149,16 +152,22 @@ classdef testbranch < matlab.unittest.TestCase
         function registeredChildIsCreatedOnAccessAndReused(testCase)
             %REGISTEREDCHILDISCREATEDONACCESSANDREUSED Exercise lazy lookup without the session.
             registry = ana.config.scheme.private();
-            originalIndex = registry.index;
+            originalIndex = registry.schemes;
             originalTree = registry.tree;
             testCase.addTeardown(@() restoreRegistry(registry, originalIndex, originalTree));
             entries = ana.type.dict();
             doc = struct('index', "/testbranch", 'meta', struct('label', "Test branch"));
-            entries.("/testbranch") = doc;
-            registry.index = entries;
-            registry.tree = struct('key', "testbranch", 'meta', doc.meta, ...
+            entries.("/testbranch/definition") = doc;
+            registry.schemes = entries;
+            registry.tree = struct('key', "testbranch", 'identity', "/testbranch/definition", 'meta', doc.meta, ...
                 'config', [], 'branches', []);
 
+            [tf,identity] = ana.config.scheme.has("/testbranch");
+            testCase.verifyTrue(tf);
+            testCase.verifyEqual(identity,"/testbranch/definition");
+            testCase.verifyFalse(ana.config.scheme.has("/testbranch/definition"));
+            sch = ana.config.scheme.load(identity);
+            testCase.verifyEqual(sch.Identity,identity);
             root = ana.config.branch("/", Hierarchy=false);
             testCase.verifyEqual(fieldnames(root), {'testbranch'});
             testCase.verifyTrue(isfield(root, 'testbranch'));
@@ -187,7 +196,7 @@ end
 
 function restoreRegistry(registry, index, tree)
     %RESTOREREGISTRY Restore the scheme lookup and navigation tree after a test.
-    registry.index = index;
+    registry.schemes = index;
     registry.tree = tree;
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
