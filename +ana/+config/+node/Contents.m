@@ -5,6 +5,7 @@
 %   dict       - A mapping of named configuration nodes.
 %   list       - An ordered sequence of leaves.
 %   table      - An ordered sequence of dictionary nodes (records).
+%   catalog    - A string-keyed mapping of records.
 %
 % Abstract base classes
 %   base       - Common interface of configuration nodes.
@@ -23,7 +24,9 @@
 % A list, in contrast, represents a sequence of individually accessible
 % values, subject to a common element type constraint. A table represents
 % a sequence of records, which may conform to a common structural
-% definition. A dictionary may contain nodes of different kinds.
+% definition. A catalog uses string keys instead of positional indices
+% to address records with a common definition. A dictionary may contain
+% nodes of different kinds.
 %
 % Schemes
 % =======
@@ -63,7 +66,8 @@
 % =======================
 %
 % Dictionary nodes provide dot indexing by key. Lists and tables
-% provide parenthesis indexing by position. Indexing retrieves the
+% provide parenthesis indexing by position; catalogs use parenthesis
+% indexing by string key. Indexing retrieves the
 % subordinate nodes themselves, whereas get() retrieves their values.
 % A single list or table entry returns a node; a multiple or empty
 % selection returns a cell array of nodes.
@@ -74,8 +78,8 @@
 % that entry first.
 %
 % Use clear(key) for dictionaries or clear(index) for lists and tables
-% to remove individual entries. Parenthesis assignment of [] removes
-% entries from lists and tables.
+% (or clear(key) for catalogs) to remove individual entries. Parenthesis assignment of [] removes
+% entries from lists, tables and catalogs.
 %
 % Assignment of [] through set() is not a removal operation. For a leaf,
 % it is an empty value, subject to validation. For container nodes,
