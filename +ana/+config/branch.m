@@ -70,8 +70,8 @@ classdef branch < ana.config.hierarchy & ...
             %BRANCH     Construct a branch from an index path or a branch scheme.
             %
             %   A scheme can be supplied as a struct or ana.config.scheme.
-            %   Scheme= also accepts a registered scheme index. Parent=
-            %   attaches the branch to its parent during construction.
+            %   Scheme= also accepts a registered scheme identity. Parent=
+            %   establishes a parent reference.
             %
             arguments
                 index = []
@@ -80,7 +80,14 @@ classdef branch < ana.config.hierarchy & ...
                 options.Hierarchy = true
             end
 
-            obj@ana.config.hierarchy(index,Parent=options.Parent,Scheme=options.Scheme,Hierarchy=options.Hierarchy);
+            sch = options.Scheme;
+            if isempty(sch) && ~isempty(index)
+                [tf,identity] = ana.config.scheme.has(index);
+                if tf
+                    sch = ana.config.scheme.load(identity);
+                end
+            end
+            obj@ana.config.hierarchy(index,Parent=options.Parent,Scheme=sch,Hierarchy=options.Hierarchy);
             [obj,foreign] = instance(obj, options.Hierarchy);
             if foreign
                 return
@@ -120,14 +127,22 @@ classdef branch < ana.config.hierarchy & ...
         function value = doGet(obj, name)
             if ~isfield(obj.PrivateData_, name)
                 % auto-load from scheme
-                sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
+                [tf,identity] = ana.config.scheme.has(obj.PrivateIndex_ / name);
+                if ~tf
+                    error("ANA:Config:NoSuchKey", "Unknown index '%s'.", string(obj.PrivateIndex_ / name))
+                end
+                sch = ana.config.scheme.load(identity);
+                [avail,alt] = sch.available();
+                if ~avail
+                    error("ANA:Config:Unavailable", "%s", alt)
+                end
                 switch (sch.kind())
                     case 'branch'
                         obj.PrivateData_.(name) = ana.config.branch(obj.PrivateIndex_ / name, ...
                             Parent=obj, Scheme=sch, ...
                             Hierarchy=false);
                     case 'config'
-                        obj.PrivateData_.(name) = ana.config.file(obj.PrivateIndex_ / name, ...
+                        obj.PrivateData_.(name) = ana.config.file( ...
                             Parent=obj, Scheme=sch, ...
                             Hierarchy=false);
                     otherwise
@@ -144,7 +159,7 @@ classdef branch < ana.config.hierarchy & ...
 
             % if not populated, check if can be 
             if ~tf && obj.PrivateIndex_.isabsolute()
-                tf = ana.config.scheme.has(obj.PrivateIndex_ / name);
+                [tf,identity] = ana.config.scheme.has(obj.PrivateIndex_ / name);
                 if tf
                     sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
                 end
@@ -175,7 +190,11 @@ classdef branch < ana.config.hierarchy & ...
             
             % Check availability within the global hierarchy.
             if index.isabsolute()
-                sch = ana.config.scheme.load(index);
+                [tf,identity] = ana.config.scheme.has(index);
+                if ~tf
+                    error("ANA:Config:NoSuchKey", "Unknown index '%s'.", string(index))
+                end
+                sch = ana.config.scheme.load(identity);
                 [avail,alt] = sch.available();
             
                 if ~avail
