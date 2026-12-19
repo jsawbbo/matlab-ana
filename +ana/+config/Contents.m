@@ -79,22 +79,24 @@
 %
 % The scheme registry is maintained by ana.config.scheme. Use
 % ana.config.scheme.scan() to discover or re-scan scheme definitions.
-% A scheme can be constructed from a registered index or from a
-% programmatically supplied definition, e.g.:
+% A scheme identity is its path relative to the scheme directory,
+% with a leading slash and without the filename extension.
+% Its declared index is independent of its identity. Only explicitly
+% declared absolute indices participate in the session hierarchy.
+% Matching identity and index is recommended, not required.
 %
-%   sch = ana.config.scheme("/ana/storage");
+%   sch = ana.config.scheme.load("/ana/storage");
+%   [tf,identity] = ana.config.scheme.has("/ana/storage");
+%   names = ana.config.scheme.fields("/ana");
 %   sch = ana.config.scheme(struct(type="numeric"));
 %
-% A non-root absolute navigation index normally selects its associated
-% scheme automatically. Relative and empty indices do not trigger this
-% lookup. An explicit Scheme argument permits programmatic association
-% of a scheme and bypasses normal scheme selection by index.
+% load() resolves identity; has() and fields() query the navigation
+% index. scan() writes internal/schemes.yml and internal/index.yml.
+% Branches use the index to discover children on demand. The hierarchy
+% base class does not resolve schemes by index.
 %
-% The Hierarchy option controls canonical instance lookup in derived
-% constructors. Supplying Scheme explicitly or disabling hierarchy
-% lookup allows advanced programmatic use; the caller is responsible
-% for the consistency of the resulting associations. An explicitly
-% supplied scheme may be ignored when a canonical object is returned.
+% The Hierarchy option controls canonical instance lookup. Internal
+% lazy construction disables lookup to avoid recursion.
 %
 % Scheme validity is distinct from documentation and presentation
 % quality. The lint() interface is intended for additional checks that
@@ -107,15 +109,16 @@
 % Configuration data
 % ==================
 %
-% Four fundamental node kinds represent configuration entries:
+% Five fundamental node kinds represent configuration entries:
 %
 %   leaf        A single value, which may be array-valued.
 %   dict        A mapping of named nodes of possibly different kinds.
 %   list        A sequence of leaves with a common type constraint.
 %   table       A sequence of dictionary nodes (records).
+%   catalog     A string-keyed mapping of records.
 %
 % Dot indexing of a dictionary and parenthesis indexing of a list or
-% table retrieve subordinate nodes rather than their encapsulated
+% table (or string-keyed parenthesis indexing of a catalog) retrieve subordinate nodes rather than their encapsulated
 % values. Use get() or unary plus (+) to retrieve the values, and
 % set() or the appropriate indexing syntax to assign contents.
 %
@@ -142,11 +145,25 @@
 % Scheme files, by contrast, describe those values and their structure.
 % A configuration dictionary can also exist without a backing file.
 %
-% The intended file interface separates the navigation index from
-% the physical filename (File option). An associated configuration
-% scheme may provide the filename through config.file. This allows
-% configuration paths to depend on filesystem aliases, e.g. the
-% location of the current project.
+% A file can be opened by scheme identity or by physical filename:
+%
+%   cfg = ana.config.file("/ana/storage");
+%   cfg = ana.config.file(Scheme="/ana/storage");
+%   cfg = ana.config.file(File=filename);
+%
+% File= discovers the scheme from the file header, if present, and
+% creates an independent object. Without a header it opens an untyped
+% dictionary. File= and Scheme= may be combined only when the supplied
+% scheme has no declared index. A scheme may specify its filename
+% through config.file, including filesystem aliases.
+%
+% Registered scheme files are referenced by a configuration header:
+%
+%   scheme: urn:ana:scheme#/ana/storage
+%   version: "1.0"
+%
+% The fragment is the scheme identity, not its navigation index.
+% Configuration values follow directly as a flat YAML mapping.
 %
 % A missing configuration file and an unresolved filename are distinct
 % situations. In the former case, scheme-defined initial contents may
@@ -156,14 +173,8 @@
 % Use save() to persist configuration contents. The node method dump()
 % serializes configuration data to a YAML string without saving a file.
 %
-% Implementation status
-% =====================
-%
-% The branch and file classes are undergoing revision. Canonical
-% hierarchy lookup, lazy child creation, child association and the
-% File constructor option describe the intended interface; they are
-% not yet fully implemented. Scheme linting is currently a skeleton.
-% See the individual class documentation for implemented interfaces.
+% Scheme linting is still incomplete. See the individual classes
+% for details of their interfaces.
 %
 % See also: ana.config.node, ana.config.branch, ana.config.file,
 %           ana.config.hierarchy, ana.config.scheme, ana.session,
