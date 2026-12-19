@@ -1,4 +1,4 @@
-classdef session < handle
+classdef (Sealed) session < ana.concept.singleton
     %ana.session      Persistent storage and synchronization for analysis sessions.
     %
     %   The ANA.SESSION serves as persistent variable storage and synchronization during
@@ -61,54 +61,24 @@ classdef session < handle
         LogFile = []                        % Log file (see ana.log.message)
     end
 
-    properties(Hidden,Access=private)
-        Instance = false                    % Flag, only true for actual singleton instance.
+    %% SINGLETON
+    methods (Access = protected)
+        function [obj,created] = instance(obj)
+            persistent singleton
+
+            if ~isobject(singleton) || ~isvalid(singleton)
+                created = true;
+                obj.self();
+                singleton = obj;
+            else
+                created = false;
+                obj = singleton;
+            end
+        end
     end
 
     %% STATIC
     methods(Static,Access=private)
-        %SINGLETON     Create or retrieve singleton instance.
-        %
-        function obj = singleton(obj)
-            persistent instance
-            if isempty(instance)
-                obj.Instance = true;
-                instance = obj;
-
-                % bootstrap system
-                ana.bootstrap();
-                obj.Config = ana.config.branch("/", Hierarchy=false);
-
-                % load essential config
-                try
-                    storage = ana.config.file("/ana/storage", Hierarchy=false);
-    
-                    % fill standard aliases from general config
-                    searchpath = storage.searchpath;
-                    aliases = cell(1, numel(searchpath));
-    
-                    for a = 1:numel(searchpath)
-                        aliases{a} = ana.fs.path(searchpath(a).location.get(), ...
-                            Category=searchpath(a).category.get());
-                    end
-    
-                    obj.Aliases.("storage") = aliases;
-                    obj.Aliases.("scratch") = ana.fs.path(storage.scratch.get());
-                catch
-                end
-
-                obj.Aliases.("project") = [];
-                obj.Aliases.("config") = ana.os.paths('configdir');
-                obj.Aliases.("home") = ana.os.paths('homedir');
-
-                % fill standard variables
-                obj.set("USER", getenv("USER"));
-                obj.set(Interactive=true);
-            else
-                obj = instance;
-            end
-        end
-
         function persist()
             %PERSIST    Make the instance "unclearable".
             %
@@ -128,12 +98,9 @@ classdef session < handle
 
     %% PROTECTED
     methods(Access=protected)
-        function delete(obj)
-            %DELETE Delete this object.
-            if obj.Instance
-                %TODO we could save the UserData here, but that would also require 
-                %     a "LoadRecent=true" in the constructor...
-            end
+        function destroy(obj)
+            %TODO we could save the UserData here, but that would also require 
+            %     a "LoadRecent=true" in the constructor...
         end
     end
 
@@ -158,7 +125,43 @@ classdef session < handle
         function obj = session()
             %STATE      Construct a singleton instance of this class.
             %
-            obj = ana.session.singleton(obj);
+            [obj,created] = obj.instance();
+            if created
+                try
+                    % bootstrap system
+                    ana.bootstrap();
+                    obj.Config = ana.config.branch("/", Hierarchy=false);
+    
+                    % load essential config
+                    try
+                        storage = ana.config.file("/ana/storage", Hierarchy=false);
+    
+                        % fill standard aliases from general config
+                        searchpath = storage.searchpath;
+                        aliases = cell(1, numel(searchpath));
+    
+                        for a = 1:numel(searchpath)
+                            aliases{a} = ana.fs.path(searchpath(a).location.get(), ...
+                                Category=searchpath(a).category.get());
+                        end
+    
+                        obj.Aliases.("storage") = aliases;
+                        obj.Aliases.("scratch") = ana.fs.path(storage.scratch.get());
+                    catch
+                    end
+    
+                    obj.Aliases.("project") = [];
+                    obj.Aliases.("config") = ana.os.paths('configdir');
+                    obj.Aliases.("home") = ana.os.paths('homedir');
+    
+                    % fill standard variables
+                    obj.set("USER", getenv("USER"));
+                    obj.set(Interactive=true);
+                catch me
+                    delete(me)
+                    rethrow(me)
+                end
+            end
         end
 
         function obj = set(obj,varargin)
@@ -350,6 +353,7 @@ classdef session < handle
 
         function unregister(obj, h)
             %UNREGISTER     Unregister a handle.
+            %
             idx = cellfun(@(x) x.Handle == h, obj.Objects);
             obj.Objects(idx) = [];
             if isempty(obj.Objects)

@@ -18,7 +18,7 @@ classdef (Sealed) cache < ana.concept.singleton
         function [obj,created] = instance(obj)
             persistent singleton
 
-            if ~any(ishandle(singleton))
+            if ~isobject(singleton) || ~isvalid(singleton)
                 created = true;
                 obj.self();
                 singleton = obj;

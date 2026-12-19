@@ -8,7 +8,7 @@ classdef (Abstract) singleton < handle
     %           function [obj,created] = instance(obj)
     %               persistent singleton
     % 
-    %               if ~any(ishandle(singleton))
+    %               if ~isobject(singleton) || ~isvalid(singleton)
     %                   created = true;
     %                   obj.self();
     %                   singleton = obj;
@@ -41,7 +41,12 @@ classdef (Abstract) singleton < handle
     %       end
     %   end    
     %
-
+    % Note: 
+    % Derived classes must not implement delete(). Instead, override
+    % destroy() to perform singleton-specific cleanup. The delete()
+    % method is responsible for distinguishing the actual singleton
+    % instance from transient objects created during construction.
+    %
     properties (Access = protected)
         SingletonInstance_ (1,1) logical = false
     end
@@ -52,7 +57,7 @@ classdef (Abstract) singleton < handle
         [obj,created] = instance(obj)
     end
 
-    methods (Sealed, Hidden)
+    methods (Hidden)
         function delete(obj)
             if obj.SingletonInstance_
                 obj.destroy();
