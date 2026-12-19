@@ -22,40 +22,19 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyError(@() cfg.save(), 'ANA:Config:MissingFilename');
         end
 
-        function attachedFileExposesItsDictionaryThroughTheBranch(testCase)
-            %ATTACHEDFILEEXPOSESITSDICTIONARYTHROUGHTHEBRANCH Check explicit insertion and nested edits.
+        function indexedSchemeRejectsExplicitFilename(testCase)
             filename = testfile.temporaryFilename(testCase);
-            parent = ana.config.branch("project");
-            cfg = ana.config.file("project/settings", File=filename, ...
-                Scheme=testfile.scheme(), Parent=parent);
-
-            testCase.verifyTrue(cfg.parent() == parent);
-            testCase.verifyFalse(isfield(parent, 'settings'));
-            parent.settings = cfg;
-            testCase.verifyTrue(parent.settings == cfg);
-
-            testCase.verifyEqual(string(cfg.index()), "project/settings");
-            testCase.verifyEqual(cfg.key(), "settings");
-            testCase.verifyEqual(string(cfg.filename()), string(ana.fs.path(filename)));
-            testCase.verifyEqual(fieldnames(cfg), {'inner'});
-            inner = cfg.inner;
-            count = inner.count;
-            testCase.verifyTrue(inner.parent() == cfg);
-            testCase.verifyTrue(count.parent() == inner);
-            testCase.verifyEqual(count.get(), 3);
-
-            parent.settings.inner.count = 8;
-            testCase.verifyTrue(cfg.inner.count == count);
-            testCase.verifyEqual(count.get(), 8);
-            cfg.set('inner', struct('count', 5));
-            testCase.verifyTrue(cfg.inner == inner);
-            cfg.set([]);
-            testCase.verifyEqual(+cfg, struct('inner', struct('count', 5)));
+            doc = testfile.scheme();
+            for index = ["project/settings", "/project/settings"]
+                doc.index = index;
+                testCase.verifyError(@() ana.config.file(File=filename, Scheme=doc), ...
+                    'ANA:Config:InvalidFileScheme');
+            end
         end
 
         function clearAndResetUseTheDictionaryContract(testCase)
             %CLEARANDRESETUSETHEDICTIONARYCONTRACT Clear contents and restore scheme defaults.
-            doc = rmfield(testfile.scheme(), 'index');
+            doc = testfile.scheme();
             cfg = ana.config.file(Scheme=doc);
             cfg.inner.count = 8;
             inner = cfg.inner;
@@ -67,53 +46,47 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyEqual(cfg.get(), struct('inner', struct('count', 3)));
         end
 
-        function savesAndReloadsNamedSchemeEnvelope(testCase)
-            %SAVESANDRELOADSNAMEDSCHEMEENVELOPE Separate the navigation index, filename, and contents.
+        function savesAndReloadsRegisteredScheme(testCase)
             filename = testfile.temporaryFilename(testCase);
             doc = testfile.scheme();
             doc.config.file = filename;
             doc.content{1}.content{1}.meta.description = "Counter documentation.";
-            cfg = ana.config.file(Scheme=doc);
-            cfg.set(struct('inner', struct('count', 17)));
+            identity = "/testfile/definition";
+            testfile.register(testCase,identity,doc);
+            cfg = ana.config.file(identity);
+            cfg.inner.count = 17;
             expected = cfg.get();
-
-            testCase.verifyEqual(string(cfg.index()), "project/settings");
-            testCase.verifyEqual(string(cfg.filename()), string(ana.fs.path(filename)));
-            testCase.verifyEqual(ana.file.yaml.parse(cfg.dump()), expected);
             cfg.save(Comment=false);
-            testCase.verifyFalse(contains(fileread(filename), "Counter documentation."));
-
+            testCase.verifyFalse(contains(fileread(filename),"Counter documentation."));
             data = ana.file.yaml.load(filename);
-            testCase.verifyEqual(data.('config index'), "project/settings");
-            testCase.verifyEqual(data.('config version'), "1.0");
-            testCase.verifyEqual(data.settings, expected);
-
+            testCase.verifyEqual(data.scheme,"urn:ana:scheme#" + identity);
+            testCase.verifyEqual(data.version,"1.0");
+            testCase.verifyEqual(data.inner,expected.inner);
+            testCase.verifyFalse(isfield(data,'settings'));
             cfg.save();
-            testCase.verifyTrue(contains(fileread(filename), "# Counter documentation."));
-            reloaded = ana.config.file("project/settings", File=filename, Scheme=doc);
-            testCase.verifyEqual(reloaded.get(), expected);
-            testCase.verifyFalse(reloaded == cfg);
-
-            anonymous = ana.config.file(File=filename);
-            testCase.verifyEqual(anonymous.get(), expected);
-            testCase.verifyEmpty(anonymous.index());
-            testCase.verifyFalse(anonymous.hasscheme());
+            testCase.verifyTrue(contains(fileread(filename),"# Counter documentation."));
+            reopened = ana.config.file(File=filename);
+            testCase.verifyTrue(reopened.hasscheme());
+            testCase.verifyEqual(reopened.get(),expected);
+            testCase.verifyFalse(reopened == cfg);
+            alternate = ana.config.file(Scheme=identity);
+            testCase.verifyEqual(alternate.get(),expected);
         end
 
-        function savesEmptyNamedMappingUnderQuotedKey(testCase)
-            %SAVESEMPTYNAMEDMAPPINGUNDERQUOTEDKEY Preserve an empty mapping and a YAML keyword.
+        function savesEmptyRegisteredMapping(testCase)
             filename = testfile.temporaryFilename(testCase);
             doc = testfile.scheme();
-            doc.index = "project/on";
-            cfg = ana.config.file(File=filename, Scheme=doc);
-            cfg.clear();
+            doc.config.file = filename;
+            doc.content = {};
+            identity = "/testfile/empty";
+            testfile.register(testCase,identity,doc);
+            cfg = ana.config.file(identity);
             cfg.save();
-
             data = ana.file.yaml.load(filename);
-            testCase.verifyEqual(data.('config index'), "project/on");
-            testCase.verifyEqual(data.on, struct());
-            reloaded = ana.config.file(File=filename, Scheme=doc);
-            testCase.verifyEqual(reloaded.get(), struct());
+            testCase.verifyEqual(data.scheme,"urn:ana:scheme#" + identity);
+            testCase.verifyEqual(numel(fieldnames(data)),2);
+            reopened = ana.config.file(File=filename);
+            testCase.verifyEmpty(fieldnames(reopened));
         end
 
         function savesAnonymousMappingAndBacksUpPreviousContents(testCase)
@@ -141,8 +114,7 @@ classdef testfile < matlab.unittest.TestCase
             cfg.save();
 
             data = ana.file.yaml.load(filename);
-            testCase.verifyEqual(data.('config index'), "");
-            testCase.verifyTrue(isfield(data, 'config contents'));
+            testCase.verifyEqual(data,cfg.get());
             reopened = ana.config.file(File=filename);
             values = reopened.get();
             testCase.verifyEmpty(reopened.index());
@@ -154,14 +126,14 @@ classdef testfile < matlab.unittest.TestCase
             %SAMEFILENAMEDOESNOTSHAREUNSAVEDCONTENTS Open two independent dictionaries.
             filename = testfile.temporaryFilename(testCase);
             doc = testfile.scheme();
-            doc.index = "/testfile/settings";
+            
             doc.config.file = fullfile(fileparts(filename), "unused.yml");
             first = ana.config.file(File=filename, Scheme=doc, Hierarchy=false);
             first.inner.count = 42;
             second = ana.config.file(File=filename, Scheme=doc, Hierarchy=false);
 
             testCase.verifyFalse(first == second);
-            testCase.verifyEqual(string(second.index()), "/testfile/settings");
+            testCase.verifyEmpty(second.index());
             testCase.verifyEqual(string(first.filename()), string(ana.fs.path(filename)));
             testCase.verifyEqual(string(second.filename()), string(first.filename()));
             testCase.verifyEqual(first.get(), struct('inner', struct('count', 42)));
@@ -169,20 +141,12 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyFalse(isfile(filename));
         end
 
-        function readsLegacyNamedEnvelopes(testCase)
-            %READSLEGACYNAMEDENVELOPES Accept envelopes with and without a version header.
+        function readsFlatUntypedMapping(testCase)
             filename = testfile.temporaryFilename(testCase);
-            payload = ["settings:"; "  enabled: true"];
-            writelines(payload, filename);
-            unversioned = ana.config.file("project/settings", File=filename);
-            testCase.verifyEqual(unversioned.get(), struct('enabled', true));
-
-            writelines(["version: '0.9'"; payload], filename);
-            versioned = ana.config.file("project/settings", File=filename);
-            testCase.verifyEqual(versioned.get(), struct('enabled', true));
-            versioned.save();
-            data = ana.file.yaml.load(filename);
-            testCase.verifyEqual(data.('config version'), "0.9");
+            writelines(["version: '0.9'"; "settings:"; "  enabled: true"],filename);
+            cfg = ana.config.file(File=filename);
+            testCase.verifyFalse(cfg.hasscheme());
+            testCase.verifyEqual(cfg.get(),struct('version',"0.9",'settings',struct('enabled',true)));
         end
 
         function readsFlatMappingWhenLocalKeyIsDefinedInScheme(testCase)
@@ -228,20 +192,20 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyEqual(searchpath.select("category", "external"), 1);
         end
 
-        function rejectsMalformedMappingsAndMismatchedIndices(testCase)
-            %REJECTSMALFORMEDMAPPINGSANDMISMATCHEDINDICES Check file and envelope validation.
+        function rejectsMalformedMappingsAndSchemeHeaders(testCase)
             filename = testfile.temporaryFilename(testCase);
-            writelines("- 1", filename);
-            testCase.verifyError(@() ana.config.file(File=filename), ...
-                'ANA:Config:InvalidFileContents');
-
-            writelines(["config index: project/settings"; "settings: 1"], filename);
-            testCase.verifyError(@() ana.config.file("project/settings", File=filename), ...
-                'ANA:Config:InvalidFileContents');
-
-            writelines(["config index: project/other"; "other: {}"], filename);
-            testCase.verifyError(@() ana.config.file("project/settings", File=filename), ...
-                'ANA:Config:InvalidIndex');
+            writelines("- 1",filename);
+            testCase.verifyError(@() ana.config.file(File=filename),'ANA:Config:InvalidFileFormat');
+            writelines("scheme: urn:ana:other",filename);
+            testCase.verifyError(@() ana.config.file(File=filename),'ANA:Config:InvalidFileFormat');
+            doc = testfile.scheme();
+            identity = "/testfile/versioned";
+            testfile.register(testCase,identity,doc);
+            writelines(["scheme: urn:ana:scheme#" + identity; "version: '0.9'"],filename);
+            testCase.verifyError(@() ana.config.file(File=filename),'ANA:Config:Version');
+            writelines(["scheme: urn:ana:scheme#" + identity; "version: '1.0'"],filename);
+            testfile.register(testCase,"/testfile/other",doc);
+            testCase.verifyError(@() ana.config.file(File=filename,Scheme="/testfile/other"),'ANA:Config:InvalidFileScheme');
         end
 
         function rejectsIncompatibleSchemesAndGlobalRootIndex(testCase)
@@ -253,7 +217,9 @@ classdef testfile < matlab.unittest.TestCase
             typeScheme = struct('type', 'dict', 'meta', struct('label', "Dictionary"));
             testCase.verifyError(@() ana.config.file(Scheme=typeScheme), ...
                 'ANA:Config:InvalidFileScheme');
-            testCase.verifyError(@() ana.config.file("/", Hierarchy=false), ...
+            doc = testfile.scheme();
+            doc.index = "/";
+            testCase.verifyError(@() ana.config.file(Scheme=doc, Hierarchy=false), ...
                 'ANA:Config:InvalidIndex');
         end
 
@@ -275,24 +241,42 @@ classdef testfile < matlab.unittest.TestCase
 
             cfg.save(Force=true);
             data = ana.file.yaml.load(filename);
-            testCase.verifyEqual(data.settings, struct('inner', struct()));
+            testCase.verifyEqual(data, struct('inner', struct()));
         end
 
-        function invalidEnvelopeLeavesExistingFileInPlace(testCase)
-            %INVALIDENVELOPELEAVESEXISTINGFILEINPLACE Check that serialization precedes replacement.
+        function fileDiscoveryDoesNotAssociateWithSession(testCase)
             filename = testfile.temporaryFilename(testCase);
-            writelines("enabled: true", filename);
-            original = fileread(filename);
-            cfg = ana.config.file("config index", File=filename);
-            cfg.enabled = false;
-
-            testCase.verifyError(@() cfg.save(), 'ANA:Config:InvalidIndex');
-            testCase.verifyEqual(fileread(filename), original);
-            testCase.verifyFalse(isfile(filename + ".bak"));
+            doc = testfile.scheme();
+            doc.index = "/testfile/settings";
+            identity = "/testfile/discovery";
+            testfile.register(testCase,identity,doc);
+            writelines(["scheme: urn:ana:scheme#" + identity; "version: '1.0'"; "inner:"; "  count: 12"],filename);
+            cfg = ana.config.file(File=filename);
+            testCase.verifyEmpty(cfg.parent());
+            testCase.verifyEmpty(cfg.index());
+            testCase.verifyEqual(cfg.inner.count.get(),12);
         end
+
     end
 
     methods (Static, Access=private)
+        function register(testCase,identity,doc)
+            registry = ana.config.scheme.private();
+            original = registry.schemes;
+            entries = ana.type.dict();
+            names = fieldnames(original);
+            for k = 1:numel(names)
+                entries.(names{k}) = original.(names{k});
+            end
+            entries.(identity) = doc;
+            registry.schemes = entries;
+            testCase.addTeardown(@() testfile.restore(registry,original));
+        end
+
+        function restore(registry,original)
+            registry.schemes = original;
+        end
+
         function filename = temporaryFilename(testCase)
             %TEMPORARYFILENAME Provide a fresh file in a test-owned folder.
             folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
@@ -303,7 +287,7 @@ classdef testfile < matlab.unittest.TestCase
             %SCHEME Build a named file scheme with a nested numeric default.
             count = struct('key', 'count', 'type', 'numeric', 'meta', struct('default', 3));
             inner = struct('key', 'inner', 'type', 'dict', 'content', {{count}});
-            doc = struct('index', "project/settings", 'version', "1.0", ...
+            doc = struct('version', "1.0", ...
                 'config', struct(), 'content', {{inner}});
         end
     end
