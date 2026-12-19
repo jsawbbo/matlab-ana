@@ -11,13 +11,8 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
     %   configuration hierarchy. Independently constructed objects do not
     %   share instances merely because their filenames are identical.
     %
-    %   Named files use a YAML envelope with the navigation index, an
-    %   optional scheme version and a mapping under the local key.
-    %   Anonymous files normally use a flat mapping. If metadata is needed,
-    %   their envelope stores the mapping under 'config contents'.
-    %   Older named envelopes and flat mappings are accepted on loading.
-    %   Stored indices are checked against supplied nonempty indices; they
-    %   do not cause automatic scheme selection or hierarchy association.
+    %   Files contain a flat dictionary. Registered schemes are identified
+    %   by a scheme URN and version in the file header.
     %
     %   Note: External modifications to configuration files are not
     %   detected automatically. Once loaded, a configuration remains
@@ -37,58 +32,6 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
 
     %% INTERNAL
     methods (Access=protected)
-        function load_(obj)
-            %LOAD_  Read the file envelope and assign its dictionary contents.
-            data = ana.file.yaml.load(obj.PrivateFilename_);
-            if ~ana.type.dict.iscompatible(data)
-                error("ANA:Config:InvalidFileFormat", ...
-                    "Configuration file '%s' must contain a YAML mapping.", ...
-                    string(obj.PrivateFilename_))
-            end
-
-            if isfield(data, 'scheme')
-                % check scheme
-                urn = ana.type.urn(data.scheme);
-
-                if urn.NID == "ana"
-                    if urn.NSS ~= "scheme"
-                        error("ANA:Config:InvalidFileFormat",...
-                            "Configuration file '%s' has an invalid scheme urn.", ...
-                            string(obj.PrivateFilename_))
-                    end
-    
-                    % load scheme (if necessary)
-                    if isempty(obj.PrivateScheme_)
-                        sch = ana.config.scheme.load(urn.Fragment);
-                        obj.PrivateScheme_ = sch;
-                    else
-                        sch = obj.PrivateScheme_;
-                    end
-    
-                    % check version
-                    if ~isfield(data, 'version')
-                        error("ANA:Config:InvalidFileFormat", ...
-                            "Configuration file '%s' must contain a scheme version.", ...
-                            string(obj.PrivateFilename_))
-                    elseif sch.version ~= data.version
-                        error("ANA:Config:Version", ...
-                            "Configuration file '%s' has incompatible version.", ...
-                            string(obj.PrivateFilename_))
-                    end
-                    obj.Version_ = data.version;
-                else
-                    error("ANA:Config:ForeignScheme", ...
-                            "Configuration file '%s' was created with a foreign scheme.", ...
-                            string(obj.PrivateFilename_))
-                end
-
-                % cleanup
-                data = rmfield(data,["scheme","version"]);
-            end
-
-            set(obj,data);
-        end
-
         function save_(obj,wr,options)
             %SAVE_  Write the file envelope and inherited dictionary contents.
             %
@@ -98,13 +41,16 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
                 options.Comment (1,1) logical = true
             end
 
-            if ~isempty(obj.PrivateScheme_)
+            if ~isempty(obj.PrivateScheme_) && ~isempty(obj.PrivateScheme_.Identity)
                 header = struct(...
                     scheme = "urn:ana:scheme#" + obj.PrivateScheme_.Identity, ...
                     version = obj.PrivateScheme_.version);
                 wr.put("%s", ana.file.yaml.dump(header,Style="block"));
                 wr.ensureln();
                 wr.put("\n");
+                if isempty(fieldnames(obj))
+                    return
+                end
             end
             serialize_(obj,wr,Comment=options.Comment);
             wr.ensureln();
@@ -113,87 +59,57 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
 
     %% PUBLIC
     methods
-        function obj = file(index,options)
+        function obj = file(identity,options)
             %FILE   Open a configuration file or initialize its defaults.
             %
-            % Syntax:
-            %   obj = ana.config.file(index, Name=Value, ...)
-            %   obj = ana.config.file(File=filename)
-            %
-            % Options:
-            %   File        Physical filename. If omitted, use the scheme's
-            %               config.file or derive the filename from the index.
-            %   Parent      Parent reference; does not insert the object.
-            %   Scheme      Explicit scheme association.
-            %   Hierarchy   Resolve canonical instances (default: true).
-            %
-            %   When canonical lookup is enabled, an absolute index selects
-            %   the global object, rather than opening an alternative file.
-            %   File and Scheme are not applied to a returned canonical
-            %   instance. Use Hierarchy=false for independent construction.
-            %
-            %   Without a filename, the object is an in-memory dictionary.
-            %   A missing file leaves the scheme-defined defaults in place;
-            %   an unresolved filename or invalid file is an error.
-            %
+            %   file(identity) and file(Scheme=identity) select a scheme.
+            %   file(File=filename) reads a scheme designation from the file,
+            %   if present. Otherwise it opens an untyped dictionary.
+            %   An explicit filename cannot override an indexed scheme.
+            %   Hierarchy=false is used internally for lazy construction.
             arguments
-                index = []
+                identity = []
                 options.File = []
                 options.Parent = []
                 options.Scheme = []
                 options.Hierarchy (1,1) logical = true
             end
 
-            % Both inheritance paths initialize ana.config.common. Construct
-            % the dictionary without a scheme first, then establish the actual
-            % parent, scheme and navigation identity through hierarchy.
             sch = options.Scheme;
-            if ~isempty(sch) && (ischar(sch) || isstring(sch))
-                sch = ana.config.scheme.load(sch);
+            if ~isempty(identity)
+                if ~isempty(sch)
+                    error("ANA:Config:InvalidFileScheme", "Specify either identity or Scheme, not both.")
+                end
+                sch = identity;
             end
-            obj@ana.config.node.dict();
-            obj@ana.config.hierarchy(ana.fs.path(index), ...
-                Parent=options.Parent, Scheme=sch, ...
-                Hierarchy=options.Hierarchy);
-
-            [obj,foreign] = instance(obj,options.Hierarchy);
-            if foreign
-                return
-            end
-
-            if obj.PrivateIndex_ == "/"
-                error("ANA:Config:InvalidIndex", ...
-                    "A configuration file cannot represent the global root.")
-            end
-
-            sch = obj.PrivateScheme_;
-            filename = ana.fs.path(options.File);
             if ~isempty(sch)
-                if ~strcmp(sch.kind(),'config') || ~strcmp(sch.type(),'dict')
-                    error("ANA:Config:InvalidFileScheme", ...
-                        "A configuration file requires a dictionary configuration scheme.")
-                end
-                if isfield(sch.Scheme,'version')
-                    obj.Version_ = sch.version();
-                end
-                if isempty(filename)
-                    settings = sch.config();
-                    if isfield(settings,'file')
-                        filename = ana.fs.path(settings.file);
-                    elseif ~isempty(obj.PrivateIndex_)
-                        path = obj.PrivateIndex_;
-                        if path.isabsolute()
-                            path = path(2:end);
-                        end
-                        if ~isempty(path)
-                            filename = ana.os.paths('configdir') / (path + ".yml");
-                        end
-                    end
+                if ischar(sch) || isstring(sch)
+                    sch = ana.config.scheme.load(sch);
+                else
+                    sch = ana.config.scheme(sch);
                 end
             end
 
+            filename = ana.fs.path(options.File);
+            explicit = ~isempty(filename);
+            if ~isempty(sch) && explicit && ~isempty(sch.index())
+                error("ANA:Config:InvalidFileScheme", "An explicit filename cannot override an indexed scheme.")
+            end
+            if ~isempty(sch) && isempty(filename)
+                settings = sch.config();
+                if isfield(settings,'file')
+                    filename = ana.fs.path(settings.file);
+                elseif ~isempty(sch.index())
+                    path = sch.index();
+                    if path.isabsolute()
+                        path = path(2:end);
+                    end
+                    filename = ana.os.paths('configdir') / (path + ".yml");
+                end
+            end
+
+            data = [];
             if ~isempty(filename)
-                % The config alias must also work during session bootstrap.
                 if isequal(filename.alias(),"config")
                     aliases = struct('config',ana.os.paths('configdir'));
                     resolved = filename.resolve(MustExist=false,Aliases=aliases);
@@ -204,13 +120,54 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
                     error("ANA:Config:UnresolvedFilename", ...
                         "Could not resolve configuration filename '%s'.", string(filename))
                 end
-                obj.PrivateFilename_ = resolved;
+                filename = resolved;
+                if isfile(filename)
+                    data = ana.file.yaml.load(filename);
+                    if ~ana.type.dict.iscompatible(data)
+                        error("ANA:Config:InvalidFileFormat", "Configuration file '%s' must contain a YAML mapping.", string(filename))
+                    end
+                    if isfield(data,'scheme')
+                        urn = ana.type.urn(data.scheme);
+                        if urn.NID ~= "ana" || urn.NSS ~= "scheme" || isempty(urn.Fragment)
+                            error("ANA:Config:InvalidFileFormat", "Invalid configuration scheme designation.")
+                        end
+                        if isempty(sch)
+                            sch = ana.config.scheme.load(urn.Fragment);
+                        elseif ~strcmp(sch.Identity,urn.Fragment)
+                            error("ANA:Config:InvalidFileScheme", "Stored and supplied scheme identities differ.")
+                        end
+                        if ~isfield(data,'version') || ~strcmp(string(sch.version()),string(data.version))
+                            error("ANA:Config:Version", "Missing or incompatible scheme version.")
+                        end
+                        data = rmfield(data,["scheme","version"]);
+                    end
+                end
             end
 
-            % Initialize scheme-defined nodes only for a newly created object.
+            if ~isempty(sch) && (~strcmp(sch.kind(),'config') || ~strcmp(sch.type(),'dict'))
+                error("ANA:Config:InvalidFileScheme", "A configuration file requires a dictionary configuration scheme.")
+            end
+
+            obj@ana.config.node.dict();
+            obj@ana.config.hierarchy([],Parent=options.Parent,Scheme=sch,Hierarchy=options.Hierarchy);
+            % Explicit file discovery is independent of the session.
+            if explicit
+                obj.PrivateIndex_ = ana.fs.path();
+            end
+            if obj.PrivateIndex_ == "/"
+                error("ANA:Config:InvalidIndex", "A configuration file cannot represent the global root.")
+            end
+            [obj,foreign] = instance(obj,options.Hierarchy && ~explicit);
+            if foreign
+                return
+            end
+            obj.PrivateFilename_ = filename;
+            if ~isempty(sch) && isfield(sch.Scheme,'version')
+                obj.Version_ = sch.version();
+            end
             reset(obj);
-            if ~isempty(obj.PrivateFilename_) && isfile(obj.PrivateFilename_)
-                load_(obj);
+            if ~isempty(data)
+                set(obj,data);
             end
         end
 

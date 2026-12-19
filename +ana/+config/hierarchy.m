@@ -11,9 +11,7 @@ classdef (Abstract) hierarchy < ana.config.common
     %   Relative indices, including the empty index, allow independent
     %   configuration hierarchies to be constructed.
     %
-    %   Unless explicitly supplied, the scheme for a non-root absolute
-    %   index is obtained from the scheme registry. No automatic scheme
-    %   lookup is performed for relative indices.
+    %   Scheme association is explicit. Navigation never selects a scheme here.
     %
     %   By default, construction at an absolute index is intended to
     %   return the canonical object in the global hierarchy, creating it
@@ -98,7 +96,7 @@ classdef (Abstract) hierarchy < ana.config.common
                 end
 
                 if ~strcmp(class(obj), class(node))
-                    error("ANA:Config:InvalidHierarchy", "Given index (%s) is not a branch.", string(index))
+                    error("ANA:Config:InvalidHierarchy", "Given index (%s) has an incompatible hierarchy class.", string(index))
                 end
 
                 if foreign
@@ -129,9 +127,7 @@ classdef (Abstract) hierarchy < ana.config.common
             %                   parent's child collection.
             %
             %       Scheme      Explicit scheme definition, scheme instance
-            %                   or registered scheme index. This bypasses
-            %                   automatic scheme selection by navigation
-            %                   index. It may be ignored if the derived
+            %                   or registered scheme identity. It may be ignored if the derived
             %                   constructor returns a canonical instance.
             %                   The caller must ensure compatibility;
             %                   no linting is performed here.
@@ -157,36 +153,22 @@ classdef (Abstract) hierarchy < ana.config.common
             % check scheme
             sch = options.Scheme;
             if ~isempty(sch) && ~isa(sch, 'ana.config.scheme')
-                sch = ana.config.scheme(sch);
+                if ischar(sch) || isstring(sch)
+                    sch = ana.config.scheme.load(sch);
+                else
+                    sch = ana.config.scheme(sch);
+                end
             end
 
-            % check index, load scheme if associated
-            if isempty(index)
-                if ~isempty(sch)
-                    index = sch.index();
+            % Derive navigation from the scheme, never resolve a scheme by index.
+            index = ana.fs.path(index);
+            if ~isempty(sch)
+                declared = sch.index();
+                if isempty(index)
+                    index = declared;
+                elseif ~isempty(declared) && ~(index == declared)
+                    error("ANA:Config:InvalidIndex", "The supplied index differs from the scheme index.")
                 end
-            else
-                index = ana.fs.path(index);
-                if index.isabsolute() 
-                    if isempty(sch) && ~(index == "/")
-                        try
-                            sch = ana.config.scheme.load(index);
-                        catch me
-                            switch (me.identifier)
-                                case 'ANA:Scheme:InvalidIndex'
-                                    error('ANA:Scheme:InvalidIndex', "No scheme was found for index '%s', either rerun ana.config.scheme.scan or use a relative index.", string(index))
-                                otherwise 
-                                    throwAsCaller(me)
-                            end
-                        end
-
-                        sch = ana.config.scheme(sch);
-    
-                        if ~(sch.index() == index)
-                            error("ANA:Config:InvalidIndex", "The schemes index ('%s') deviates from the given index ('%s').", string(sch.index()), string(index))
-                        end
-                    end
-                end                
             end
 
             if ~isempty(index) && (index.isshare() || index.isurl() || index.isalias() || index.Drive)
