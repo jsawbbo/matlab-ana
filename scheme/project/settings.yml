@@ -5,7 +5,7 @@ index: /project/settings
 type: dict
 meta:
     label: Settings
-    comment: |
+    description: |
         FIXME
 config:
     ui: ana.project.ui.settings
