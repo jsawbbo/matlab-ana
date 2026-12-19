@@ -5,26 +5,26 @@ function good = setup(options)
         options.CheckOnly (1,1) logical = false
     end
 
-    % check existing configuration
-    configdir = ana.os.paths('config');
-    configfile = configdir / "internal" / "resources.yml";
-    config = [];
-    if isfile(configfile)
-        config = ana.file.yaml.load(configfile);
-    end
-
-    good = ~isempty(config);
-
-    if good
-        % get "primary"
-        if isfield(config,'primary')
-            primary = config.primary;
-        else
-            good = false;
-        end
-
-        % 
-    end
+    % % check existing configuration
+    % configdir = ana.os.paths('config');
+    % configfile = configdir / "internal" / "resources.yml";
+    % config = [];
+    % if isfile(configfile)
+    %     config = ana.file.yaml.load(configfile);
+    % end
+    % 
+    % good = ~isempty(config);
+    % 
+    % if good
+    %     % get "primary"
+    %     if isfield(config,'primary')
+    %         primary = config.primary;
+    %     else
+    %         good = false;
+    %     end
+    % 
+    %     % 
+    % end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later

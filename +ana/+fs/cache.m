@@ -1,19 +1,32 @@
-classdef cache < handle
+classdef (Sealed) cache < ana.concept.singleton
     %ANA.FS.CACHE       File and meta-data cache.
     %   
-    %
-    %
-    %
+    % FIXME
     %
 
     %% PROPERTIES
     properties (Access = private)
-        Instance = false
         Sql = []
     end
 
     properties(Constant)
         Version = 1
+    end
+
+    %% SINGLETON
+    methods (Access = protected)
+        function [obj,created] = instance(obj)
+            persistent singleton
+
+            if ~any(ishandle(singleton))
+                created = true;
+                obj.self();
+                singleton = obj;
+            else
+                created = false;
+                obj = singleton;
+            end
+        end
     end
 
     %% DATABASE 
@@ -47,7 +60,7 @@ classdef cache < handle
         end
 
         function dbOpen(obj,sql)
-            %DBMIGRATE      Open and migrate database to a newer version if necessary.
+            %DBOPEN     Open and migrate database to a newer version if necessary.
             %
 
             result = sql.fetch('SELECT version FROM db_version');
@@ -64,28 +77,19 @@ classdef cache < handle
         function obj = cache()
             %CACHE          Create a singleton instance of this class.
             %
-            persistent singleton
-            if isempty(singleton)
-                obj.Instance = true;
-                singleton = obj;
-            else
-                obj = singleton;
-            end
-
-            % create or connect sql database
-            if isempty(obj.Sql)
-                cfgdir = ana.os.paths("configdir");
-
-                obj.Sql = ana.db.sqlite(File=cfgdir/"cache.db", ...
-                    AutoCommit=true, ...
-                    OnCreate=@(sql) obj.dbCreate(sql), OnOpen=@(sql) obj.dbOpen(sql));
-            end
-        end
-
-        function delete(obj)
-            %DELETE         Delete this object.
-            if obj.Instance
-                % nothing to be done
+            [obj,instance] = obj.instance();
+            if instance
+                try
+                    % create or connect sql database
+                    cfgdir = ana.os.paths("configdir");
+    
+                    obj.Sql = ana.db.sqlite(File=cfgdir/"cache.db", ...
+                        AutoCommit=true, ...
+                        OnCreate=@(sql) obj.dbCreate(sql), OnOpen=@(sql) obj.dbOpen(sql));
+                catch me
+                    delete(obj)
+                    rethrow(me)
+                end
             end
         end
     end
