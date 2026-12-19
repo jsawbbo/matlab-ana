@@ -33,6 +33,7 @@ classdef scheme
         function res = newcatalog()
             %newcatalog     Helper to create a new catalog entry in the private data.
             res = struct(...
+                    identity = {}, ...
                     index = {}, ...
                     path = {}, ...
                     kind = {}, ...
@@ -46,6 +47,7 @@ classdef scheme
                 what = {}
             end
             res = struct(key=what, ...
+                identity=what, ...
                 meta=what, ...
                 config=what, ...
                 branches=what);
@@ -62,7 +64,7 @@ classdef scheme
                 store = ana.util.shared(struct( ...
                     catalog = ana.config.scheme.newcatalog(), ...
                     tree = ana.config.scheme.newtree(), ...
-                    index = ana.type.dict ...
+                    schemes = ana.type.dict ...
                 ));
 
                 % load catalog
@@ -76,17 +78,18 @@ classdef scheme
                         % generate index
                         for k = 1:numel(store.catalog)
                             item = store.catalog(k);
-                            store.index.(item.index) = ana.fs.path(item.path);
+                            store.schemes.(item.identity) = ana.fs.path(item.path);
                         end
                     catch me
                         store.catalog = ana.config.scheme.newcatalog();
+                        store.schemes = ana.type.dict;
                         warning("ANA:config:invalidSchemeCatalog", ...
                             "Could not load scheme catalog: %s", string(schemecat));
                     end
                 end
 
                 % load config tree
-                configtree = cfgdir / "internal" / "configuration.yml";
+                configtree = cfgdir / "internal" / "index.yml";
                 if configtree.isfile()
                     try
                         store.tree = ana.file.yaml.load(configtree);
@@ -148,13 +151,6 @@ classdef scheme
                         "In %s: scheme metadata must be defined as a mapping.", string(filename));
                 end
 
-                % meta.session
-                if isfield(meta,'session')
-                    if ~islogical(meta.session)
-                        error("ANA:Scheme:InvalidFormat", ...
-                            "In %s: meta.session must be a logical value (true/false).", string(filename));
-                    end
-                end
             end
 
             % check top-level content (may not have 'scheme' and 'version' as keys)
@@ -169,10 +165,10 @@ classdef scheme
                                 key = content(k).key;
                             end
 
-                            if contains(key, {'scheme','version'})
+                            if ismember(string(key), ["scheme","version"])
                                 error("ANA:Scheme:InvalidKey",...
                                     "In %s: top-level key '%s' is forbidden.",...
-                                    string(filename), content(k).key);
+                                    string(filename), key);
                             end
                         end
                     otherwise
@@ -191,7 +187,7 @@ classdef scheme
             priv = ana.config.scheme.private();
             priv.catalog = ana.config.scheme.newcatalog();
             priv.tree = ana.config.scheme.newtree();
-            priv.index = ana.type.dict;
+            priv.schemes = ana.type.dict;
             
             % toolbox directories
             cfgdir = ana.os.paths("configdir");
@@ -224,24 +220,19 @@ classdef scheme
                             kind = 'type';
                         end
 
-                        % index
-                        switch (kind)
-                            case "type"
-                                index = "/" + string(schemefile(numel(toolbox)+2:end));
-                                index = string(index{1}(1:end-4));
+                        % Identity is relative to the scheme directory.
+                        identity = "/" + string(schemefile(numel(toolbox / "scheme")+1:end));
+                        identity = extractBefore(identity, strlength(identity)-3);
 
-                                if isfield(sch,'index')
-                                    warning("ANA:Scheme:InvalidIndex", "Scheme file '%s' is neither a branch nor a configuration, ignoring 'index' entry.",...
-                                        string(schemefile))
-                                    sch = rmfield(sch,'index');
-                                end
-
-                            otherwise
-                                if ~isfield(sch,'index')
-                                    index = "/" + string(schemefile(numel(toolbox)+2:end));
-                                    sch.index = string(index{1}(1:end-4));
-                                end
-                                index = sch.index;
+                        % Only explicitly declared absolute indices enter the tree.
+                        index = "";
+                        if isfield(sch,'index')
+                            if strcmp(kind,'type')
+                                warning("ANA:Scheme:InvalidIndex", "Ignoring index in type scheme '%s'.", identity)
+                                sch = rmfield(sch,'index');
+                            else
+                                index = string(sch.index);
+                            end
                         end
 
                         % meta
@@ -251,7 +242,7 @@ classdef scheme
                         end
 
                         if ~isfield(sch.meta,'label')
-                            p = ana.fs.path(index);
+                            p = ana.fs.path(identity);
                             p = string(p(end));
 
                             sch.meta.label = ana.string.title(p);
@@ -259,13 +250,14 @@ classdef scheme
 
                         % catalog
                         priv.catalog(end+1) = struct(...
+                            identity = identity, ...
                             index = index, ...
                             path = string(schemefile), ...
                             kind = kind, ...
                             meta = sch.meta);
 
                         % index
-                        priv.index.(index) = sch;
+                        priv.schemes.(identity) = sch;
 
                     catch me
                         % FIXME ana.log.error("%s: %!\n", string(schemefile), me);
@@ -274,25 +266,21 @@ classdef scheme
                 end
             end
 
-            % list branches
-            branches = [string([])];
-            for k = 1:numel(priv.catalog)
-                sch = priv.catalog(k);
-
-                switch (sch.kind)
-                    case 'type'
-                        % nothing to be done
-                    otherwise
-                        branches(end+1) = sch.index; %#ok<AGROW>
-                end
+            % Only absolute navigation indices participate in the tree.
+            indices = string({priv.catalog.index});
+            selected = find(startsWith(indices,"/"));
+            [branches, order] = sort(indices(selected));
+            selected = selected(order);
+            if numel(unique(branches)) ~= numel(branches)
+                error("ANA:Scheme:DuplicateIndex", "Duplicate configuration index.")
             end
-            branches = sort(branches);
 
             % assemble hierarchical configuration tree
             stack = {priv.tree};
             for k = 1:numel(branches)
                 name = branches(k);
-                sch = priv.index.(name);
+                identity = priv.catalog(selected(k)).identity;
+                sch = priv.schemes.(identity);
 
                 % current branch key
                 branch = ana.fs.path(name);
@@ -318,6 +306,9 @@ classdef scheme
 
                 % manage stack
                 depth = numel(branch)-1;
+                if depth < 1
+                    error("ANA:Scheme:InvalidIndex", "The root index is reserved.")
+                end
                 
                 while numel(stack) > depth
                     if isempty(stack{end})
@@ -340,6 +331,7 @@ classdef scheme
                 % add leaf/branch
                 node = ana.config.scheme.newtree([]);
                 node.key = key;
+                node.identity = identity;
                 node.meta = meta;
                 node.config = config;
                 node.branches = ana.config.scheme.newtree();
@@ -366,7 +358,7 @@ classdef scheme
                 mkdir(string(internaldir));
             end
 
-            ana.file.yaml.save(cfgdir / "internal" / "configuration.yml", priv.tree);
+            ana.file.yaml.save(cfgdir / "internal" / "index.yml", priv.tree);
             ana.file.yaml.save(cfgdir / "internal" / "schemes.yml", priv.catalog);
         end
 
@@ -379,13 +371,14 @@ classdef scheme
             end
 
             priv = ana.config.scheme.private();
-            if isfield(priv.index, identity)
-                res = priv.index.(identity);
+            if isfield(priv.schemes, identity)
+                res = priv.schemes.(identity);
                 if isa(res, 'ana.config.scheme')
                     return
                 elseif isstruct(res)
                     res = ana.config.scheme(res);
-                    priv.index.(identity) = res;
+                    res.Identity = identity;
+                    priv.schemes.(identity) = res;
                     return
                 elseif isfile(res)
                     if options.Lint
@@ -395,7 +388,7 @@ classdef scheme
                     end
                     res = ana.config.scheme(res);
                     res.Identity = identity;
-                    priv.index.(identity) = res;
+                    priv.schemes.(identity) = res;
                     return
                 end
             end
@@ -404,23 +397,45 @@ classdef scheme
             if ~isempty(regexp(char(identity), '^/[\w-]+(?:/[\w-]+)*$', 'once'))
                 filename = ana.os.paths('toolboxdir') / "scheme" / (extractAfter(string(identity), 1) + ".yml");
                 if isfile(filename)
-                    res = ana.file.yaml.load(filename);
+                    if options.Lint
+                        res = ana.config.scheme.lint(filename);
+                    else
+                        res = ana.file.yaml.load(filename);
+                    end
                     res = ana.config.scheme(res);
                     res.Identity = identity;
-                    if ~isfield(res, 'index') || strcmp(res.index, identity)
-                        priv.index.(identity) = res;
-                        return
-                    end
+                    priv.schemes.(identity) = res;
+                    return
                 end
             end
-            error("ANA:Scheme:InvalidIndex", "Scheme index '%s' is not known - maybe rerun ana.config.scheme.scan().", identity)
+            error("ANA:Scheme:InvalidIndex", "Scheme identity '%s' is not known - maybe rerun ana.config.scheme.scan().", identity)
         end
 
-        function res = has(index)
-            %HAS    Check, if scheme exists by index.
-            %
+        function [tf,identity] = has(index)
+            %HAS    Check an absolute navigation index and return scheme identity.
+            %   Relative indices and the virtual root have no registered identity.
+            tf = false;
+            identity = [];
+            index = ana.fs.path(index);
+            if ~index.isabsolute() || numel(index) < 2
+                return
+            end
+
             priv = ana.config.scheme.private();
-            res = isfield(priv.index, index);
+            branches = priv.tree;
+            for k = 2:numel(index)
+                if isempty(branches)
+                    return
+                end
+                idx = find(string({branches.key}) == string(index(k)),1);
+                if isempty(idx)
+                    return
+                end
+                node = branches(idx);
+                branches = node.branches;
+            end
+            identity = string(node.identity);
+            tf = true;
         end
 
         function res = fields(index)
@@ -437,7 +452,11 @@ classdef scheme
 
             branches = priv.tree;
             for k = 2:numel(index)
-                idx = find([branches.key] == string(index(k)));
+                if isempty(branches)
+                    res = cell(0,1);
+                    return
+                end
+                idx = find(string({branches.key}) == string(index(k)));
 
                 if isempty(idx)
                     res = cell(0,1);
@@ -450,7 +469,7 @@ classdef scheme
             if isempty(branches)
                 res = cell(0,1);
             else
-                res = cellstr([branches.key].');
+                res = cellstr(string({branches.key}).');
             end
         end
     end
