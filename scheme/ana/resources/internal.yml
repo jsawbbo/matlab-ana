@@ -3,25 +3,25 @@ version: "1.0"
 
 type: dict
 meta:
-    comment: |
+    description: >
         This declares the structure of the internal resources database configuration. 
         See usage in ana.resources.setup etal for more information.
 content:
 -   key: primary
     type: url
     meta:
-        comment: |
+        description: >
             Currently active primary database.
 -   key: locations
     type: catalog
     meta:
-        comment: |
+        description: >
             List of known resource database locations.
     content:
     -   key: storage
         type: path
         meta:
-            comment: |
+            description: >
                 Local storage location.
 
 

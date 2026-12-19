@@ -4,7 +4,7 @@ version: "1.0"
 type: category
 meta:
     label: Filesystem category
-    comment: |
+    description: >
         Local storage means storage that is permanently connected to the computing device.
     
         Network storage refers to mounted data volumes permanently attached (such as mapped 
