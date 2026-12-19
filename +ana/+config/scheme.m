@@ -363,7 +363,7 @@ classdef scheme
         end
 
         function res = load(identity,options)
-            %LOAD       Load scheme file index.
+            %LOAD       Load scheme file by identity.
             %
             arguments
                 identity (1,1) string 
