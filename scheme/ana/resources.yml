@@ -41,7 +41,8 @@ content:
     type: list
     meta:
         label: Searchpath
-        description: File-system searchpath (auto-generated from primary and supplemental locations).
+        description: >
+            File-system searchpath (auto-generated from primary and supplemental locations).
     content:
         type: url
 
