@@ -161,7 +161,7 @@ classdef branch < ana.config.hierarchy & ...
             if ~tf && obj.PrivateIndex_.isabsolute()
                 [tf,identity] = ana.config.scheme.has(obj.PrivateIndex_ / name);
                 if tf
-                    sch = ana.config.scheme.load(obj.PrivateIndex_ / name);
+                    sch = ana.config.scheme.load(identity);
                 end
             end
         end
