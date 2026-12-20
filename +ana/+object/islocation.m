@@ -1,7 +1,34 @@
 function [valid,emsg,eid] = islocation(value,options)
-    %ana.object.islocation      Check if 'value' qualifies as a location in object terms.
+    %ana.object.islocation      Check whether a value qualifies as an object location.
     %
-    % FIXME
+    %   valid = ana.object.islocation(value)
+    %   [valid,emsg,eid] = ana.object.islocation(value)
+    %   [...] = ana.object.islocation(value, AllowResolved=true)
+    %
+    %   A location may be an ana.fs.path, ana.type.url or ana.type.urn
+    %   instance, or a textual representation thereof.
+    %
+    %   Filesystem paths must start with an alias unless AllowResolved
+    %   is true (default: false), in which case absolute paths are also
+    %   permitted. Relative filesystem paths are not permitted.
+    %
+    %   Text beginning with "urn:" (case insensitive) is parsed as a URN.
+    %   Other text beginning with a scheme of at least two characters
+    %   followed by a colon is parsed as a URL. Remaining text is parsed
+    %   as a filesystem path. The minimum scheme length distinguishes
+    %   URL schemes from Windows drive letters.
+    %
+    %   Empty locations are not permitted.
+    %
+    %   valid indicates whether the location is admissible. On failure,
+    %   emsg and eid provide the error message and identifier; on success,
+    %   both are empty.
+    %
+    %   Validation concerns the representation of a location only. It
+    %   does not establish accessibility, existence, alias resolution,
+    %   or the identity of the object at that location.
+    %
+    %   See also ana.fs.path, ana.type.url, ana.type.urn.
     %
     arguments
         value 
