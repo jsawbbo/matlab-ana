@@ -1,5 +1,5 @@
-function res = strempty(s)
-    %ana.util.strempty      Check if string (or char array) is empty.
+function res = isempty(s)
+    %ana.string.isempty     Check if string (or char array) is empty.
     %
     arguments
         s string
