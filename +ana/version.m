@@ -11,7 +11,7 @@ function res = version(what)
         case 'string'
             res = RELEASE;
         otherwise
-            res = ana.util.version(RELEASE);
+            res = ana.type.version(RELEASE);
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar

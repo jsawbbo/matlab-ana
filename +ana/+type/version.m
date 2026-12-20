@@ -1,5 +1,5 @@
 classdef version < matlab.mixin.Copyable
-    %ana.util.version Version information
+    %ana.type.version Version information
     %
 
     properties (SetAccess = protected)
@@ -13,7 +13,7 @@ classdef version < matlab.mixin.Copyable
     methods(Hidden)
         function parse(obj,s)
             arguments
-                obj (1,1) ana.util.version;
+                obj (1,1) ana.type.version;
                 s (1,1) string;
             end
 
@@ -33,7 +33,7 @@ classdef version < matlab.mixin.Copyable
         end
 
         function res = compare(a, b)
-            b = ana.util.version(b);
+            b = ana.type.version(b);
             if numel(a.Number) < numel(b.Number)
                 a = copy(a);
                 while numel(a.Number) < numel(b.Number)
@@ -65,7 +65,7 @@ classdef version < matlab.mixin.Copyable
 
             if isempty(value)
                 obj.Number = [0 0];
-            elseif isa(value,'ana.util.version')
+            elseif isa(value,'ana.type.version')
                 obj.Number = value.Number;
                 obj.Tweak = value.Tweak;
             elseif isstring(value) || ischar(value)
@@ -85,7 +85,7 @@ classdef version < matlab.mixin.Copyable
             %STRING   Convert to string.
             %
             arguments
-                obj ana.util.version
+                obj ana.type.version
             end
 
             res = num2cell(obj.Number);
