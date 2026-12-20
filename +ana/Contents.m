@@ -12,7 +12,8 @@
 %
 % Application programming interface (API)
 %
-% Foundational
+% Foundational - General-purpose types, concepts and mechanisms.
+%
 %   ana.concept     - Reusable programming concepts.
 %   ana.db          - Database access.
 %   ana.file        - File format support.
@@ -24,10 +25,17 @@
 %   ana.units       - Physical units.
 %   ana.util        - Miscellaneous utility functions.
 %
-% Infrastructure
+% Infrastructure - Management of ANA's operational environment.
+%
 %   ana.config      - Configuration management.
 %   ana.log         - Logging.
 %   ana.object      - Object management.
 %   ana.project     - Project management.
 %   ana.resources   - Resource management.
 %   ana.ui          - User interface components and dialogs.
+%
+% Analysis (work in progress)
+%   ana.algo        - Analysis algorithms.
+%
+% Experimental (work in progress)
+%   ana.adhoc       - Ad hoc analysis and conversion routines.
