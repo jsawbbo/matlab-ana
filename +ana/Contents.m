@@ -6,9 +6,8 @@
 % General
 %   ana.bootstrap   - Initialize ANA.
 %   ana.default     - Toolbox-wide defaults.
-%   ana.external    - External dependencies.
+%   ana.external    - Initialization of external dependencies.
 %   ana.session     - ANA session management.
-%   ana.todo        - Task management.
 %   ana.version     - Toolbox version information.
 %
 % Application programming interface (API)

@@ -1,9 +1,21 @@
 classdef default
-    %ana.default ANA built-in defaults.
+    %ana.default        ANA built-in defaults.
+    %
+    %  
 
+    %% PUBLIC
     properties (Constant)
         Indentation = 4             % Structured file indentation (such as for YAML).
         YAMLStyle = "block"         % YAML output style ("flow", "block" or "auto").
         Unicode = true              % Use UNICODE features (such as with units).
     end
+
+    %% INTERNAL
+    properties (Constant)
+        BootstrapLimit = 2
+    end
 end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski
