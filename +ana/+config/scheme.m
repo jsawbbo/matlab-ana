@@ -628,6 +628,24 @@ classdef scheme
             res = obj.Scheme.meta;
         end
 
+        function res = rule(obj,key,default)
+            %RULE    Get rule value or supplied default.
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+                key (1,1) string
+                default = []
+            end
+
+            meta = obj.meta();
+
+            if isfield(meta,'rules') && isfield(meta.rules,key)
+                res = meta.rules.(key);
+            else
+                res = default;
+            end
+        end
+
         function res = index(obj)
             %INDEX      Get navigation index.
             %

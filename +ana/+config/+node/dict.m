@@ -110,9 +110,6 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
 
             complete = true;
 
-            % required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
-            % must be handled in parent nodes
-
             % assemble list of keys
             nodes = obj.PrivateData_;
             names = fieldnames(nodes);
@@ -134,7 +131,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                     complete = complete && tmp;
                 else
                     cnt = obj.PrivateScheme_.get(name);
-                    required = ana.util.getfield(cnt.meta(), ["rules","required"]);
+                    required = cnt.rule('required', false);
                     if ~isempty(required) && required
                         complete = false;
                         missing{end+1} = strjoin([key;{name}],'.');

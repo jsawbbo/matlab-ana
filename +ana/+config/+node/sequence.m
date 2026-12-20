@@ -71,7 +71,7 @@ classdef (Abstract) sequence < ana.config.node.base & ana.concept.paren
 
             % check sequence
             if obj.hasscheme()
-                required = ana.util.getfield(obj.PrivateScheme_.meta(), ["rules","required"]);
+                required = obj.PrivateScheme_.rule('required', false);
                 complete = ~(~isempty(required) && required && isempty(obj.PrivateData_));
             end
 

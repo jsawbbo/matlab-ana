@@ -173,8 +173,8 @@ classdef catalog < ana.config.node.table
             end
 
             if isempty(obj) && obj.hasscheme()
-                required = ana.util.getfield(obj.PrivateScheme_.meta(),["rules","required"]);
-                if ~isempty(required) && required
+                required = obj.PrivateScheme_.rule('required', false);
+                if required
                     complete = false;
                     missing{end+1} = strjoin(key,'.');
                     return
