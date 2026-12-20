@@ -1,5 +1,5 @@
 classdef (Sealed) cache < ana.concept.singleton
-    %ANA.FS.CACHE       File and meta-data cache.
+    %ana.fs.cache       File and meta-data cache.
     %   
     % FIXME
     %

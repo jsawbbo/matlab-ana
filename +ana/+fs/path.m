@@ -217,7 +217,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             %UPLUS  Equivalent of string() but with path resolution (see resolve()).
             %
 
-            loc = obj.resolve();
+            loc = obj.resolve(MustExist=false);
             if isempty(loc)
                 error("ANA:Path:NoSuchLocation", "The file '%s' could not be resolved.", string(obj))
             end

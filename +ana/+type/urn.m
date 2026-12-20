@@ -108,6 +108,21 @@ classdef urn
                 res = res + "#" + obj.Fragment;
             end
         end
+
+        function res = isempty(obj)
+            %EMPTY      Check if empty.
+            %
+            arguments
+                obj ana.type.urn
+            end
+
+            res = ana.util.strempty(obj.Scheme) && ...
+                ana.util.strempty(obj.NID) && ...
+                ana.util.strempty(obj.NSS) && ...
+                ana.util.strempty(obj.Resolution) && ...
+                ana.util.strempty(obj.Query) && ...
+                ana.util.strempty(obj.Fragment);
+        end
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar

@@ -105,6 +105,22 @@ classdef url
                         "Unsupported format: %s", options.Format);
             end
         end
+
+        function res = isempty(obj)
+            %EMPTY      Check if empty.
+            %
+            arguments
+                obj ana.type.url
+            end
+
+            res = ana.util.strempty(obj.Scheme) && ...
+                ana.util.strempty(obj.Userinfo) && ...
+                ana.util.strempty(obj.Host) && ...
+                ana.util.strempty(obj.Port) && ...
+                ana.util.strempty(obj.Path) && ...
+                ana.util.strempty(obj.Query) && ...
+                ana.util.strempty(obj.Fragment);
+        end
     end
 
     %% OPERATORS
