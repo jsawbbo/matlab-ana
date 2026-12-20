@@ -16,6 +16,7 @@
 %   ana.concept     - Reusable programming concepts.
 %   ana.db          - Database access.
 %   ana.file        - File format support.
+%   ana.fs          - File system operations.
 %   ana.io          - Input and output utilities.
 %   ana.os          - Operating system interfaces.
 %   ana.string      - String manipulation.
@@ -25,15 +26,8 @@
 %
 % Infrastructure
 %   ana.config      - Configuration management.
-%   ana.fs          - File system and storage management.
 %   ana.log         - Logging.
 %   ana.object      - Object management.
 %   ana.project     - Project management.
 %   ana.resources   - Resource management.
 %   ana.ui          - User interface components and dialogs.
-%
-% Analysis
-%   ana.algo        - Analysis algorithms.
-%
-% Experimental
-%   ana.adhoc       - Ad hoc analysis and conversion routines.
