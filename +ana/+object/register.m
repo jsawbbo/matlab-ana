@@ -1,5 +1,5 @@
-function register(uuid_or_doi, varargin)
-    %ana.object.register        Register a persistent object.
+function register(uuid, varargin)
+    %ana.object.register        Register a persistent object by UUID.
     %
     % Reserved for future implementation.
     %

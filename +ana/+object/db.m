@@ -48,9 +48,8 @@ classdef (Sealed) db < ana.concept.singleton
             % Create object-location mapping
             sql.execute(...
                 "CREATE TABLE objects (" + ...
-                "    uuid     TEXT NOT NULL," + ...
-                "    location TEXT NOT NULL," + ...
-                "    PRIMARY KEY (uuid, location)" + ...
+                "    uuid     TEXT PRIMARY KEY NOT NULL," + ...
+                "    location TEXT NOT NULL" + ...
                 ");");
         end
 
@@ -118,39 +117,14 @@ classdef (Sealed) db < ana.concept.singleton
             end
 
             % check location
-            location = string(location);
-
-            if ~isscalar(location) || ismissing(location) || strlength(location) == 0
-                error("ANA:Object:InvalidLocation", ...
-                    "Location must specify a single, nonempty path, URL or URN.")
+            [valid,emsg,eid] = ana.object.islocation(location,AllowResolved=options.AllowResolved);
+            if ~valid
+                error(eid,emsg)
             end
-            
-            if ~isscalar(location) || ismissing(location) || strlength(location) == 0
-                error("ANA:Object:InvalidLocation", ...
-                    "Location must be a nonempty scalar string.")
-            end
-
-            if startsWith(location, "urn:", IgnoreCase=true)
-                location = ana.type.urn(location);
-            elseif ~isempty(regexp(location, '^[a-zA-Z][a-zA-Z0-9+.-]*://', 'once'))
-                location = ana.type.url(location);
-            else
-                location = ana.fs.path(location);
-
-                if ~location.isalias()
-                    if ~location.isabsolute()
-                        error("ANA:Object:InvalidLocation", ...
-                            "Location cannot be a relative path.")
-                    elseif ~options.AllowResolved
-                        error("ANA:Object:InvalidLocation", ...
-                            "Location must start with an alias.")
-                    end
-                end
-            end            
 
             % insert into or update database
             obj.Sql.execute(...
-                "INSERT OR REPLACE INTO objects (uuid,location) VALUES (?, ?)", ...
+                "INSERT OR REPLACE INTO objects (uuid,location) VALUES (?, ?);", ...
                 string(uuid), string(location));
         end
     end
