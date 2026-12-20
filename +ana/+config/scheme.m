@@ -750,7 +750,7 @@ classdef scheme
                 description = strrep(meta.description, sprintf('\r'), '');
                 lines = strsplit(description, '\n', CollapseDelimiters=false);
 
-                if strlength(lines(end)) == 0
+                if ~ana.string.hastext(lines(end))
                     lines = lines(1:end-1);
                 end
 

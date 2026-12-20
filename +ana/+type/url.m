@@ -56,17 +56,17 @@ classdef url
 
             switch (options.Format)
                 case {'url','default'}
-                    if ~ana.util.strempty(obj.Scheme)
+                    if ana.string.hastext(obj.Scheme)
                         res = string(obj.Scheme) + ":";
                     else
                         res = "";
                     end
         
                     % authority
-                    if ~ana.util.strempty(obj.Host)
+                    if ana.string.hastext(obj.Host)
                         res = res + "//";
                     
-                        if ~ana.util.strempty(obj.Userinfo)
+                        if ana.string.hastext(obj.Userinfo)
                             res = res + string(obj.Userinfo) + "@";
                         end
         
@@ -78,18 +78,18 @@ classdef url
                     end
         
                     % path, query, fragment
-                    if ~ana.util.strempty(obj.Path)
-                        if ~ana.util.strempty(obj.Host)
+                    if ana.string.hastext(obj.Path)
+                        if ana.string.hastext(obj.Host)
                             res = res + "/";
                         end
                         res = res + obj.Path;
                     end
         
-                    if ~ana.util.strempty(obj.Query)
+                    if ana.string.hastext(obj.Query)
                         res = res + "?" + string(obj.Query);
                     end
         
-                    if ~ana.util.strempty(obj.Fragment)
+                    if ana.string.hastext(obj.Fragment)
                         res = res + "#" + string(obj.Fragment);
                     end
                 case 'scp'
@@ -118,13 +118,13 @@ classdef url
                 return
             end
             
-            res = ana.util.strempty(obj.Scheme) && ...
-                ana.util.strempty(obj.Userinfo) && ...
-                ana.util.strempty(obj.Host) && ...
-                ana.util.strempty(obj.Port) && ...
-                ana.util.strempty(obj.Path) && ...
-                ana.util.strempty(obj.Query) && ...
-                ana.util.strempty(obj.Fragment);
+            res = ~ana.string.hastext(obj.Scheme) && ...
+                ~ana.string.hastext(obj.Userinfo) && ...
+                ~ana.string.hastext(obj.Host) && ...
+                isempty(obj.Port) && ...
+                ~ana.string.hastext(obj.Path) && ...
+                ~ana.string.hastext(obj.Query) && ...
+                ~ana.string.hastext(obj.Fragment);
         end
     end
 
@@ -204,7 +204,7 @@ classdef url
                         end
 
                         parts = regexp(rest, '/', 'split', 'once');
-                        assert((numel(parts) == 2) || (strlength(parts(1)) > 0), "invalid url");
+                        assert((numel(parts) == 2) || ana.string.hastext(parts(1)), "invalid url");
                     end
 
                     authority = parts(1);

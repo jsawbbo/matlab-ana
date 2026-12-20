@@ -33,7 +33,7 @@ function data = parse(content)
             if isempty(header) || isempty(strtrim(header{1}))
                 error("ANA:ini:InvalidSection", "Invalid section on line %d.", lineNumber);
             end
-            if section ~= ""
+            if ana.string.hastext(section)
                 data.(section) = entries;
             else
                 data = entries;
@@ -77,7 +77,7 @@ function data = parse(content)
         entries.(key) = value;
     end
 
-    if section == ""
+    if ~ana.string.hastext(section)
         data = entries;
     else
         data.(section) = entries;

@@ -95,7 +95,7 @@ classdef testurl < matlab.unittest.TestCase
             u = ana.type.url(feval(textType, original));
             testCase.verifyEqual(string(u.Path), "a");
             testCase.verifyEqual(string(u.Query), "q=1&name=a%20b");
-            testCase.verifyTrue(ana.util.strempty(u.Fragment));
+            testCase.verifyFalse(ana.string.hastext(u.Fragment));
             testCase.verifyEqual(string(u), original);
         end
 
@@ -103,7 +103,7 @@ classdef testurl < matlab.unittest.TestCase
             original = "https://example.org/a#section";
             u = ana.type.url(feval(textType, original));
             testCase.verifyEqual(string(u.Path), "a");
-            testCase.verifyTrue(ana.util.strempty(u.Query));
+            testCase.verifyFalse(ana.string.hastext(u.Query));
             testCase.verifyEqual(string(u.Fragment), "section");
             testCase.verifyEqual(string(u), original);
         end
@@ -142,7 +142,7 @@ classdef testurl < matlab.unittest.TestCase
         function emptyAuthority(testCase, textType)
             u = ana.type.url(feval(textType, "file:///a/path"));
             testCase.verifyEqual(string(u.Scheme), "file");
-            testCase.verifyTrue(ana.util.strempty(u.Host));
+            testCase.verifyFalse(ana.string.hastext(u.Host));
             testCase.verifyEqual(string(u.Path), "/a/path");
             testCase.verifyEqual(string(u), "file:/a/path");
         end
@@ -150,14 +150,14 @@ classdef testurl < matlab.unittest.TestCase
         function queryWithoutPath(testCase, textType)
             u = ana.type.url(feval(textType, "https://example.org?q=1"));
             testCase.verifyEqual(string(u.Host), "example.org");
-            testCase.verifyTrue(ana.util.strempty(u.Path));
+            testCase.verifyFalse(ana.string.hastext(u.Path));
             testCase.verifyEqual(string(u.Query), "q=1");
         end
 
         function fragmentWithoutPath(testCase, textType)
             u = ana.type.url(feval(textType, "https://example.org#section"));
             testCase.verifyEqual(string(u.Host), "example.org");
-            testCase.verifyTrue(ana.util.strempty(u.Path));
+            testCase.verifyFalse(ana.string.hastext(u.Path));
             testCase.verifyEqual(string(u.Fragment), "section");
         end
 

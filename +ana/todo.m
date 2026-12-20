@@ -27,7 +27,7 @@ function todo(folder)
 
     fullPath = mfilename('fullpath');              % e.g., /path/to/toolbox/+ana/todo
     
-    if isempty(folder) || (strlength(folder) == 0)
+    if ~ana.string.hastext(folder)
         % Determine the root directory (parent of the directory containing this file)
         [packageDir, ~, ~] = fileparts(fullPath);  % /path/to/toolbox/+ana
         [rootDir, ~, ~] = fileparts(packageDir);   % /path/to/toolbox

@@ -103,7 +103,7 @@ classdef (Sealed) cache < ana.concept.singleton
                 id (1,1) string = ""
             end
 
-            if isempty(id) || (strlength(id) == 0)
+            if ~ana.string.hastext(id)
                 result = obj.Sql.fetch(...
                     "SELECT * FROM file_cache");
             else

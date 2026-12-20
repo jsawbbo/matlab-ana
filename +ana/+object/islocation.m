@@ -61,10 +61,10 @@ function [valid,emsg,eid] = islocation(value,options)
                 % good
             case 'ana.type.url'
                 if ~isempty(value)
-                    if ana.util.strempty(value.Scheme)
+                    if ~ana.string.hastext(value.Scheme)
                         value = ana.fs.path(value.Path);
                     elseif strcmpi(value.Scheme,"file")
-                        if ana.util.strempty(value.Host) || strcmpi(value.Host,"localhost")
+                        if ~ana.string.hastext(value.Host) || strcmpi(value.Host,"localhost")
                             value = ana.fs.path(value.Path);
                         else
                             value = ana.fs.path("//" + value.Host + "/" + value.Path);
@@ -91,7 +91,7 @@ function [valid,emsg,eid] = islocation(value,options)
                 end
             case {'char','string'}
                 value = string(value);
-                if ismissing(value) || strlength(value) == 0
+                if ~ana.string.hastext(value)
                     valid = false;
                     emsg = "Empty or missing locations are disallowed.";
                     eid = "ANA:Object:InvalidLocation";

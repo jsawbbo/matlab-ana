@@ -29,7 +29,7 @@ classdef sqlite < ana.db.sql
                 options.OnOpen = @(sql) []
             end
 
-            if ~isempty(options.File) && (strlength(options.File) > 0)
+            if ana.string.hastext(options.File)
                 obj.connect(options.File, ...
                     AutoCommit=options.AutoCommit, ...
                     OnCreate=options.OnCreate, OnOpen=options.OnOpen);

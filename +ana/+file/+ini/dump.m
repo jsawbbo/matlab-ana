@@ -44,7 +44,7 @@ end
 
 function lines = writeEntry(key, values)
     %WRITEENTRY  Emit one setting line for each occurrence of a key.
-    if key == "" || key ~= strip(key) || ...
+    if ~ana.string.hastext(key) || key ~= strip(key) || ...
             ~isempty(regexp(char(key), '[=#;\[\]\r\n\x00]', 'once'))
         error("ANA:ini:InvalidKey", "Invalid key '%s'.", key);
     end

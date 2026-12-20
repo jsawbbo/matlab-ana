@@ -54,7 +54,7 @@ function s = paths(what)
                     s = fullfile(getenv('HOME'), 'Library', 'Application Support');
                 elseif isunix
                     s = fullfile(getenv('XDG_CONFIG_HOME'));
-                    if strlength(s) == 0
+                    if ~ana.string.hastext(s)
                         s = fullfile(getenv('HOME'), '.config');
                     end
                 else
@@ -97,7 +97,7 @@ function s = paths(what)
                     s = fullfile(getenv('HOME'), '.cache');
                 elseif isunix
                     s = fullfile(getenv('XDG_CACHE_HOME'));
-                    if strlength(s) == 0
+                    if ~ana.string.hastext(s)
                         s = fullfile(getenv('HOME'), '.cache');
                     end
                 else

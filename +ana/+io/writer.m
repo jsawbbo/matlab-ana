@@ -58,7 +58,7 @@ classdef writer < handle
     methods(Access = private)
         function emit(obj, text)
             text = string(text);
-            if strlength(text) == 0
+            if ~ana.string.hastext(text)
                 return
             end
         
@@ -67,7 +67,7 @@ classdef writer < handle
                 lines = strsplit(text, '\n', CollapseDelimiters=false);
         
                 for k = 1:numel(lines)
-                    if obj.AtLineStart_ && strlength(lines(k)) > 0
+                    if obj.AtLineStart_ && ana.string.hastext(lines(k))
                         obj.emit_(prefix);
                     end
         
@@ -76,7 +76,7 @@ classdef writer < handle
                     if k < numel(lines)
                         obj.emit_(newline);
                         obj.AtLineStart_ = true;
-                    elseif strlength(lines(k)) > 0
+                    elseif ana.string.hastext(lines(k))
                         obj.AtLineStart_ = false;
                     end
                 end
@@ -125,7 +125,7 @@ classdef writer < handle
 
             obj.Indentation = options.Indentation;
 
-            if ~ana.util.strempty(options.File)
+            if ana.string.hastext(options.File)
                 if options.Append
                     permission = 'a';
                 else

@@ -277,7 +277,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                     end
                 end
 
-                if isempty(pathname) || (strlength(pathname) == 0)
+                if ~ana.string.hastext(pathname)
                     obj.Drive = false;
                     obj.Parts = string({});
                     if ~isempty(options.Category)
@@ -291,7 +291,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 end
    
                 obj.Parts = regexp(string(pathname),'[/\\]+','split');
-                if ana.util.strempty(obj.Parts(end))
+                if ~ana.string.hastext(obj.Parts(end))
                     obj.Parts = obj.Parts(1:end-1); % trailing path separator
                 end
 
@@ -309,7 +309,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                     obj.Parts(1) = upper(obj.Parts(1));
                 end
     
-                if (numel(obj.Parts) == 2) && ana.util.strempty(obj.Parts(end))
+                if (numel(obj.Parts) == 2) && ~ana.string.hastext(obj.Parts(end))
                     obj.Parts = obj.Parts(1);
                 end
             end
@@ -372,7 +372,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 if obj.Drive
                     res = true;
                 else
-                    res = ana.util.strempty(obj.Parts(1)) || obj.isshare();
+                    res = ~ana.string.hastext(obj.Parts(1)) || obj.isshare();
                 end
             end
         end
