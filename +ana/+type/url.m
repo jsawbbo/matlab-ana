@@ -113,6 +113,11 @@ classdef url
                 obj ana.type.url
             end
 
+            if ~isscalar(obj)
+                res = builtin('isempty',obj);
+                return
+            end
+            
             res = ana.util.strempty(obj.Scheme) && ...
                 ana.util.strempty(obj.Userinfo) && ...
                 ana.util.strempty(obj.Host) && ...

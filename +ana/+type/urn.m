@@ -116,6 +116,11 @@ classdef urn
                 obj ana.type.urn
             end
 
+            if ~isscalar(obj)
+                res = builtin('isempty',obj);
+                return
+            end
+            
             res = ana.util.strempty(obj.Scheme) && ...
                 ana.util.strempty(obj.NID) && ...
                 ana.util.strempty(obj.NSS) && ...

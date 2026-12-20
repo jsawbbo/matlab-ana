@@ -40,8 +40,14 @@ function [valid,emsg,eid] = islocation(value,options)
     eid = [];
 
     switch (class(value))
-        case {'ana.type.url','ana.type.urn'}
+        case 'ana.type.urn'
             % good
+        case 'ana.type.url'
+            if isempty(obj.Scheme) || obj.Scheme == "file"
+                [valid,emsg,eid] = ana.object.islocation(...
+                    ana.fs.path(value.Path), ...
+                    AllowResolved=options.AllowResolved);
+            end
         case {'ana.fs.path'}
             if ~value.isalias()
                 if ~value.isabsolute()
