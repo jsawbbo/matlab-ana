@@ -18,7 +18,9 @@ function [valid,emsg,eid] = islocation(value,options)
     %   as a filesystem path. The minimum scheme length distinguishes
     %   URL schemes from Windows drive letters.
     %
-    %   Empty locations are not permitted.
+    %   A location must represent a single, nonempty entity. Scheme-less
+    %   URLs and file URLs are subject to the filesystem path restrictions.
+    %   Network shares are also subject to these restrictions.
     %
     %   valid indicates whether the location is admissible. On failure,
     %   emsg and eid provide the error message and identifier; on success,
@@ -39,32 +41,64 @@ function [valid,emsg,eid] = islocation(value,options)
     emsg = [];
     eid = [];
 
-    switch (class(value))
-        case 'ana.type.urn'
-            % good
-        case 'ana.type.url'
-            if isempty(obj.Scheme) || obj.Scheme == "file"
-                [valid,emsg,eid] = ana.object.islocation(...
-                    ana.fs.path(value.Path), ...
-                    AllowResolved=options.AllowResolved);
-            end
-        case {'ana.fs.path'}
-            if ~value.isalias()
-                if ~value.isabsolute()
-                    valid = false;
-                    emsg = "Location cannot be a relative path.";
-                    eid = "ANA:Object:InvalidLocation";
-                elseif ~options.AllowResolved
-                    valid = false;
-                    emsg = "Location must start with an alias.";
-                    eid = "ANA:Object:InvalidLocation";
+    % Paths have component-based size semantics, not object-array semantics.
+    if (isstring(value) || isa(value,'ana.type.url') || ...
+            isa(value,'ana.type.urn')) && ~isscalar(value)
+        valid = false;
+        emsg = "Location must specify a single path, URL or URN.";
+        eid = "ANA:Object:InvalidLocation";
+        return
+    elseif ischar(value) && ~isempty(value) && ~isrow(value)
+        valid = false;
+        emsg = "Location must specify a single path, URL or URN.";
+        eid = "ANA:Object:InvalidLocation";
+        return
+    end
+
+    try
+        switch class(value)
+            case 'ana.type.urn'
+                % good
+            case 'ana.type.url'
+                if ~isempty(value)
+                    if ana.util.strempty(value.Scheme)
+                        value = ana.fs.path(value.Path);
+                    elseif strcmpi(value.Scheme,"file")
+                        if ana.util.strempty(value.Host) || strcmpi(value.Host,"localhost")
+                            value = ana.fs.path(value.Path);
+                        else
+                            value = ana.fs.path("//" + value.Host + "/" + value.Path);
+                        end
+                    elseif strcmpi(value.Scheme,"share")
+                        value = ana.fs.path("//" + value.Host + "/" + value.Path);
+                    end
+                    if isa(value,'ana.fs.path')
+                        [valid,emsg,eid] = ana.object.islocation(value, ...
+                            AllowResolved=options.AllowResolved);
+                    end
                 end
-            end
-        case {'char','string'}
-            try
+            case 'ana.fs.path'
+                if ~isempty(value) && ~value.isalias()
+                    if ~value.isabsolute()
+                        valid = false;
+                        emsg = "Location cannot be a relative path.";
+                        eid = "ANA:Object:InvalidLocation";
+                    elseif ~options.AllowResolved
+                        valid = false;
+                        emsg = "Location must start with an alias.";
+                        eid = "ANA:Object:InvalidLocation";
+                    end
+                end
+            case {'char','string'}
                 value = string(value);
-        
-                if startsWith(value, "urn:", IgnoreCase=true)
+                if ismissing(value) || strlength(value) == 0
+                    valid = false;
+                    emsg = "Empty or missing locations are disallowed.";
+                    eid = "ANA:Object:InvalidLocation";
+                    return
+                end
+
+                if startsWith(value,"urn:",IgnoreCase=true)
                     value = ana.type.urn(value);
                 elseif ~isempty(regexp(value, ...
                         '^[a-zA-Z][a-zA-Z0-9+.-]+:', 'once'))
@@ -72,24 +106,27 @@ function [valid,emsg,eid] = islocation(value,options)
                 else
                     value = ana.fs.path(value);
                 end
-        
+
                 [valid,emsg,eid] = ana.object.islocation(value, ...
                     AllowResolved=options.AllowResolved);
-            catch me
+            otherwise
                 valid = false;
-                emsg = me.message;
-                eid = me.identifier;
-            end
-        otherwise
-            valid = false;
-            emsg = "Unrecognized type.";
-            eid = "ANA:Object:InvalidLocation";
-            return
-    end
+                emsg = "Unrecognized type.";
+                eid = "ANA:Object:InvalidLocation";
+                return
+        end
 
-    if valid && isempty(value)
+        if valid && isempty(value)
+            valid = false;
+            emsg = "Empty locations are disallowed.";
+            eid = "ANA:Object:InvalidLocation";
+        end
+    catch me
         valid = false;
-        emsg = "Empty locations are disallowed.";
-        eid = "ANA:Object:InvalidLocation";
+        emsg = me.message;
+        eid = me.identifier;
+        if isempty(eid)
+            eid = "ANA:Object:InvalidLocation";
+        end
     end
 end
