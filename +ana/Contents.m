@@ -10,7 +10,7 @@
 %% Development and maintenance
 %   ana.bootstrap   - Initialize ANA.
 %   ana.default     - Toolbox-wide defaults.
-%   ana.external    - Initialization of external dependencies.
+%   ana.external    - Manage external dependencies.
 %   ana.todo        - Development task management.
 %
 %% Application programming interface (API)
