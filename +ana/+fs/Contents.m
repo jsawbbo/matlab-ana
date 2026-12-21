@@ -1,19 +1,31 @@
 % File-system tools.
 %
-% <a href="matlab:help ana.fs.path">path</a> - Canonical representation of a file path or URL.
-% <a href="matlab:help ana.fs.path.separator">path.separator</a> - Canonical path separator.
-% <a href="matlab:help ana.fs.pwd">pwd</a> - Get current working folder.
+% Paths
+%   path             - Represent a hierarchical path independently of the
+%                      operating system.
+%   <a href="matlab:help ana.fs.path.separator">path.separator</a>   - Canonical path separator ('/').
+%   pwd              - Return the current working directory as an ana.fs.path.
+%   canonicalize     - Normalize separators in path text.
 %
-% <a href="matlab:help ana.fs.storage">storage</a> - Storage search path.
-% <a href="matlab:help ana.fs.cache">cache</a> - File and meta-data cache.
+% Search and storage
+%   find             - Find files matching a regular expression in a directory.
+%   searchpath       - Maintain an ordered list of search locations.
+%   category         - Classify storage locations by availability and access.
+%   cache            - Cache files and metadata.
 %
-% <a href="matlab:help ana.fs.canonicalize">canonicalize</a> - Canonicalize a path (string representation).
-% <a href="matlab:help ana.fs.searchpath">searchpath</a> - Simple search path.
-% <a href="matlab:help ana.fs.find">find</a> - Find files in a directory.
+% Aliases
+%   alias            - Refer to storage locations by name across systems.
+%   <a href="matlab:help ana.fs.alias.expand">alias.expand</a>     - Expand an alias into candidate paths.
+%   <a href="matlab:help ana.fs.alias.locate">alias.locate</a>     - Return the first existing candidate path or [].
+%   <a href="matlab:help ana.fs.alias.collapse">alias.collapse</a>   - Replace a matching path prefix with an alias.
 %
-% Details
+% An empty path, ana.fs.path(), has no components. Use ana.fs.path(".")
+% for the current working directory and ana.fs.path("/") for the root.
+%
+% An alias can identify a single location or an ordered search path.
+% For example, to find a file under the configured storage locations:
+%
+%   p = ana.fs.path("{storage}/data/example.tif");
+%   file = ana.fs.alias.locate(p);
+%
 % 
-% ANA's file system tools are mainly geared to provide transparent access to files via
-% operating- and host-system agnostic compatible file names. 
-%
-
