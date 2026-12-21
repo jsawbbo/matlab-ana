@@ -29,14 +29,17 @@ classdef (Abstract, HandleCompatible) paren < matlab.mixin.indexing.RedefinesPar
 
     methods (Abstract, Access=protected)
         %DOPARENGET Return the selected value for the supplied subscripts.
+        %
         %   Return a single value representing the whole selection, even
         %   when multiple elements are selected. Its type and shape determine
         %   how subsequent indexing behaves. The mixin can call this hook
         %   while determining comma-separated list length, so reading a
         %   selection should have no side effects.
+        %
         value = doParenGet(obj, indices)
 
         %DOPARENSET Assign a value to the supplied subscripts.
+        %
         %   A direct assignment passes the right-hand side. A chained
         %   assignment passes the modified selection returned by doParenGet.
         %   Accept that representation for the same subscripts. For example,
@@ -45,14 +48,17 @@ classdef (Abstract, HandleCompatible) paren < matlab.mixin.indexing.RedefinesPar
         %   an existing child handle, the chained operation may already have
         %   updated it in place. Preserve its identity when writing it back.
         %   Return the updated container so changes persist for value classes.
+        %
         obj = doParenSet(obj, indices, value)
 
         %DOPARENDELETE Remove the elements at the supplied subscripts.
+        %
         %   This hook handles direct deletion, such as obj(i) = []. The
         %   subclass defines which selections can be removed and how removal
         %   changes the container's shape. A deletion within a selection,
         %   such as obj(i).items(j) = [], instead writes the modified
         %   selection back through doParenSet. Return the updated container.
+        %
         obj = doParenDelete(obj, indices)
     end
 
