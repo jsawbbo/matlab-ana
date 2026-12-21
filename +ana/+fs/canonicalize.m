@@ -1,9 +1,14 @@
 function s = canonicalize(s)
-    %ana.fs.canonicalize       Canonicalize a path (string representation).
+    %ana.fs.canonicalize       Normalize path separators in text.
     %
-    % ANA internally only uses POSIX notation (ie. a forward slash) to separate 
-    % path elements (note, that, Windows understands forward slashes as path
-    % separators).
+    % Replace each consecutive sequence of forward or backward slashes
+    % with a single forward slash, ANA's canonical path separator.
     %
+    % This is a textual operation. It does not resolve aliases, relative
+    % components or symbolic links, or check whether a location exists.
+    % Leading double separators of network share paths are also collapsed.
+    %
+    % See also: ana.fs.path
+
     s = regexprep(s, '[\\/]+', '/');
 end
