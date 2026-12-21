@@ -1,6 +1,23 @@
 classdef sqlite < ana.db.sql
-    %ANA.DB.SQLITE      SQLite database handling.
+    %ana.db.sqlite      Open or create a SQLite database and execute SQL.
     %
+    % Handle wrapper around MATLAB's SQLite connection. Construct with
+    % File=filename to connect immediately, or call connect() later.
+    % Connections are configured for WAL journaling, foreign keys,
+    % NORMAL synchronous mode and a 1000 ms busy timeout.
+    %
+    % Example:
+    %   db = ana.db.sqlite(File="example.db");
+    %   db.execute("CREATE TABLE IF NOT EXISTS items (id INTEGER)");
+    %   db.execute("INSERT INTO items VALUES (?)", 42);
+    %   rows = db.fetch("SELECT * FROM items WHERE id = ?", 42);
+    %
+    % fetch and execute use textual placeholder substitution (see
+    % ana.db.sql), not prepared statements. Both retry busy/locked
+    % errors with exponential backoff and jitter, up to ten attempts.
+    % The connection is closed when the wrapper is deleted.
+    %
+    % See also: ana.db.sql
 
     %% PROPERTIES
     properties (Access = private)
@@ -18,9 +35,9 @@ classdef sqlite < ana.db.sql
             %
             % Options:
             %   File <file-name>            Open or create data-base with given file name.
-            %   AutoCommit <boolean>        Auto-commit insertions (default: true).
-            %   OnCreate <function>         Execute function when database is created.
-            %   OnOpen <function>           Execute function when database exists.
+            %   AutoCommit <boolean>        Enable automatic commits (default: true).
+            %   OnCreate <function>         Callback receiving the wrapper after creation.
+            %   OnOpen <function>           Callback receiving the wrapper after opening.
             %
             arguments
                 options.File (1,1) string = ''
@@ -37,7 +54,7 @@ classdef sqlite < ana.db.sql
         end
 
         function delete(obj)
-            %DELETE     Destroy object.
+            %DELETE     Close the underlying connection if open.
             %
             if ~isempty(obj.Sql) && isopen(obj.Sql)
                 close(obj.Sql);
@@ -48,14 +65,18 @@ classdef sqlite < ana.db.sql
     %% PUBLIC
     methods
         function exists = connect(obj, dbfile, options)
-            %CONNECT    Connect to SQL database.
+            %CONNECT    Open an existing SQLite database or create a new one.
             %
             % Syntax:
             %   exists = obj.connect(filename);
             %   exists = obj.connect(filename, options...);
             %
             % Options:
-            %   AutoCommit <boolean>        Auto-commit insertions (default: true).
+            %   AutoCommit <boolean>        Enable automatic commits (default: true).
+            %
+            %   OnCreate <function>         Callback after creation.
+            %   OnOpen <function>           Callback after opening.
+            % Both callbacks receive this wrapper after connection setup.
             %
             % Returns:
             %   true if database existed, false if it was created.
@@ -106,8 +127,10 @@ classdef sqlite < ana.db.sql
         end
 
         function result = fetch(obj, fmt, varargin)
-            %FETCH      Query SQL database (with placeholder format).
-            %
+            %FETCH      Execute a query and return MATLAB SQLite query results.
+            %   result = obj.fetch(sql, values...)
+            % Values replace question marks in SQL text in input order.
+            % Busy/locked errors are retried; other errors propagate.
 
             query = obj.statement(fmt,varargin{:});
 
@@ -148,8 +171,10 @@ classdef sqlite < ana.db.sql
         end
 
         function execute(obj,fmt,varargin)
-            %EXECUTE    Execute SQL command (with placeholder format).
-            %
+            %EXECUTE    Execute SQL without returning query results.
+            %   obj.execute(sql, values...)
+            % Values replace question marks in SQL text in input order.
+            % Busy/locked errors are retried; other errors propagate.
 
             query = obj.statement(fmt,varargin{:});
 
