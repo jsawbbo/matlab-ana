@@ -10,7 +10,9 @@ classdef urn
     %
     %   NID is the namespace identifier. NSS is the namespace-specific
     %   string, including any embedded colons or slashes. Components
-    %   retain their spelling and percent escapes without delimiters.
+    %   retain their spelling and percent escapes without delimiters,
+    %   except that Scheme and NID are normalized to lowercase.
+    %   A UUID object is converted to a URN in the uuid namespace.
     %   Absent components are [], whereas a trailing # gives Fragment = "".
     %
     %   Parsing checks generic syntax only. Namespace registration and
