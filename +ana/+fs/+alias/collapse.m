@@ -1,11 +1,25 @@
 function resolved = collapse(path,options)
     %ana.fs.alias.collapse      Collapse a path to its alias form.
     %
-    % FIXME
-    % 
+    % resolved = ana.fs.alias.collapse(path) replaces matching leading
+    % components of path with an alias of the form {name}, using the
+    % aliases defined in the current session. The remaining path
+    % components are retained.
+    %
+    % The first matching alias location is used. The procedure is
+    % repeated until no further match is found, allowing nested aliases
+    % to be collapsed. If no location matches, path is returned unchanged.
+    %
+    % Collapsed paths have category ana.fs.category.local. The category
+    % of the corresponding location is restored upon expansion.
+    %
+    % resolved = ana.fs.alias.collapse(path, Aliases=aliases) uses the
+    % supplied aliases instead of the session aliases. Aliases are
+    % provided as a struct or ana.type.dict mapping alias names to cell
+    % arrays of locations. An empty value selects the session aliases.
+    %
     % See: ana.fs.alias.expand
 
-    %TODO: ana.fs.alias.collapse documentation
     arguments (Input)
         path ana.fs.path        % The path to collapse.
         options.Aliases = []    % Aliases (internally used for unit tests).
