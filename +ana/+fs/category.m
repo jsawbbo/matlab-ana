@@ -15,7 +15,7 @@ classdef category
     %
     enumeration
         local       % Storage that is permanently connected to the host (usually the default).
-        network     % Storage that is provided via network to the host (such as Windows network drives or NTFS).
+        network     % Storage that is provided via network to the host (such as Windows network drives or NFS).
         external    % External storage device (such as a pluggable hard-disk).
         remote      % Remote storage (such as cloud services).
     end
