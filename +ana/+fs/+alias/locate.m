@@ -1,13 +1,26 @@
 function resolved = locate(path,options)
-    %ana.fs.alias.locate      Locate a file.
+    %ana.fs.alias.locate      Locate the first existing path for an alias.
     %
-    % FIXME
-    %   
-    % See: ana.fs.alias.expand
+    % Syntax:
+    %   resolved = ana.fs.alias.locate(path)
+    %   resolved = ana.fs.alias.locate(path, Aliases=aliases)
+    %
+    % Expand the leading alias component of path using ana.fs.alias.expand
+    % and check the resulting candidate paths for existence in expansion
+    % order.
+    %
+    % Returns the first existing candidate as an ana.fs.path instance,
+    % or [] if none exists, the alias is undeclared, or path does not
+    % start with an alias.
+    %
+    % By default, aliases are obtained from ana.session().Aliases.
+    % The Aliases option supplies an alternative mapping, as described
+    % in ana.fs.alias.expand.
+    %
+    % See also: ana.fs.alias.expand, ana.fs.alias.collapse
 
-    %TODO: ana.fs.alias.locate documentation
     arguments 
-        path ana.fs.path            % The path to expand.
+        path ana.fs.path            % The alias path to locate.
         options.Aliases = []        % Aliases (internally used for unit tests).
     end
     
