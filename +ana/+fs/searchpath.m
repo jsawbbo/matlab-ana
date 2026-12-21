@@ -1,17 +1,22 @@
 classdef searchpath < matlab.mixin.indexing.RedefinesBrace & matlab.mixin.indexing.RedefinesParen
-    %ana.fs.searchpath      Simple search path.
+    %ana.fs.searchpath      Ordered list of file-system search locations.
     %
-    %   Trivial implementation of search path using internal cell.
+    % Construct a search path from individual locations or cell arrays of
+    % locations. Entries are stored as ana.fs.path instances.
     %
-    %   Example:
-    %       sp = ana.fs.searchpath('C:', 'D:', "/media/user/disk", "/home/user");
-    %       
-    %       % add another element
-    %       sp{end+1} = "/tmp";
+    % Brace indexing accesses individual entries; assignment to an entry
+    % converts the supplied location to ana.fs.path. Parentheses indexing
+    % is not supported.
     %
-    %       % find a file
-    %       f = sp.find('notes.txt');
+    % The find() method appends a relative path to each search location
+    % in order and returns the first existing file or directory, or [].
     %
+    % Example:
+    %   sp = ana.fs.searchpath("/media/user/disk", "/home/user");
+    %   sp{end+1} = "/tmp";
+    %   f = sp.find("notes.txt");
+    %
+    % See also: ana.fs.path, ana.fs.find
 
     properties
         Paths = {};
@@ -88,8 +93,10 @@ classdef searchpath < matlab.mixin.indexing.RedefinesBrace & matlab.mixin.indexi
         end
 
         function res = find(obj,path)
-            %FIND       Find a file or folder in this search path.
+            %FIND       Return the first existing file or directory.
             %
+            % Supply a relative path to append to each search location.
+            % Returns an ana.fs.path instance, or [] if no match exists.
             arguments
                 obj ana.fs.searchpath
                 path
