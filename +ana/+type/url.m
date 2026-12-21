@@ -23,8 +23,11 @@ classdef url
     %
     %   string(u) reconstructs a URL from its components, not necessarily
     %   the original spelling. Empty authority and trailing slash markers
-    %   are not retained; query and fragment are emitted only with a
-    %   nonempty path.
+    %   are not retained. Nonempty query and fragment components are emitted
+    %   independently of the path.
+    %
+    %   SCP-like locations (user@host:path) are parsed as SSH URLs.
+    %   Use string(u, Format="scp") to reconstruct SCP-like text.
     %
     %   This is a practical parser, not a full RFC 3986 validator.
     %   Percent-encoded characters are not decoded. IPv6 authority parsing
@@ -48,7 +51,8 @@ classdef url
     methods
         function res = string(obj, options)
             %STRING     Reconstruct a URL from its stored components.
-            % 
+            % Format="url" (default) or "default" produces URL text.
+            % Format="scp" produces user@host:path text.
             arguments
                 obj ana.type.url
                 options.Format (1,1) string = 'url'
