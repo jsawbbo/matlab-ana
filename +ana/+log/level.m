@@ -1,5 +1,9 @@
 classdef level < int32
-    %ana.log.level      Logging levels.
+    %ana.log.level      Ordered logging severity levels.
+    %
+    % Levels range from TRACE (-2) to ERROR (4). A message is emitted
+    % when its level is greater than or equal to the configured threshold.
+    % See also: ana.log.set, ana.log.message
     enumeration
         ERROR   (4)    % Things that are definitely wrong
         WARN    (3)    % Things that might be wrong
