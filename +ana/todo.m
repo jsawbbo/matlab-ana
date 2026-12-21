@@ -1,5 +1,5 @@
 function todo(folder)
-    %ANA.TODO       Find all TODO and FIXME entries in text files.
+    %ana.todo       Find all TODO and FIXME entries in text files.
     %
     %    ana.todo()                    % search ana toolbox folder 
     %    ana.todo(pwd)                 % search current path

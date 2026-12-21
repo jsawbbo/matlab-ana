@@ -1,7 +1,6 @@
 classdef default
     %ana.default        ANA built-in defaults.
     %
-    %  
 
     %% PUBLIC
     properties (Constant)
