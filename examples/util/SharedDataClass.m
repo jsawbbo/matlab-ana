@@ -1,6 +1,6 @@
 classdef SharedDataClass
     properties (Constant,Hidden)
-        Shared = ana.util.shared
+        Shared = ana.type.handlestruct
     end
 
     methods

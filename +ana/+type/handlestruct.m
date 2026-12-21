@@ -1,5 +1,5 @@
-classdef shared < handle & matlab.mixin.indexing.RedefinesDot
-    %ana.util.shared        Shared data struct.
+classdef handlestruct < handle & matlab.mixin.indexing.RedefinesDot
+    %ana.type.handlestruct  Shared data struct.
     %
     % Generic shared data object (or handle, respectively).
     %
@@ -10,7 +10,7 @@ classdef shared < handle & matlab.mixin.indexing.RedefinesDot
     %
     %     classdef MyClass
     %         properties (Constant)
-    %             AppData = ana.util.shared(...
+    %             AppData = ana.type.handlestruct(...
     %                 struct(initialized=false))
     %         end
     %         
@@ -42,7 +42,7 @@ classdef shared < handle & matlab.mixin.indexing.RedefinesDot
         end
 
         function disp(obj)
-            fprintf('  <a href="matlab:help ana.util.shared">ana.util.shared</a> with properties:\n\n')
+            fprintf('  <a href="matlab:help ana.type.handlestruct">ana.type.handlestruct</a> with properties:\n\n')
             fn = fieldnames(obj.InternalData);
             for i = 1:length(fn)
                 val = obj.InternalData.(fn{i});
@@ -71,8 +71,8 @@ classdef shared < handle & matlab.mixin.indexing.RedefinesDot
     end
     
     methods
-        function obj = shared(data)
-            %SHARED     Construct an instance of this class
+        function obj = handlestruct(data)
+            %HANDLESTRUCT     Construct an instance of this class
             if nargin > 0
                 if isstruct(data)
                     obj.InternalData = data;
