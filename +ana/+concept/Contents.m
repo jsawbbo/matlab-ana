@@ -20,4 +20,4 @@
 % fields must already exist.
 %
 % See also ana.concept.dot, ana.concept.paren, ana.concept.singleton,
-%          ana.concept.root, ana.concept.serialize
+%          ana.concept.root
