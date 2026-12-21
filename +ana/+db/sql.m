@@ -1,18 +1,29 @@
 classdef sql < handle
-    %ANA.DB.SQL     Common SQL methods.
-    %   
+    %ana.db.sql     Base class for SQL statement formatting.
+    %
+    % Provides protected helpers for textual placeholder substitution
+    % and conversion of MATLAB values to SQL expressions.
+    % This is not a prepared-statement or parameter-binding interface.
+    % See also: ana.db.sqlite
 
     %% PROTECTED
     methods(Access=protected)
         function query = statement(obj, query, varargin)
-            %STATEMENT Safely assemble a SQL statement by replacing ? with escaped values
+            %STATEMENT Assemble SQL text by replacing ? with formatted values.
             %
             % Input:
             %   query - SQL query string with ? placeholders
             %   varargin - Values to replace ? placeholders (in order)
             %
             % Output:
-            %   query - Assembled SQL string with values properly escaped
+            %   query - Assembled SQL string
+            %
+            % With no values, returns the input as a string unchanged.
+            % Otherwise every question mark is counted as a placeholder,
+            % including those in quoted literals or comments. The number
+            % of placeholders must match the number of supplied values.
+            % Use trusted SQL templates; this is textual substitution,
+            % not database parameter binding.
             %
             % Example:
             %   query = obj.statement("SELECT * FROM file_cache WHERE id = ?", "video_123")
@@ -60,8 +71,18 @@ classdef sql < handle
         end
         
         function escaped = escape(obj, value)
-            %ESCAPE     Escape a value for safe SQL insertion.
+            %ESCAPE     Format a MATLAB value as a SQL expression.
             %
+            % Text and categorical values are quoted, doubling embedded
+            % single quotes. Empty non-char values and nonfinite numeric
+            % scalars become NULL. Numeric and logical scalars are emitted
+            % as numbers; durations are expressed in seconds. Datetime
+            % values are formatted to whole seconds without a zone suffix
+            % or explicit UTC conversion.
+            % Numeric vectors and nonscalar cell vectors are intended to
+            % produce parenthesized lists; scalar cells are unwrapped.
+            % Other values are converted to quoted text. Array and missing
+            % value handling is incomplete (see TODO below).
             
             %TODO:
             % - A numeric array containing NaN or Inf bypasses the scalar-specific NULL conversion.
