@@ -26,7 +26,6 @@
 %   ana.string      - String handling.
 %   ana.type        - General-purpose data types.
 %   ana.units       - Physical units.
-%   ana.util        - Miscellaneous utility functions.
 %
 % Infrastructure - Management of ANA's operational environment.
 %
