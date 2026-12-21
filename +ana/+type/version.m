@@ -1,6 +1,19 @@
 classdef version < matlab.mixin.Copyable
-    %ana.type.version Version information
+    %ana.type.version    Represent and compare numeric version numbers.
     %
+    % Construct from dot-separated text, a double array of one to four
+    % components, or another version object. Empty input defaults to 0.0.
+    % A single textual component is extended with a zero component.
+    %
+    % Comparisons are numeric, component by component, treating missing
+    % trailing components as zero. Tweak is ignored in comparisons.
+    % string() joins components with dots and appends a nonempty Tweak
+    % after a hyphen. Tweak suffixes are not parsed from input text.
+    % This is not a Semantic Versioning parser.
+    %
+    % Example:
+    %   v = ana.type.version("1.2.3");
+    %   v >= "1.2"
 
     properties (SetAccess = protected)
         Number = []         % Version array (major,minor,patch).
@@ -57,8 +70,7 @@ classdef version < matlab.mixin.Copyable
 
     methods
         function obj = version(value)
-            %VERSION Construct an instance of this class
-            %   FIXME
+            %VERSION Construct from numeric components, text or another version.
             arguments
                 value = [];
             end
