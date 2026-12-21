@@ -75,6 +75,7 @@ classdef searchpath < matlab.mixin.indexing.RedefinesBrace & matlab.mixin.indexi
     methods
         function obj = searchpath(varargin)
             %SEARCHPATH     Construct an instance of this class.
+            %
             arguments (Repeating)
                 varargin
             end
@@ -97,6 +98,7 @@ classdef searchpath < matlab.mixin.indexing.RedefinesBrace & matlab.mixin.indexi
             %
             % Supply a relative path to append to each search location.
             % Returns an ana.fs.path instance, or [] if no match exists.
+            %
             arguments
                 obj ana.fs.searchpath
                 path
@@ -105,7 +107,7 @@ classdef searchpath < matlab.mixin.indexing.RedefinesBrace & matlab.mixin.indexi
             if iscell(path)
                 res = cell(size(path));
                 for i = 1:numel(path)
-                    res{i} = obj.locate(path{i});
+                    res{i} = obj.find(path{i});
                 end
             else
                 path = ana.fs.path(path);
