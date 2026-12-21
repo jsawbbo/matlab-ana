@@ -37,14 +37,15 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     %       % Obtain the canonical path without resolving aliases
     %       filename = string(p);
     %
-    %       % Resolve aliases and locate an existing file
+    %       % Resolve a path and obtain its string representation
     %       filename = +p;
     %
     %       % Resolve a path even if the file does not exist
     %       filename = string(p.resolve(MustExist=false));
     %
     %   Note: The unary plus operator (+) resolves the path and returns
-    %   its string representation. An error is raised if the path
+    %   its string representation. Existing locations take precedence,
+    %   but the location need not exist. An error is raised if the path
     %   cannot be resolved.
     %
     % See also: ana.fs.alias, ana.fs.path.resolve, ana.fs.pwd
@@ -191,7 +192,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = mldivide(obj, part)
-            %MLDIVIDE   Add a path part.
+            %MLDIVIDE   Append relative path components, as with mrdivide.
             %
             res = obj.mrdivide(part);
         end
@@ -214,8 +215,10 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = uplus(obj)
-            %UPLUS  Equivalent of string() but with path resolution (see resolve()).
+            %UPLUS  Resolve a path and return its string representation.
             %
+            % Uses resolve(MustExist=false). Raises an error if no location
+            % can be resolved.
 
             loc = obj.resolve(MustExist=false);
             if isempty(loc)
@@ -326,14 +329,14 @@ classdef path < matlab.mixin.indexing.RedefinesParen
 
     methods
         function res = isfile(obj)
-            %ISFILE   Check if path points to an existing file.
-            %
+            %ISFILE   Check if the canonical path names an existing file.
+            % Aliases are not expanded.
             res = isfile(fullfile(obj));
         end
 
         function res = isfolder(obj)
-            %ISFOLDER   Check if path points to an existing directory.
-            %
+            %ISFOLDER   Check if the canonical path names an existing directory.
+            % Aliases are not expanded.
             res = isfolder(fullfile(obj));
         end
 
@@ -378,8 +381,8 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = isrelative(obj)
-            %ISRELATIVE   Check if path is relative.
-            %
+            %ISRELATIVE   Check whether the path is not absolute.
+            % Includes empty paths and paths beginning with an alias.
             arguments
                 obj ana.fs.path;
             end
@@ -414,8 +417,8 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = alias(obj)
-            %ALIAS  Get alias key (if applicable).
-            %
+            %ALIAS  Return the leading alias key, or [] if absent.
+            % The tilde alias is returned as "home".
             %See also: isalias
             %
             arguments
@@ -477,9 +480,10 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function res = exist(obj,searchType)
-            %EXIST   Check if file exists.
+            %EXIST   Query existence using MATLAB's exist function.
             %
-            %   The behavior is identical to Matlab's 'exist'.
+            %   Passes the canonical path text and optional search type to
+            %   exist. Returns its numeric result. Aliases are not expanded.
             %
             arguments
                 obj ana.fs.path;
