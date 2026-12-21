@@ -1,6 +1,10 @@
 function display(obj, name)
     %ana.type.display       Helper for 'display(obj)' method.
     %
+    % Prints the supplied variable name (if nonempty), the object class,
+    % and its contents using disp. Objects without fields are identified
+    % separately. The object must support fieldnames.
+    %
     % Usage:
     %     function display(obj)
     %         ana.type.display(obj, inputname(1));
