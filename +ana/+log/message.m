@@ -1,13 +1,24 @@
 function message(level, fmt, varargin)
-    %ana.log.message        Log a message
+    %ana.log.message        Log a formatted message at a specified level.
     %
-    %   FIXME
+    % Syntax:
+    %   ana.log.message(level, fmt, ...)
     %
-    % For colored output, install the <a href="https://www.mathworks.com/matlabcentral/fileexchange/24093-cprintf-display-formatted-colored-text-in-command-window">cprintf</a> toolbox.
+    % Level is converted to ana.log.level. Messages below the session's
+    % LogLevel threshold are suppressed. If the threshold cannot be read,
+    % the message is emitted regardless of level.
     %
+    % Arguments following fmt are passed to sprintf. Output is prefixed
+    % with the level name and terminated by a newline. Messages are
+    % written to the command window and, when configured, the session's
+    % log file. File output errors are caught without reporting them.
+    %
+    % Colored command-window output uses the optional cprintf toolbox;
+    % plain fprintf output is used when colored output fails.
+    %
+    % See also: ana.log.level, ana.log.set
 
     %TODO: 
-    % - Contents.m file
     % - see VidRe: allow log message be temporarily capture to a string
     %   (esp. useful for GUIs)
     % - add "%!" format (-> ana.util.exception2string)
