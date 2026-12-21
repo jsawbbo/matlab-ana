@@ -1,11 +1,26 @@
 classdef uuid
-    %ana.type.uuid      Representation of UUID.
+    %ana.type.uuid      Generate and represent universally unique identifiers.
     %
-    %   Generate name-based UUIDs using Version=3 or 5, Namespace and Name.
-    %   Generate custom UUIDv8 using Version=8 and Bytes (16 uint8 values).
-    %   Version=15 generates the special Max UUID, not a UUID version.
-    %   UUIDv2 generation is not supported.
+    % Syntax:
+    %   id = ana.type.uuid()              % Nil UUID
+    %   id = ana.type.uuid(text)          % Parse hexadecimal UUID text
+    %   id = ana.type.uuid(Version=4)     % Random UUID
     %
+    % Generation supports versions 1, 3, 4, 5, 6, 7 and 8.
+    % Versions 1 and 6 accept Node (six node identifier bytes).
+    % Versions 3 and 5 require Namespace (UUID) and Name (text).
+    % Version 8 requires Bytes (16 uint8 values); version and variant
+    % bits are set by the constructor.
+    % Version=0 and Version=15 select the special Nil and Max UUIDs.
+    % UUIDv2 generation is not supported.
+    %
+    % Existing UUID objects and UUID URNs are also accepted as input.
+    % Bytes stores the 16-byte representation; string() returns lowercase
+    % hexadecimal text in 8-4-4-4-12 form. Timestamp and Node are populated
+    % for applicable time-based versions. Parsing checks textual form,
+    % not full conformance to UUID version and variant requirements.
+    %
+    % See also: ana.type.urn
 
     properties(SetAccess = immutable)
         Bytes (1,16) uint8
