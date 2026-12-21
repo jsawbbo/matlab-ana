@@ -1,20 +1,27 @@
 classdef datetime 
-    %ana.type.datetime      Wrapper for MATLAB datetime with ISO 8601 UTC handling
+    %ana.type.datetime      MATLAB datetime wrapper with compact ISO 8601 text.
     %
-    % This class wraps MATLAB's datetime but defaults to local time if no time-zone
-    % is given. Also, within ANA, the default in- and output format is in the form of
+    % The constructor defaults to the system time zone and locale.
+    % Format, TimeZone and calendar components are exposed as properties.
+    % The default output format is yyyyMMdd'T'HHmmss.SSSSSSSSSZ.
     %
-    %      YYYYMMDD'T'hhmmss.SSSSSSSSSZ
+    % Syntax:
+    %   dt = ana.type.datetime()
+    %   dt = ana.type.datetime(text)
+    %   dt = ana.type.datetime(..., TimeZone="UTC")
     %
-    % Example:
-    %   dt = ana.type.datetime('20260315T143022')  % local time
-    %   dt = ana.type.datetime('20260315T143022Z') % UTC
-    %   dt = ana.type.datetime('20260315T143022', Locale='America/New_York')
+    % Constructor inputs are passed to MATLAB datetime, first attempting
+    % the compact timestamp format with and without a time zone, then
+    % falling back to MATLAB's normal input handling.
     %
-    
+    % now() returns the current time in the system time zone.
+    % utcNow() returns the current time in UTC.
+    %
+    % See also: datetime
+
     %% PROPERTIES
     properties (Hidden,Access = private)
-        Value    % MATLAB datetime (always stored in UTC for consistency)
+        Value    % Underlying MATLAB datetime.
     end
 
     properties(Dependent)
@@ -132,12 +139,10 @@ classdef datetime
     %% PUBLIC
     methods
         function obj = datetime(varargin,options)
-            %DATETIME   Constructor
+            %DATETIME   Construct a date and time.
             %
-            %   dt = ana.type.datetime()                    % current local time
-            %   dt = ana.type.datetime(isoString)           % parse ISO 8601 
-            %                                               % (default: 'YYYYMMDDTHHMMSS', fractional seconds and 
-            %                                               %           time-zone optional)
+            % Format controls output formatting, Locale controls locale,
+            % and TimeZone selects the time zone (default: system zone).
             arguments(Repeating)
                 varargin
             end
