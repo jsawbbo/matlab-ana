@@ -1,6 +1,8 @@
 function warn(fmt,varargin)
-    %ana.log.warn       Log warning message.
+    %ana.log.warn       Log a warning message.
     %
+    % Uses ANA logging rather than MATLAB's warning mechanism.
+    % Formatting arguments follow sprintf syntax.
     % See also: ana.log.level, ana.log.message, ana.log.set
     
     ana.log.message('warn',fmt,varargin{:});
