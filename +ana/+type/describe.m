@@ -1,8 +1,9 @@
 function txt = describe(v)
-    %ana.type.describe      Get a string description of a value.
+    %ana.type.describe      Return a compact text description of a value.
     %
-    % This method returns the equivalent of Matlab's display style for
-    % struct entries as a string.
+    % Returns a character vector suitable for displaying struct-like fields.
+    % Scalar numeric values and text are displayed directly; other values
+    % are described by their dimensions and class.
     %
     % See also: e.g. ana.type.dict
     %
