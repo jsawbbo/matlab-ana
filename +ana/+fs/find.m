@@ -1,16 +1,23 @@
 function res = find(path,pattern,options)
-    %ana.fs.find        Find files in a directory.
-    %   
+    %ana.fs.find        Find files by name in a directory tree.
+    %
     % Syntax:
-    %    items = ana.fs.find(path, pattern);
-    %    items = ana.fs.find(path, pattern, Depth=number);
+    %   items = ana.fs.find(path, pattern)
+    %   items = ana.fs.find(path, pattern, Depth=number)
     %
-    % Search the directory 'path' for files with given regular expression
-    % 'pattern'. The 'Depth' controls how deep directory traversal happens
-    % (default: Inf).
+    % Search the directory identified by path for files whose names match
+    % the regular expression pattern. The starting path is resolved before
+    % listing its contents. Directory names are not matched.
     %
-    % Returns a cell of paths.
-    % 
+    % Depth controls traversal: 1 searches the starting directory only,
+    % 2 also searches its immediate subdirectories, and Inf (default)
+    % permits unrestricted recursion.
+    %
+    % Returns a column cell array of ana.fs.path instances, empty if no
+    % matching files are found.
+    %
+    % See also: ana.fs.searchpath.find, ana.fs.path
+
     arguments (Input)
         path (1,:)
         pattern (1,:)
