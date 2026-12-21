@@ -3,11 +3,15 @@ classdef (HandleCompatible) dict < ana.concept.dot & ...
     %ana.type.dict      Variant dictionary with struct semantics.
     % 
     % This class wraps Matlab's dictionary allowing any type to be stored and
-    % retrieved without unpacking cells (as <a href="matlab:help dictionary">dictionary</a> would required).
+    % retrieved without unpacking cells (as <a href="matlab:help dictionary">dictionary</a> would require).
     %
     % Assignment semantics:
     %
-    %   d(key) = []    Removes the key (dictionary semantics).
+    %   d.(key) = []  Removes the key (dictionary semantics).
+    %   Other empty values, such as {}, are stored normally.
+    %   Constructor inputs may also contain [].
+    %
+    % This is a value class; derived classes may use handle semantics.
     %
     % Example:
     %     d = ana.type.dict();
