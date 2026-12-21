@@ -1,6 +1,9 @@
 function trace(fmt,varargin)
-    %ana.log.trace      Log trace (with stack info).
+    %ana.log.trace      Log a trace message with caller stack information.
     %
+    % Formatting arguments follow sprintf syntax. The trace includes
+    % file, function and line information from dbstack.
+    % Note: the threshold check currently references obsolete log state.
     % See also: ana.log.level, ana.log.message, ana.log.set
 
     if ana.log.g.level > ana.log.level.TRACE
