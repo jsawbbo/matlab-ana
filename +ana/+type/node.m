@@ -1,8 +1,12 @@
 classdef node < matlab.mixin.indexing.RedefinesParen & handle
     %ana.type.node      A generic tree node with attributes.
     %
-    %   This class represents either, a branch node or a value, accompanied 
-    %   by attributes. FIXME
+    % A handle object representing either a branch with child nodes or
+    % a value with data. Both forms have a name and a dictionary of
+    % attributes.
+    %
+    % This class is work in progress. Child indexing and display are
+    % not fully implemented.
     %
 
     %TODO
@@ -163,7 +167,10 @@ classdef node < matlab.mixin.indexing.RedefinesParen & handle
         function obj = node(options)
             %NODE           Construct an instance of this class.
             %
-            %   FIXME
+            % Children supplied as a cell array select branch mode;
+            % use {} for an empty branch. Otherwise Data supplies the value.
+            % Attributes accepts a dictionary or a cell array of arguments
+            % for the dictionary constructor.
             arguments
                 options.Name = ''       % Node name.
                 options.Attributes = [] % Node attributes.
