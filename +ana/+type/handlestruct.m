@@ -1,7 +1,8 @@
-classdef handlestruct < handle & matlab.mixin.indexing.RedefinesDot
+classdef handlestruct < handle & matlab.mixin.Scalar & ...
+        matlab.mixin.indexing.RedefinesDot
     %ana.type.handlestruct  Shared data struct.
     %
-    % Generic shared data object (or handle, respectively).
+    % A scalar handle to a scalar struct. Fields may contain arrays.
     %
     % The main purpose of this class is to facilitate global static
     % class members (in terms of C++). This class behaves like a struct.
@@ -72,13 +73,11 @@ classdef handlestruct < handle & matlab.mixin.indexing.RedefinesDot
     
     methods
         function obj = handlestruct(data)
-            %HANDLESTRUCT     Construct an instance of this class
+            %HANDLESTRUCT Initialize from a scalar struct or start with no fields.
             if nargin > 0
-                if isstruct(data)
-                    obj.InternalData = data;
-                else
-                    assert(isstruct(data), "argument must be a struct")
-                end
+                assert(isstruct(data) && isscalar(data), ...
+                    'ANA:HandleStruct:InvalidData', 'Expected a scalar struct.');
+                obj.InternalData = data;
             end
         end
     end
