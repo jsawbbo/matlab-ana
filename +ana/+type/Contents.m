@@ -6,7 +6,7 @@
 %   node           - Tree node with attributes.
 %
 % Time, identifiers and versions
-%   datetime       - Date and time with ISO 8601 text and UTC storage.
+%   datetime       - Date and time with compact ISO 8601 text.
 %   url            - Parse and represent URLs and filesystem locations.
 %   urn            - Parse and represent Uniform Resource Names.
 %   uuid           - Generate and represent universally unique identifiers.
