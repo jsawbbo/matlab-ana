@@ -1,7 +1,7 @@
 % Session logging.
 %
 % Configuration
-%   set       - Configure logging threshold and optional log file.
+%   instance  - Manage logging destinations and severity thresholds.
 %   level     - Ordered logging severity levels.
 %
 % Logging functions (highest to lowest severity)
@@ -17,5 +17,5 @@
 %   message   - Log a formatted message at a specified level.
 %
 % Logging functions accept sprintf-style formatting arguments.
-% Messages below the session's configured threshold are suppressed.
-% Output is directed to the command window and optionally to a file.
+% The command window and registered instances have independent severity
+% thresholds. Additional destinations use ana.io.writer.
