@@ -42,9 +42,9 @@ classdef input < handle
     % Mouse release is routed using the last recorded hit object.
     %
     properties (SetAccess = protected)
-        Button = []             % Mouse button currently pressed.
-        Hit = []                % Object under the mouse pointer.
-                                % Note: this is only updated when a mouse event occurs.
+        Button = []                             % Mouse button currently pressed.
+        Hit = []                                % Object under the mouse pointer.
+                                                % Note: this is only updated when a mouse event occurs.
 
         % Modifier keys:
         Shift    (1,1) logical = false
@@ -292,12 +292,14 @@ classdef input < handle
 
         function clear(obj)
             %CLEAR    Remove registrations and disable hover dispatch.
+            %
             obj.Callbacks = struct(handle={},event={},callback={},auto={},hover={});
             obj.Hover = false;
         end        
 
         function delete(obj)
             %DELETE Detach dispatcher and restore previous window callbacks.
+            %
             if isempty(obj.Figure) || ~isvalid(obj.Figure)
                 return
             end
@@ -322,7 +324,7 @@ classdef input < handle
     methods (Static)
         function unregister(handle)
             %UNREGISTER     Remove registrations for a graphics handle.
-
+            %
             fig = ancestor(handle,'figure');
             if isempty(fig)
                 return
