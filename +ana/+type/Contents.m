@@ -3,7 +3,6 @@
 % Containers
 %   dict           - Dictionary with struct-like access to named values.
 %   handlestruct   - Scalar struct with reference semantics.
-%   node           - Tree node with attributes.
 %
 % Time, identifiers and versions
 %   datetime       - Date and time with compact ISO 8601 text.
