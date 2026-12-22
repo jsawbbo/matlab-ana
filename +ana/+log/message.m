@@ -29,28 +29,37 @@ function message(level, fmt, varargin)
 
     sess = session();
 
-    formattedMessage = ana.string.sprintf(fmt, varargin{:});
-    formattedMessage = sprintf('[%s] %s\n', pad(string(level),6), formattedMessage);
+    message = ana.string.sprintf(fmt, varargin{:});
+    message = sprintf("[%s] %s\n", pad(string(level),6), message);
+
+    lines = strsplit(message,"\n");
 
     % command window
     if sess.LogLevel <= level
-        try
-            switch(level)
-                case ana.log.level.ERROR
-                    cprintf('*red','%s',formattedMessage);
-                case ana.log.level.WARN
-                    cprintf('*orange','%s',formattedMessage);
-                case ana.log.level.NOTICE
-                    cprintf('*Text','%s',formattedMessage);
-                case ana.log.level.STATUS
-                    cprintf('green','%s',formattedMessage);
-                case ana.log.level.INFO
-                    cprintf('Text','%s',formattedMessage);
-                otherwise
-                    fprintf('%s',formattedMessage);
+        for k = 1:numel(lines)
+            message = lines(k);
+            if k > 1
+                message = "         " + message;
             end
-        catch
-            fprintf('%s',formattedMessage);
+
+            try
+                switch(level)
+                    case ana.log.level.ERROR
+                        cprintf('*red',"%s\n",message);
+                    case ana.log.level.WARN
+                        cprintf('*orange',"%s\n",message);
+                    case ana.log.level.NOTICE
+                        cprintf('*Text',"%s\n",message);
+                    case ana.log.level.STATUS
+                        cprintf('green',"%s\n",message);
+                    case ana.log.level.INFO
+                        cprintf('Text',"%s\n",message);
+                    otherwise
+                        fprintf("%s\n",message);
+                end
+            catch
+                fprintf("%s\n",message);
+            end
         end
     end
 
@@ -59,7 +68,14 @@ function message(level, fmt, varargin)
     bad = false(1,N);
     for k = 1:N
         try
-            sess.LogInstances{k}.write(level, formattedMessage);
+            sess.LogInstances{k}.write(level, lines(1) + newline);
+            sess.LogInstances{k}.Writer.indent(+1);
+
+            for j = 2:numel(lines)
+                sess.LogInstances{k}.write(level, " " + lines(j) + newline);
+            end
+
+            sess.LogInstances{k}.Writer.indent(-1);
         catch
             bad(k) = true;
         end

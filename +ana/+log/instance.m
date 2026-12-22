@@ -79,7 +79,7 @@ classdef instance
             if isa(location,'ana.io.writer')
                 writer = location;
             else
-                writer = ana.io.writer(location,permission,Tag=options.Tag);
+                writer = ana.io.writer(location,permission,Tag=options.Tag,Indentation=8);
             end
 
             sess.LogInstances{end+1} = ana.log.instance(writer,options.Level);

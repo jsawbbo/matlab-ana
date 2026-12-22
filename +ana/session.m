@@ -154,7 +154,9 @@ classdef (Sealed) session < ana.concept.singleton
                     obj.set("USER", getenv("USER"));
                     obj.set(Interactive=true);
                 catch me
-                    delete(me)
+                    ana.log.error("Exception: %!", me)
+
+                    delete(obj)
                     rethrow(me)
                 end
             end
