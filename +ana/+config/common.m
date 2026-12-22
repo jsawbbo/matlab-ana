@@ -14,7 +14,7 @@ classdef (Abstract) common < handle
     %% MATLAB
     methods(Hidden)
         function disp(obj)
-            wr = ana.io.writer(FileID=1,Indentation=ana.default.Indentation);
+            wr = ana.io.writer(1,Indentation=ana.default.Indentation);
             wr.indent(1);
             obj.serialize_(wr,Comment=false);
             wr.putln();
