@@ -1,31 +1,45 @@
 classdef input < handle
-    %ANA.UI.INPUT       Mouse and keyboard input dispatcher
+    %ana.ui.input       Figure-level mouse and keyboard input dispatcher.
     %
-    % Usage:
-    %   input = ana.ui.input(handle,event,callback,options...);
+    % Syntax:
+    %   dispatcher = ana.ui.input(handle,event,callback)
+    %   dispatcher = ana.ui.input(handle,event,callback,Name=Value,...)
     %
-    %     handle      Graphics handle (such as a uiaxes).
-    %     event       Event type (e.g. "MousePress")
-    %     callback    The callback function.
-    %                 Note: the callback is passed three arguments:
-    %                 - the "source" of the event,
-    %                 - the "event" structure, and,
-    %                 - the ana.ui.input object handling the callbacks.
+    % Registers a callback for a graphics object within a figure. The
+    % dispatcher is shared by registrations within that figure and stored
+    % in its UserData. Installing it replaces the figure's window mouse
+    % and keyboard callbacks and any previous non-dispatcher UserData.
     %
-    % Event types:
-    %   MouseMotion         The mouse pointer was moved (while a button was pressed, see Hover below).
-    %   MousePress          Mouse button is pressed.
-    %   MouseButton         Mouse button is released.
-    %   ScrollWheel         Mouse scroll wheel.
-    %   KeyPress            A key is pressed.
-    %   KeyRelease          A key is released.
+    % Callbacks receive three arguments: source, event and dispatcher.
+    % Mouse events are routed using the hit object and its ancestors;
+    % keyboard events are selected by event name.
+    %
+    % Event names (without the Window prefix):
+    %   MouseMotion    Mouse movement.
+    %   MousePress     Mouse button press.
+    %   MouseRelease   Mouse button release.
+    %   ScrollWheel    Mouse wheel movement.
+    %   KeyPress       Key press.
+    %   KeyRelease     Key release.
+    %
+    % Event matching uses the actual MATLAB event.EventName with the
+    % Window prefix added to the registered name.
     %
     % Options:
-    %   Auto                Ignore and cleanup failed callbacks immediately.
-    %   Hover               The "MouseMotion" event is also handled when no button is pressed.
-    %   Replace             Flag, if existing callback should be replaced.
+    %   Auto       Remove a failing mouse callback (default: true).
+    %   Hover      Enable motion dispatch without a pressed button
+    %              for the figure (default: false).
+    %   Replace    Replace an existing registration for the same object
+    %              and event (default: false).
     %
-
+    % Button and Hit expose mouse state; Shift, Control and Alt expose
+    % modifier state. Modifier key events update state rather than
+    % invoking registered keyboard callbacks.
+    %
+    % clear() removes registrations but leaves the dispatcher installed.
+    % unregister() and deletion cleanup currently contain obsolete class
+    % references and require revision.
+    %
     properties (SetAccess = protected)
         Button = []             % Mouse button currently pressed.
         Hit = []                % Object under the mouse pointer.
@@ -172,7 +186,7 @@ classdef input < handle
 
     methods
         function obj = input(handle, event, callback, options)
-            %INPUT          Create or modify an instance of this class.
+            %INPUT          Install or reuse a figure dispatcher and register a callback.
             %
             arguments
                 handle (1,1) matlab.graphics.Graphics
@@ -229,13 +243,13 @@ classdef input < handle
         end
 
         function clear(obj)
-            %CLEAR    Remove all callbacks
+            %CLEAR    Remove registrations and disable hover dispatch.
             obj.Callbacks = struct(handle={},event={},callback={},auto={},hover={});
             obj.Hover = false;
         end        
 
         function delete(obj)
-            %DELETE Clean up dispatcher
+            %DELETE Intended to detach the dispatcher from its figure.
             if ~ishandle(obj.Figure)
                 return
             end
@@ -259,7 +273,7 @@ classdef input < handle
 
     methods (Static)
         function unregister(handle)
-            %UNREGISTER     Remove all callbacks for a handle
+            %UNREGISTER     Intended to remove registrations for a graphics handle.
 
             fig = ancestor(handle,'figure');
             if isempty(fig)
