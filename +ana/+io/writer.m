@@ -1,46 +1,41 @@
 classdef writer < handle
-    %ana.io.writer Write formatted text to a buffer or file.
+    %ana.io.writer Write formatted text to a string, file or callback.
     %
-    %   w = ana.io.writer() buffers text in memory. string(w) returns the
-    %   accumulated text. Data contains the buffered fragments.
+    %   w = ana.io.writer() or ana.io.writer([]) buffers text in memory.
+    %   string(w) returns the buffered text.
     %
-    %   w = ana.io.writer(File=filename) opens a file for writing and
-    %   truncates any existing contents. Append=true adds to the existing
-    %   file. The writer owns the open file identified by FileID.
-    %   Use delete(w) to close it explicitly.
+    %   w = ana.io.writer(location, permission, Name=Value,...) selects
+    %   an output destination. Location may be a filename, ana.fs.path,
+    %   an open file identifier, "stdout", "stderr", or a function handle.
+    %   Permission defaults to "w"; use "a" to append to a file.
+    %   Only files opened by the writer are closed on deletion.
+    %   A callback receives one formatted string per delivery.
     %
-    %   w.put(format, ...) writes text formatted by sprintf.
-    %   w.putln(format, ...) writes formatted text followed by a newline.
-    %   w.putln() writes only a newline. Separate calls to put can write
-    %       successive parts of the same line.
-    %   w.indent(+/-) changes the level of indentation of the following 
-    %       text after the next newline.
+    %   put(format,...) writes text formatted by sprintf.
+    %   putln(format,...) additionally writes a newline.
+    %   putln() writes a newline; ensureln() does so only if needed.
+    %   indent(delta) changes the indentation level (minimum zero).
+    %   These four methods return the writer for chaining.
     %
-    %   The methods put(), putln() and indent() return the writer
-    %   itself, allowing consecutive operations to be chained. Also,
-    %   newlines are represented by LF (char(10)), independent of
-    %   the operating system.
+    %   Indentation accepts 0 (default) or 2-8 spaces per level.
+    %   Level starts at zero. Nonempty lines are indented at line start.
+    %   Newlines use LF. In append mode the writer assumes the file is
+    %   empty or ends with a newline.
     %
-    %   Set Indentation when constructing the writer. It accepts 0 (disabling
-    %   indentation, default) or 2-8 spaces per level. Level starts at 0.
-    %   w.indent(delta) changes Level by an integer amount, with a minimum
-    %   of 0. Indentation is applied at the start of each nonempty line,
-    %   including lines within a single call.
+    %   suspend() buffers subsequent output. Nested suspensions require
+    %   matching resume() calls; the outermost resume delivers the buffer.
+    %   guard = w.suspend() returns an onCleanup object that resumes
+    %   delivery when destroyed. Do not also resume that suspension manually.
+    %   string(w) returns pending text for external destinations, or all
+    %   accumulated text for an in-memory writer.
     %
-    %   In append mode, the writer assumes the file is empty or ends with
-    %   a newline. Otherwise, the first write continues the existing last
-    %   line and can insert indentation there.
-    %
-    %   Example
+    %   Example:
     %       w = ana.io.writer(Indentation=2);
-    %       w.putln("results");
-    %       w.indent(+1);
-    %       w.putln("count = %d", 3);
-    %       w.indent(-1);
+    %       w.putln("results").indent(+1).putln("count = %d",3);
     %       text = string(w);
     %
-    %   See also sprintf, fprintf, newline.
-
+    %   See also sprintf, fprintf, onCleanup.
+    
     properties
         UserData                % User data.
     end
@@ -134,11 +129,11 @@ classdef writer < handle
             %     obj = ana.io.writer("stderr")
             %     obj = ana.io.writer("filename")
             %     obj = ana.io.writer("filename", "a")
-            %     obj = ana.io.writer(@(text))
+            %     obj = ana.io.writer(@callback)
             %     obj = ana.io.writer(__, options...)
             %
             % Options:
-            %     Tag           User supplied tag (allows find by tag).
+            %     Tag           User supplied identification tag.
             %     Indentation   Number of spaces per indentation level. 
             %                   Allowed values are:
             %                       0       Indentation is disabled (default).
@@ -158,7 +153,7 @@ classdef writer < handle
             if isempty(location)
             elseif isnumeric(location)
                 obj.File_ = location;
-            elseif ischar(location) || isstring(location) || isa(ana.fs.path)
+            elseif ischar(location) || isstring(location) || isa(location, 'ana.fs.path')
                 location = string(location);
                 switch (location)
                     case "stdout"
@@ -177,7 +172,7 @@ classdef writer < handle
             elseif isa(location, 'function_handle')
                 obj.Callback_ = location;
             else
-                error("ANA:IOWriter:InvalidArguments", "Location argument can be [], file-id, or a filename.")
+                error("ANA:IOWriter:InvalidArguments", "Location must be [], a file identifier, filename, path or callback.")
             end
         end
 
@@ -264,7 +259,7 @@ classdef writer < handle
         function [varargout] = suspend(obj)
             %SUSPEND    Suspend output delivery and buffer subsequent writes.
             % 
-            % FIXME
+            % An optional onCleanup output resumes delivery on destruction.
             %
             arguments
                 obj ana.io.writer
@@ -279,7 +274,7 @@ classdef writer < handle
         function resume(obj)
             %RESUME     Deliver buffered output and resume normal writing.
             % 
-            % FIXME
+            % Only the outermost resume delivers pending output.
             %
             arguments
                 obj ana.io.writer
@@ -293,7 +288,7 @@ classdef writer < handle
             obj.Suspend_ = obj.Suspend_ - 1;
 
             if obj.Suspend_ == 0
-                % FIXME
+                obj.emit();
             end
         end
 
