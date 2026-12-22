@@ -1,6 +1,8 @@
 % String handling.
 %
 % Functions
+%   sprintf          - Format text with additional exception conversion.
+%   exception2string - Format an exception and its causes.
 %   hastext   - Test whether any string in an array contains characters.
 %   title     - Capitalize the first letter of each word in a scalar string.
 %
