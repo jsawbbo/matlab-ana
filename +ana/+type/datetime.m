@@ -3,7 +3,11 @@ classdef datetime
     %
     % The constructor defaults to the system time zone and locale.
     % Format, TimeZone and calendar components are exposed as properties.
-    % The default output format is yyyyMMdd'T'HHmmss.SSSSSSSSSZ.
+    % Default output uses millisecond precision and a numeric time-zone offset:
+    %   yyyyMMdd'T'HHmmss.SSSZ
+    % For TimeZone="UTC", the format is instead:
+    %   yyyyMMdd'T'HHmmss.SSS'Z'
+    % The UTC format currently overrides an explicitly supplied Format.
     %
     % Syntax:
     %   dt = ana.type.datetime()
@@ -11,8 +15,9 @@ classdef datetime
     %   dt = ana.type.datetime(..., TimeZone="UTC")
     %
     % Constructor inputs are passed to MATLAB datetime, first attempting
-    % the compact timestamp format with and without a time zone, then
-    % falling back to MATLAB's normal input handling.
+    % a compact timestamp input format with nine fractional-second digits,
+    % first with and then without a time zone, before falling back to
+    % MATLAB's normal input handling. Input and output formats are independent.
     %
     % now() returns the current time in the system time zone.
     % utcNow() returns the current time in UTC.
@@ -141,6 +146,8 @@ classdef datetime
             %
             % Format controls output formatting, Locale controls locale,
             % and TimeZone selects the time zone (default: system zone).
+            % Output defaults to yyyyMMdd'T'HHmmss.SSSZ. For TimeZone="UTC",
+            % the format is always initialized to yyyyMMdd'T'HHmmss.SSS'Z'.
             %
             arguments(Repeating)
                 varargin
