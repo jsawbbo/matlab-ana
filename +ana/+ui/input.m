@@ -146,7 +146,10 @@ classdef input < handle
             idx = [];
             try
                 while isempty(idx)
-                    idx = find([obj.Callbacks(:).handle] == handle);
+                    idx = find( ...
+                        [obj.Callbacks(:).handle] == handle & ...
+                        [obj.Callbacks(:).event] == event.EventName);
+
                     if isempty(idx)
                         if isprop(handle,"Parent")
                             handle = handle.Parent;
@@ -154,31 +157,21 @@ classdef input < handle
                             return
                         end
                     end
-                end
+                end                
             catch
             end
             if isempty(idx)
                 return
             end
 
-            % select callback by event name
-            cur = find([obj.Callbacks(idx).event] == event.EventName);
-            if isempty(cur) 
-                return
-            elseif numel(cur) > 1
-                warning("multiple callbacks for the same event registered")
-                cur = cur(1);
-            end
-            idx = idx(cur);
-
             % run callback
             try 
                 obj.Callbacks(idx).callback(src, event, obj);
-            catch ME
+            catch me
                 if obj.Callbacks(idx).auto
                     obj.Callbacks(idx) = []; % remove offending callback
                 else
-                    warning('Callback execution failed: %s', ME.message);
+                    warning('Callback execution failed: %s', me.message);
                 end
             end
         end
