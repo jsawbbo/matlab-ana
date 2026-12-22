@@ -11,7 +11,7 @@ classdef writer < handle
     %   Only files opened by the writer are closed on deletion.
     %   A callback receives one formatted string per delivery.
     %
-    %   put(format,...) writes text formatted by sprintf.
+    %   put(format,...) writes text formatted by ana.string.sprintf (%! for exceptions).
     %   putln(format,...) additionally writes a newline.
     %   putln() writes a newline; ensureln() does so only if needed.
     %   indent(delta) changes the indentation level (minimum zero).
@@ -201,7 +201,7 @@ classdef writer < handle
                 varargin
             end
 
-            text = sprintf(varargin{:});
+            text = ana.string.sprintf(varargin{:});
             obj.store(text);
         end
 
@@ -218,7 +218,7 @@ classdef writer < handle
             if isempty(varargin)
                 obj.store(newline);
             else
-                text = sprintf(varargin{:});
+                text = ana.string.sprintf(varargin{:});
                 obj.store(string(text) + newline);
             end
         end
