@@ -20,7 +20,10 @@
 %   <a href="matlab:help ana.fs.alias.collapse">alias.collapse</a>   - Replace a matching path prefix with an alias.
 %
 % An empty path, ana.fs.path(), has no components. Use ana.fs.path(".")
-% for the current working directory and ana.fs.path("/") for the root.
+% for the current working directory. On Unix-like systems (Linux, macOS),
+% ana.fs.path("/") represents the file-system root. On Windows, use a
+% drive root, e.g. ana.fs.path("C:/"). ANA uses "/" as its canonical
+% separator on all operating systems.
 %
 % An alias can identify a single location or an ordered search path.
 % For example, to find a file under the configured storage locations:
