@@ -77,6 +77,9 @@ classdef sqlite < ana.db.sql
             %   OnCreate <function>         Callback after creation.
             %   OnOpen <function>           Callback after opening.
             % Both callbacks receive this wrapper after connection setup.
+            % Reconnecting closes the previous connection; commit pending
+            % changes explicitly before reconnecting. Setup failure closes
+            % the new connection.
             %
             % Returns:
             %   true if database existed, false if it was created.
@@ -92,6 +95,12 @@ classdef sqlite < ana.db.sql
             dbfile = ana.fs.path(dbfile);
             exists = isfile(dbfile);
 
+            % Close the previous connection before opening another.
+            if ~isempty(obj.Sql) && isopen(obj.Sql)
+                close(obj.Sql);
+            end
+            obj.Sql = [];
+
             % create or connect
             if exists
                 obj.Sql = sqlite(+dbfile,"connect");
@@ -99,37 +108,45 @@ classdef sqlite < ana.db.sql
                 obj.Sql = sqlite(+dbfile,"create");
             end
 
-            % pragmas
-            obj.Sql.AutoCommit = 'off';
-            obj.Sql.execute("PRAGMA journal_mode = WAL;");
-            assert(strcmpi(obj.Sql.fetch("PRAGMA journal_mode;").journal_mode, "WAL"));
-
-            obj.Sql.execute("PRAGMA foreign_keys = ON;");
-            assert(obj.Sql.fetch("PRAGMA foreign_keys;").foreign_keys == true);
-
-            obj.Sql.execute('PRAGMA synchronous = NORMAL;');
-            assert(obj.Sql.fetch("PRAGMA synchronous;").synchronous == 1);
-
-            obj.Sql.execute('PRAGMA busy_timeout = 1000;');
-            assert(obj.Sql.fetch("PRAGMA busy_timeout;").timeout == 1000);
-
-            % settings
-            if options.AutoCommit
+            % Configure pragmas outside a transaction.
+            try
                 obj.Sql.AutoCommit = 'on';
-            end
+                obj.Sql.execute("PRAGMA journal_mode = WAL;");
+                assert(strcmpi(obj.Sql.fetch("PRAGMA journal_mode;").journal_mode, "WAL"));
 
-            % "on"...
-            if exists
-                options.OnOpen(obj);
-            else
-                options.OnCreate(obj);
+                obj.Sql.execute("PRAGMA foreign_keys = ON;");
+                assert(obj.Sql.fetch("PRAGMA foreign_keys;").foreign_keys == true);
+
+                obj.Sql.execute('PRAGMA synchronous = NORMAL;');
+                assert(obj.Sql.fetch("PRAGMA synchronous;").synchronous == 1);
+
+                obj.Sql.execute('PRAGMA busy_timeout = 1000;');
+                assert(obj.Sql.fetch("PRAGMA busy_timeout;").timeout == 1000);
+
+                % settings
+                if ~options.AutoCommit
+                    obj.Sql.AutoCommit = 'off';
+                end
+
+                % "on"...
+                if exists
+                    options.OnOpen(obj);
+                else
+                    options.OnCreate(obj);
+                end
+            catch me
+                if ~isempty(obj.Sql) && isopen(obj.Sql)
+                    close(obj.Sql);
+                end
+                obj.Sql = [];
+                rethrow(me);
             end
         end
 
         function result = fetch(obj, fmt, varargin)
             %FETCH      Execute a query and return MATLAB SQLite query results.
             %   result = obj.fetch(sql, values...)
-            % Values replace question marks in SQL text in input order.
+            % Values replace bare question marks outside quotes and comments.
             % Busy/locked errors are retried; other errors propagate.
 
             query = obj.statement(fmt,varargin{:});
@@ -173,7 +190,7 @@ classdef sqlite < ana.db.sql
         function execute(obj,fmt,varargin)
             %EXECUTE    Execute SQL without returning query results.
             %   obj.execute(sql, values...)
-            % Values replace question marks in SQL text in input order.
+            % Values replace bare question marks outside quotes and comments.
             % Busy/locked errors are retried; other errors propagate.
 
             query = obj.statement(fmt,varargin{:});
@@ -213,17 +230,16 @@ classdef sqlite < ana.db.sql
                 end
             end
 
-            function commit(obj)
-                %COMMIT     Commit transaction.
-                %
-                commit(obj.Sql);
-            end
+        end
 
-            function rollback(obj)
-                %ROLLBACK   Rollback transaction.
-                %
-                rollback(obj.Sql);
-            end
+        function commit(obj)
+            %COMMIT Commit the current transaction (AutoCommit=false).
+            commit(obj.Sql);
+        end
+
+        function rollback(obj)
+            %ROLLBACK Roll back the current transaction (AutoCommit=false).
+            rollback(obj.Sql);
         end
     end
 end
