@@ -40,7 +40,8 @@ function res = dialog(message, title, opts)
     %
     %   If ID is supplied, the dialog offers a "Never show this dialog
     %   again" checkbox. When selected, the response, title and message
-    %   are stored in the /ana/dialogs configuration. Subsequent calls
+    %   are stored in the /ana/dialogs configuration (except for a cancel
+    %   response). Subsequent calls
     %   with the same ID return the stored response without displaying
     %   a dialog. Use a distinct ID when the meaning of a dialog changes.
     %   Remove the corresponding entry from the disabled table to
@@ -61,7 +62,7 @@ function res = dialog(message, title, opts)
         message string                      % Dialog message.
         title string                        % Dialog title.
         opts.Type char = 'info'             % Dialog type ('info','question','help','warning','error').
-        opts.Buttons cell = {}              % Button definition {'<label>', function}, ...}
+        opts.Buttons cell = {}              % Button definitions {label,key}.
         opts.Width {mustBeNumeric} = 500    % Width and
         opts.Height {mustBeNumeric} = 200   % height of the dialog window in pixels.
         opts.Program char = []              % The program name.
