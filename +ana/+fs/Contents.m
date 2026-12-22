@@ -9,7 +9,7 @@
 %
 % Search and storage
 %   find             - Find files matching a regular expression in a directory.
-%   searchpath       - Maintain an ordered list of search locations.
+%   searchpath       - Search locations in order for a file or directory.
 %   category         - Classify storage locations by availability and access.
 %   cache            - Cache files and metadata.
 %
@@ -24,6 +24,13 @@
 % ana.fs.path("/") represents the file-system root. On Windows, use a
 % drive root, e.g. ana.fs.path("C:/"). ANA uses "/" as its canonical
 % separator on all operating systems.
+%
+% Use parentheses to select search locations. For example,
+%
+%   sp = ana.fs.searchpath("data", "backup");
+%   first = sp(1);              % One path.
+%   reversed = sp([2 1]);       % A search path with reversed precedence.
+%   file = sp.find("notes.txt");
 %
 % An alias can identify a single location or an ordered search path.
 % For example, to find a file under the configured storage locations:
