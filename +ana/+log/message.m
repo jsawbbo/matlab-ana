@@ -9,7 +9,7 @@ function message(level, fmt, varargin)
     % If session initialization fails, console logging remains available
     % at the DEBUG threshold.
     %
-    % Arguments following fmt are passed to sprintf. Output is prefixed
+    % Arguments following fmt are passed to ana.string.sprintf (%! for exceptions). Output is prefixed
     % with the level name and terminated by a newline. Additional output
     % is delivered through registered ana.io.writer instances. Failing
     % instances are automatically unregistered.
@@ -29,9 +29,7 @@ function message(level, fmt, varargin)
 
     sess = session();
 
-    %TODO: 
-    % - add "%!" format (-> ana.util.exception2string)
-    formattedMessage = sprintf(fmt, varargin{:});
+    formattedMessage = ana.string.sprintf(fmt, varargin{:});
     formattedMessage = sprintf('[%s] %s\n', pad(string(level),6), formattedMessage);
 
     % command window
@@ -73,57 +71,6 @@ function message(level, fmt, varargin)
     end
 end
 
-function res = exception2string(e)
-    arguments
-        e (1,1) 
-    end
-    
-    res = string(e.message);
-    res = res + newline + "[" + string(e.identifier) + "]";
-    
-    if isempty(e.stack)
-        return
-    end
-    
-    % get location from stack
-    file = e.stack(1).file;
-    name = e.stack(1).name;
-    line = e.stack(1).line;
-    
-    try
-        % toolbox
-        toolboxdirs = split(path(), pathsep);
-        match = cellfun(@(item) startsWith(file,[item filesep]), toolboxdirs);
-        toolboxdirs = toolboxdirs(match);
-    
-        toolbox = [];
-        if ~isempty(toolboxdirs)
-            [~, idx] = max(strlength(toolboxdirs));
-    
-            toolbox = ana.fs.path(toolboxdirs{idx});
-        end
-    
-        % file in toolbox
-        if ~isempty(toolbox)
-            file = ana.fs.path(file);
-            file = file(numel(toolbox)+1:end);
-            file = string(file);
-        end
-    catch
-        toolbox = [];
-    end
-    
-    % output
-    res = res + newline + "in";
-    res = res + newline + "   function: " + string(name);
-    
-    if ~isempty(toolbox)
-        res = res + newline + "       path: " + string(toolbox);
-    end
-    
-    res = res + newline + "       file: " + string(file);
-    res = res + newline + "       line: " + string(line);
-end
 
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later
