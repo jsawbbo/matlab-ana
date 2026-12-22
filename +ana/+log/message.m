@@ -4,19 +4,20 @@ function message(level, fmt, varargin)
     % Syntax:
     %   ana.log.message(level, fmt, ...)
     %
-    % Level is converted to ana.log.level. Messages below the session's
-    % LogLevel threshold are suppressed. If the threshold cannot be read,
-    % the message is emitted regardless of level.
+    % Level is converted to ana.log.level. The command window and each
+    % registered logging instance have independent severity thresholds.
+    % If session initialization fails, console logging remains available
+    % at the DEBUG threshold.
     %
     % Arguments following fmt are passed to sprintf. Output is prefixed
-    % with the level name and terminated by a newline. Messages are
-    % written to the command window and, when configured, the session's
-    % log file. File output errors are caught without reporting them.
+    % with the level name and terminated by a newline. Additional output
+    % is delivered through registered ana.io.writer instances. Failing
+    % instances are automatically unregistered.
     %
     % Colored command-window output uses the optional cprintf toolbox;
     % plain fprintf output is used when colored output fails.
     %
-    % See also: ana.log.level, ana.log.set
+    % See also: ana.log.level, ana.log.instance
 
     arguments
         level (1,1) ana.log.level
@@ -33,7 +34,7 @@ function message(level, fmt, varargin)
     formattedMessage = sprintf(fmt, varargin{:});
     formattedMessage = sprintf('[%s] %s\n', pad(string(level),6), formattedMessage);
 
-    % stdout (always on)
+    % command window
     if sess.LogLevel <= level
         try
             switch(level)
@@ -68,7 +69,7 @@ function message(level, fmt, varargin)
 
     % remove faulty loggers
     if any(bad)
-        sess.Logger = sess.Logger(~bad);
+        sess.LogInstances = sess.LogInstances(~bad);
     end
 end
 
