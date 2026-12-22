@@ -114,7 +114,7 @@ classdef input < handle
                 otherwise
                     idx = find([obj.Callbacks(:).event] == event.EventName);
                     for i = idx
-                        obj.Callbacks(idx).callback(src,event,obj);
+                        obj.Callbacks(i).callback(src,event,obj);
                     end
             end
         end
@@ -131,7 +131,7 @@ classdef input < handle
                 otherwise
                     idx = find([obj.Callbacks(:).event] == event.EventName);
                     for i = idx
-                        obj.Callbacks(idx).callback(src,event,obj);
+                        obj.Callbacks(i).callback(src,event,obj);
                     end
             end
         end
@@ -200,10 +200,19 @@ classdef input < handle
             % find associated figure window, install input handler
             fig = ancestor(handle,'figure');
             if isempty(fig)
-                error("Could not find parent figure handle.")
+                % During loading of apps in the App Designer the setup() function of 
+                % the components are called. To avoid the warning, use
+                %
+                %     if isempty(ancestor(comp,'figure')
+                %         return
+                %     end
+                %
+                % before.
+                warning("ANA:UiInput:NoFigure", "No associated figure window found.")
+                return
             end
             
-            if isa(fig.UserData, "ana.ui.input")
+            if isa(fig.UserData, 'ana.ui.input')
                 obj = fig.UserData;
             else
                 obj.Figure = fig;
@@ -255,7 +264,7 @@ classdef input < handle
             end
 
             % clear UserData if this dispatcher owns it
-            if isa(obj.Figure.UserData, 'ana.ui.mouse') && ...
+            if isa(obj.Figure.UserData, 'ana.ui.input') && ...
                     obj.Figure.UserData == obj
                 obj.Figure.UserData = [];
             else
@@ -281,7 +290,7 @@ classdef input < handle
             end
 
             obj = fig.UserData;
-            if ~isa(obj, 'ana.ui.mouse')
+            if ~isa(obj, 'ana.ui.input')
                 return
             end
             
