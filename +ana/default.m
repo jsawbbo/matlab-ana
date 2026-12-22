@@ -10,8 +10,9 @@ classdef default
     end
 
     %% INTERNAL
-    properties (Constant)
+    properties (Constant,Hidden)
         BootstrapLimit = 2
+        Blocksize = 4096
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
