@@ -1,163 +1,141 @@
 classdef sql < handle
     %ana.db.sql     Base class for SQL statement formatting.
     %
-    % Provides protected helpers for textual placeholder substitution
-    % and conversion of MATLAB values to SQL expressions.
-    % This is not a prepared-statement or parameter-binding interface.
-    % See also: ana.db.sqlite
+    % Textual substitution for trusted SQLite SQL templates. This is not
+    % prepared-statement parameter binding. Use ? only for value expressions.
 
-    %% PROTECTED
-    methods(Access=protected)
-        function query = statement(obj, query, varargin)
-            %STATEMENT Assemble SQL text by replacing ? with formatted values.
-            %
-            % Input:
-            %   query - SQL query string with ? placeholders
-            %   varargin - Values to replace ? placeholders (in order)
-            %
-            % Output:
-            %   query - Assembled SQL string
-            %
-            % With no values, returns the input as a string unchanged.
-            % Otherwise every question mark is counted as a placeholder,
-            % including those in quoted literals or comments. The number
-            % of placeholders must match the number of supplied values.
-            % Use trusted SQL templates; this is textual substitution,
-            % not database parameter binding.
-            %
-            % Example:
-            %   query = obj.statement("SELECT * FROM file_cache WHERE id = ?", "video_123")
-            %   % Returns: "SELECT * FROM file_cache WHERE id = 'video_123'"
-            %
-            
-            %TODO:
-            %       obj.statement( ...
-            %           "SELECT '?' AS marker, name FROM files WHERE id = ?", ...
-            %           42);
-            % is not parsed correctly (chatGTP)
-
-
-            % If no parameters, return as-is
+    methods (Access = protected)
+        function query = statement(obj,query,varargin)
+            %STATEMENT Replace bare ? placeholders outside quotes and comments.
+            % With no values, return SQL unchanged. Numbered parameters
+            % are unsupported; named parameters are not substituted.
+            query = string(query);
             if isempty(varargin)
-                query = string(query);
-                return;
+                return
             end
-            
-            % Convert to string
-            queryStr = string(query);
-            
-            % Validate placeholder count
-            placeholderCount = count(queryStr, '?');
-            numParams = length(varargin);
-            
-            if placeholderCount ~= numParams
-                error('Parameter count mismatch: %d placeholders but %d parameters provided', ...
-                    placeholderCount, numParams);
-            end
-            
-            % Replace placeholders
-            
-            % Split the query by '?'
-            parts = split(queryStr, '?');
-
-            % Rebuild with escaped values
-            queryStr = parts{1};
-            for i = 1:numParams
-                escapedValue = obj.escape(varargin{i});
-                queryStr = queryStr + escapedValue + parts{i+1};
-            end
-
-            query = queryStr;
-        end
-        
-        function escaped = escape(obj, value)
-            %ESCAPE     Format a MATLAB value as a SQL expression.
-            %
-            % Text and categorical values are quoted, doubling embedded
-            % single quotes. Empty non-char values and nonfinite numeric
-            % scalars become NULL. Numeric and logical scalars are emitted
-            % as numbers; durations are expressed in seconds. Datetime
-            % values are formatted to whole seconds without a zone suffix
-            % or explicit UTC conversion.
-            % Numeric vectors and nonscalar cell vectors are intended to
-            % produce parenthesized lists; scalar cells are unwrapped.
-            % Other values are converted to quoted text. Array and missing
-            % value handling is incomplete (see TODO below).
-            
-            %TODO:
-            % - A numeric array containing NaN or Inf bypasses the scalar-specific NULL conversion.
-            % - Logical arrays produce string arrays rather than parenthesized SQL lists.
-            % - Multidimensional numeric arrays are not reliably formatted as a single SQL expression.
-            % - Missing string values and undefined categorical values aren't explicitly handled.
-            % (chatGPT)
-
-            % Handle empty/NULL
-            if isempty(value) && ~ischar(value)
-                escaped = 'NULL';
-                return;
-            end
-            
-            % Handle different types
-            if ischar(value) || isstring(value)
-                % String: escape single quotes by doubling them
-                str = string(value);
-                str = strrep(str, "'", "''");
-                escaped = "'" + str + "'";
-                
-            elseif isnumeric(value)
-                % Numeric: direct conversion
-                if isscalar(value)
-                    if isnan(value) || isinf(value)
-                        escaped = 'NULL';
-                    else
-                        escaped = string(value);
+            s = char(query);
+            pos = [];
+            i = 1;
+            n = numel(s);
+            while i <= n
+                c = s(i);
+                if any(c == char([39 34 96 91]))
+                    closing = c;
+                    if c == '['
+                        closing = ']';
                     end
-                else
-                    % Array: format as comma-separated list
-                    escaped = "(" + join(string(value), ", ") + ")";
-                end
-                
-            elseif islogical(value)
-                % Logical: convert to 1/0
-                escaped = string(double(value));
-                
-            elseif isdatetime(value)
-                % Datetime: format as SQLite datetime
-                escaped = "'" + datestr(value, 'yyyy-mm-dd HH:MM:SS') + "'";
-                
-            elseif isduration(value)
-                % Duration: convert to seconds
-                escaped = string(seconds(value));
-                
-            elseif iscategorical(value)
-                % Categorical: convert to string and escape
-                str = string(value);
-                str = strrep(str, "'", "''");
-                escaped = "'" + str + "'";
-                
-            elseif iscell(value)
-                % Cell array: escape each element
-                if isscalar(value)
-                    escaped = obj.escape(value{1});
-                else
-                    escaped = "(";
-                    for i = 1:length(value)
-                        if i > 1
-                            escaped = escaped + ", ";
+                    i = i+1;
+                    while i <= n
+                        if s(i) == closing
+                            if c ~= '[' && i < n && s(i+1) == closing
+                                i = i+2;
+                                continue
+                            end
+                            break
                         end
-                        escaped = escaped + obj.escape(value{i});
+                        i = i+1;
                     end
-                    escaped = escaped + ")";
+                elseif i < n && strcmp(s(i:i+1),'--')
+                    i = i+2;
+                    while i <= n && s(i) ~= newline
+                        i = i+1;
+                    end
+                elseif i < n && strcmp(s(i:i+1),'/*')
+                    i = i+2;
+                    while i < n && ~strcmp(s(i:i+1),'*/')
+                        i = i+1;
+                    end
+                    i = i+1;
+                elseif c == '?'
+                    if i < n && isstrprop(s(i+1),'digit')
+                        error("ANA:DB:InvalidParameter","Numbered SQL parameters are unsupported.")
+                    end
+                    pos(end+1) = i;
                 end
-                
-            else
-                % Fallback: convert to string and escape
-                str = string(value);
-                str = strrep(str, "'", "''");
-                escaped = "'" + str + "'";
+                i = i+1;
             end
-            
-            escaped = string(escaped);
+            if numel(pos) ~= numel(varargin)
+                error("ANA:DB:ParameterCount","Expected %d values, received %d.",numel(pos),numel(varargin))
+            end
+            query = "";
+            first = 1;
+            for k = 1:numel(pos)
+                query = query + string(s(first:pos(k)-1)) + obj.escape(varargin{k});
+                first = pos(k)+1;
+            end
+            query = query + string(s(first:end));
+        end
+
+        function escaped = escape(obj,value)
+            %ESCAPE Convert a MATLAB value to a SQLite expression.
+            % Empty values (except empty char text), missing values and
+            % nonfinite numbers become NULL. Vectors become SQL lists.
+            % Matrices and higher-dimensional arrays are rejected.
+            % Datetimes are UTC text with milliseconds and a Z suffix.
+            % Unzoned datetimes are interpreted in the system time zone.
+            if isempty(value) && ~ischar(value)
+                escaped = "NULL";
+                return
+            end
+            if ~ischar(value) && ~isscalar(value)
+                if ~isvector(value)
+                    error("ANA:DB:InvalidValue","SQL lists require vectors.")
+                end
+                parts = strings(1,numel(value));
+                for k = 1:numel(value)
+                    if iscell(value)
+                        parts(k) = obj.escape(value{k});
+                    else
+                        parts(k) = obj.escape(value(k));
+                    end
+                end
+                escaped = "(" + join(parts,", ") + ")";
+                return
+            end
+            if iscell(value)
+                escaped = obj.escape(value{1});
+                return
+            elseif isnumeric(value)
+                mustBeReal(value);
+                if ~isfinite(value)
+                    escaped = "NULL";
+                elseif isinteger(value)
+                    escaped = string(value);
+                else
+                    escaped = string(sprintf('%.17g',double(value)));
+                end
+                return
+            elseif islogical(value)
+                escaped = string(double(value));
+                return
+            elseif isduration(value)
+                escaped = obj.escape(seconds(value));
+                return
+            elseif isdatetime(value)
+                if isnat(value)
+                    escaped = "NULL";
+                    return
+                end
+                if isempty(value.TimeZone)
+                    value.TimeZone = ana.type.datetime.timezone();
+                end
+                value.TimeZone = 'UTC';
+                value.Format = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
+            elseif iscategorical(value) && isundefined(value)
+                escaped = "NULL";
+                return
+            end
+            str = string(value);
+            if ~isscalar(str)
+                error("ANA:DB:InvalidValue","Expected scalar SQL text.")
+            end
+            if ismissing(str)
+                escaped = "NULL";
+            elseif contains(str,char(0))
+                error("ANA:DB:InvalidValue","SQL text cannot contain NUL characters.")
+            else
+                escaped = "'" + replace(str,"'","''") + "'";
+            end
         end
     end
 end
