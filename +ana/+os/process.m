@@ -15,9 +15,9 @@ classdef process < handle
     % Options:
     %     MatlabRuntime=<logical>           If `true`, the command is executed within Matlab's
     %                                       runtime environment (default: false).
-    %     Environment={...}                 List of environment variables that should be passed
+    %     Environment={...}                 Alternating environment variable names and values passed
     %                                       to the process in addition to the normal environment 
-    %                                       variables (e.g. Environment={MY_VAR=1.0}).
+    %                                       variables (e.g. Environment={'MY_VAR','1.0'}).
     %     Charset="<charset>"               The character set for any stream in text mode 
     %                                       (default: UTF-8).
     %     Input=<stdin settings>            See below.
@@ -51,9 +51,6 @@ classdef process < handle
         CbErr                           % Error stream callback.
     end
        
-    properties
-        Blocksize = 4096                % Default for block-wise binary reads.
-    end
 
     %% PROTECTED
     methods(Access=protected)
@@ -168,31 +165,27 @@ classdef process < handle
                 end
                 charset = java.nio.charset.Charset.forName(charset);
 
-                % setup 
-                switch (opt)
-                    case "Input"
-                        switch (mode)
-                            case "text"
+                % Set up text wrappers only. Binary streams are used directly;
+                % writes are flushed immediately for interactive communication.
+                switch mode
+                    case "text"
+                        switch opt
+                            case "Input"
                                 obj.BufIn = java.io.PrintWriter(java.io.OutputStreamWriter(obj.StdIn,charset));
-                            case "binary"
-                                % using the underlying output stream directly
+                            case "Output"
+                                obj.BufOut = java.io.BufferedReader(java.io.InputStreamReader(obj.StdOut,charset));
+                            case "Error"
+                                obj.BufErr = java.io.BufferedReader(java.io.InputStreamReader(obj.StdErr,charset));
                         end
+                    case "binary"
+                        % No additional buffering.
+                end
+                switch opt
+                    case "Input"
                         obj.CbIn = callback;
                     case "Output"
-                        switch (mode)
-                            case "text"
-                                obj.BufOut = java.io.BufferedReader(java.io.InputStreamReader(obj.StdOut,charset));
-                            case "binary"
-                                % nothing to be done
-                        end
                         obj.CbOut = callback;
                     case "Error"
-                        switch (mode)
-                            case "text"
-                                obj.BufErr = java.io.BufferedReader(java.io.InputStreamReader(obj.StdErr,charset));
-                            case "binary"
-                                % nothing to be done
-                        end
                         obj.CbErr = callback;
                 end
             end
@@ -222,7 +215,11 @@ classdef process < handle
             % This method returns the programs exit code if the program
             % exited normally. Otherwise, the result is an empty array.
             %
-            results = obj.Process.exitValue();
+            if obj.isrunning()
+                results = [];
+            else
+                results = obj.Process.exitValue();
+            end
         end
 
         function close(obj)
@@ -233,6 +230,9 @@ classdef process < handle
             % transmission.
             %
             % See also: ana.os.process.stop
+            if ~isempty(obj.BufIn)
+                try obj.BufIn.close(); catch, end
+            end
             try obj.StdIn.flush(); catch, end
             try obj.StdIn.close(); catch, end
         end
@@ -242,7 +242,7 @@ classdef process < handle
             %
             % Close all standard streams and destroy the process.
             %
-            try obj.StdIn.close(); catch, end
+            obj.close();
             try obj.StdOut.close(); catch, end
             try obj.StdErr.close(); catch, end
         
@@ -273,7 +273,8 @@ classdef process < handle
         function res = run(obj)
             %RUN        Run program.
             % 
-            % This function "runs" one iteration which covers feeding the callbacks.
+            % Service registered callbacks. Streams without callbacks are left
+            % for the caller to consume. Binary callbacks receive bytes, not text.
             % 
             %
             hasoutputcb = ~isempty(obj.CbOut);
@@ -285,6 +286,8 @@ classdef process < handle
                 while true
                     % check if we have data to read/process
                     [out,err] = obj.available();
+                    out = out && hasoutputcb;
+                    err = err && haserrorcb;
                     if ~out && ~err
                         break
                     end
@@ -293,7 +296,7 @@ classdef process < handle
                     if out && hasoutputcb
                         
                         if isempty(obj.BufOut)
-                            obj.CbOut(char(obj.StdOut.read(obj.Blocksize)));
+                            obj.CbOut(obj.StdOut.readNBytes(min(ana.default.Blocksize, double(obj.StdOut.available()))));
                         else
                             obj.CbOut(char(obj.BufOut.readLine()));
                         end
@@ -302,7 +305,7 @@ classdef process < handle
                     % process program's stderr
                     if err && haserrorcb
                         if isempty(obj.BufErr)
-                            obj.CbErr(char(obj.StdErr.read(obj.Blocksize)));
+                            obj.CbErr(obj.StdErr.readNBytes(min(ana.default.Blocksize, double(obj.StdErr.available()))));
                         else
                             obj.CbErr(char(obj.BufErr.readLine()));
                         end
@@ -335,11 +338,15 @@ classdef process < handle
         function res = write(obj,buf)
             %WRITE      Write data to program's standard input stream.
             %
-            % Write binary (int8 or uint8) data to the programs standard input or the buffer.
+            % Write text or binary (int8 or uint8) data to standard input.
+            % Flush immediately; success does not imply consumption by the process.
             %
 
             if isempty(obj.BufIn)
                 try
+                    if isa(buf,'uint8')
+                        buf = typecast(buf(:),'int8');
+                    end
                     obj.StdIn.write(buf);
                     obj.StdIn.flush();
                     res = true;
@@ -350,7 +357,7 @@ classdef process < handle
                 try
                     obj.BufIn.write(buf);
                     obj.BufIn.flush();
-                    res = true;
+                    res = ~obj.BufIn.checkError();
                 catch
                     res = false;
                 end
@@ -360,10 +367,12 @@ classdef process < handle
         function res = read(obj)
             %READ       Read data from program's standard output stream.
             %
-            % In text mode, reads a line, otherwise a block of data.
+            % In text mode, reads a line. In binary mode, reads up to
+            % ana.default.Blocksize bytes, waiting for the block or EOF.
+            % Binary reads require Java 11 or later.
             %
             if isempty(obj.BufOut)
-                res = obj.StdOut.read(obj.Blocksize);
+                res = obj.StdOut.readNBytes(ana.default.Blocksize);
             else
                 res = obj.BufOut.readLine();
             end
