@@ -56,7 +56,7 @@ function message(level, fmt, varargin)
     try
         fd = ana.session().LogFile;
         if ~isempty(fd)
-                fprintf(fd, formattedMessage);
+            fprintf(fd, formattedMessage);
         end
     catch
     end
