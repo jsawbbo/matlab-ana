@@ -19,7 +19,7 @@ function sess = session()
         if ~isstruct(session) && (~isobject(session) || ~isvalid(session))
             session = struct(...
                 LogLevel = ana.log.level.DEBUG,...
-                LogInstances = {});
+                LogInstances = {{}});
         end
     end
 
