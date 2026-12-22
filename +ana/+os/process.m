@@ -175,7 +175,7 @@ classdef process < handle
                             case "text"
                                 obj.BufIn = java.io.PrintWriter(java.io.OutputStreamWriter(obj.StdIn,charset));
                             case "binary"
-                                % FIXME
+                                % using the underlying output stream directly
                         end
                         obj.CbIn = callback;
                     case "Output"
@@ -291,6 +291,7 @@ classdef process < handle
     
                     % process program's stdout
                     if out && hasoutputcb
+                        
                         if isempty(obj.BufOut)
                             obj.CbOut(char(obj.StdOut.read(obj.Blocksize)));
                         else
