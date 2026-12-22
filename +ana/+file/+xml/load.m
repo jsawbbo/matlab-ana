@@ -1,98 +1,55 @@
 function res = load(filename)
-    %ANA.FILE.XML.LOAD  Load XML document and parse into a structure.
+    %ANA.FILE.XML.LOAD Load an XML document into an XML node tree.
     %
-    %   This function loads and XML file as outlined in 
-    %   <a href='matlab:doc xmlread'>xmlread</a>.
-    %   into a structure.
+    % The document node is named after the filename. Child order, text
+    % whitespace, comments and processing instructions returned by
+    % xmlread are retained. This is a DOM-derived representation, not
+    % a byte-for-byte representation of the original XML source.
+    % Without a filename, prompt for a file; cancellation returns [].
     %
+    % See also ana.file.xml.node, xmlread.
     arguments
         filename = []
     end
-    
-    res = [];
 
+    res = [];
     if isempty(filename)
-        [file,location] = uigetfile('*.xml', 'Select XML...');
+        [file,location] = uigetfile('*.xml','Select XML...');
         if isnumeric(file)
             return
         end
         filename = fullfile(location,file);
     end
 
-    doc = xmlread(filename);
-    res = ana.type.node(Name=filename,Children={});
-    % FIXME res.Handler = ???
-    res = parseChildNodes(doc, res);
+    doc = xmlread(char(string(filename)));
+    res = makeNode(doc);
+    res.Name = filename;
 end
 
-% The following code was adapted from 'doc xmlread'
-
-function node = parseChildNodes(xmlNode, node)
-    % Recurse over node children.
-    if xmlNode.hasChildNodes
-        childNodes = xmlNode.getChildNodes;
-        numChildNodes = childNodes.getLength;
-    
-        for count = 1:numChildNodes
-            theChild = childNodes.item(count-1);
-            theNode = makeNodeFromXML(theChild);
-            if isobject(theNode)
-                node(end+1) = theNode; %#ok<AGROW>
-            end
+function node = makeNode(dom)
+    name = char(dom.getNodeName);
+    type = double(dom.getNodeType);
+    attributes = dictionary();
+    if dom.hasAttributes
+        items = dom.getAttributes;
+        for k = 1:items.getLength
+            item = items.item(k-1);
+            attributes(string(char(item.getName))) = string(char(item.getValue));
         end
     end
-end
 
-function node = makeNodeFromXML(theNode)
-    % Create structure of node info.
-    node = [];
-    nodeName = char(theNode.getNodeName);
-
-    switch(nodeName)
-        case '#comment'
-            % ignoring comments
-            return
-        case '#text'
-            % clean text, ignore if empty
-            text = char(theNode.getData);
-            text = regexprep(text, '\s+', ' ');
-            text = strtrim(text);
-            if isempty(text)
-                return
-            end
-
-            node = ana.type.node(Name = nodeName,Data = text);
-        otherwise
-            
-            if any(strcmp(methods(theNode), 'getData'))
-                node = ana.type.node(                       ...
-                    Name = nodeName,                        ...
-                    Attributes = parseAttributes(theNode),  ...
-                    Data = char(theNode.getData));
-            else
-                node = ana.type.node(                       ...
-                    Name = nodeName,                        ...
-                    Attributes = parseAttributes(theNode),  ...
-                    Children={});
-
-                node = parseChildNodes(theNode, node);
-            end
-    end
-end
-
-function attributes = parseAttributes(theNode)
-    % Create attributes structure.
-    
-    attributes = [];
-    if theNode.hasAttributes
-        theAttributes = theNode.getAttributes;
-        numAttributes = theAttributes.getLength;
-        attributes = dictionary();
-    
-        for count = 1:numAttributes
-            attrib = theAttributes.item(count-1);
-            attributes(char(attrib.getName)) = char(attrib.getValue);
+    if any(type == [1 5 6 9 10 11 12]) || dom.hasChildNodes
+        items = dom.getChildNodes;
+        children = cell(1,items.getLength);
+        for k = 1:numel(children)
+            children{k} = makeNode(items.item(k-1));
         end
+        node = ana.file.xml.node(Name=name,Type=type, ...
+            Attributes=attributes,Children=children);
+    else
+        value = dom.getNodeValue;
+        node = ana.file.xml.node(Name=name,Type=type, ...
+            Attributes=attributes,Data=char(value));
     end
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
