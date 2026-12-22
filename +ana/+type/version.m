@@ -1,4 +1,4 @@
-classdef version < matlab.mixin.Copyable
+classdef version
     %ana.type.version    Represent and compare numeric version numbers.
     %
     % Construct from dot-separated text, a double array of one to four
@@ -91,6 +91,14 @@ classdef version < matlab.mixin.Copyable
             else
                 error("ANA:runtime:invalidArguments", "parameter 'value' must empty, string or version")
             end
+
+            mustBeVector(obj.Number);
+            mustBeReal(obj.Number);
+            mustBeFinite(obj.Number);
+            mustBeInteger(obj.Number);
+            mustBeNonnegative(obj.Number);
+
+            obj.Number = reshape(obj.Number,1,[]);
         end
 
         function res = string(obj)
