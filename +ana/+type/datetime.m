@@ -4,10 +4,9 @@ classdef datetime
     % The constructor defaults to the system time zone and locale.
     % Format, TimeZone and calendar components are exposed as properties.
     % Default output uses millisecond precision and a numeric time-zone offset:
-    %   yyyyMMdd'T'HHmmss.SSSZ
-    % For TimeZone="UTC", the format is instead:
     %   yyyyMMdd'T'HHmmss.SSS'Z'
-    % The UTC format currently overrides an explicitly supplied Format.
+    % or for TimeZone="UTC":
+    %   yyyyMMdd'T'HHmmss.SSS'Z'
     %
     % Syntax:
     %   dt = ana.type.datetime()
@@ -146,21 +145,25 @@ classdef datetime
             %
             % Format controls output formatting, Locale controls locale,
             % and TimeZone selects the time zone (default: system zone).
-            % Output defaults to yyyyMMdd'T'HHmmss.SSSZ. For TimeZone="UTC",
-            % the format is always initialized to yyyyMMdd'T'HHmmss.SSS'Z'.
+            % Output format defaults to yyyyMMdd'T'HHmmss.SSS'Z' for UTC,
+            % yyyyMMdd'T'HHmmss.SSSZ otherwise.
             %
             arguments(Repeating)
                 varargin
             end
 
             arguments
-                options.Format = "yyyyMMdd'T'HHmmss.SSSZ"
-                options.Locale = feature('locale').time
-                options.TimeZone = ana.type.datetime.timezone()
+                options.Format (1,1) string {mustBeScalarOrEmpty} = []
+                options.Locale (1,1) string = feature('locale').time
+                options.TimeZone (1,1) string = ana.type.datetime.timezone()
             end
 
-            if strcmp(options.TimeZone,"UTC")
-                options.Format = "yyyyMMdd'T'HHmmss.SSS'Z'";
+            if isempty(options.Format)
+                if strcmp(options.TimeZone,"UTC")
+                    options.Format = "yyyyMMdd'T'HHmmss.SSS'Z'";
+                else
+                    options.Format = "yyyyMMdd'T'HHmmss.SSSZ";
+                end
             end
 
             if isempty(varargin)
