@@ -51,7 +51,7 @@ classdef version
             if isscalar(number)
                 number = [number,0];
             end
-            if ~isempty(parts.tweak)
+            if isfield(parts,'tweak') && ~isempty(parts.tweak)
                 tweak = string(parts.tweak);
             end
         end
