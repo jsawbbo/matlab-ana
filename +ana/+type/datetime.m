@@ -69,7 +69,7 @@ classdef datetime
         end
 
         function res = get.Day(obj)
-            res = obj.Day.Format;
+            res = obj.Value.Format;
         end
 
         function obj = set.Day(obj,value)
@@ -109,8 +109,6 @@ classdef datetime
 
         function res = string(obj)
             res = string(obj.Value);
-            %TODO
-            %- should return "Z" instead of +0000 or +00:00 for UTC time-zone
         end
     end
 
@@ -143,14 +141,19 @@ classdef datetime
             %
             % Format controls output formatting, Locale controls locale,
             % and TimeZone selects the time zone (default: system zone).
+            %
             arguments(Repeating)
                 varargin
             end
 
             arguments
-                options.Format = "yyyyMMdd'T'HHmmss.SSSSSSSSSZ"
+                options.Format = "yyyyMMdd'T'HHmmss.SSSZ"
                 options.Locale = feature('locale').time
                 options.TimeZone = ana.type.datetime.timezone()
+            end
+
+            if strcmp(options.TimeZone,"UTC")
+                options.Format = "yyyyMMdd'T'HHmmss.SSS'Z'";
             end
 
             if isempty(varargin)
