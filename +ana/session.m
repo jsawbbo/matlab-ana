@@ -41,10 +41,6 @@ classdef (Sealed) session < ana.concept.singleton
     %   long, as weak references to applications are kept.
     %
 
-    %TODO:
-    %- automatically load config
-
-
     %% PROPERTIES
     properties(SetAccess=protected)
         Config                              % Configuration tree.
@@ -58,7 +54,7 @@ classdef (Sealed) session < ana.concept.singleton
 
     properties(Hidden)
         LogLevel = ana.log.level.INFO       % Global log level.
-        LogFile = []                        % Log file (see ana.log.message)
+        LogInstances = {}                   % Logger instances (see ana.log.set).
     end
 
     %% SINGLETON

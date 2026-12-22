@@ -18,47 +18,57 @@ function message(level, fmt, varargin)
     %
     % See also: ana.log.level, ana.log.set
 
-    %TODO: 
-    % - see VidRe: allow log message be temporarily capture to a string
-    %   (esp. useful for GUIs)
-    % - add "%!" format (-> ana.util.exception2string)
-    level = ana.log.level(level);
-
-    try
-        if ana.session().LogLevel > level
-            return
-        end
-    catch
+    arguments
+        level (1,1) ana.log.level
+        fmt (1,1) string
+    end
+    arguments(Repeating)
+        varargin
     end
 
+    sess = session();
+
+    %TODO: 
+    % - add "%!" format (-> ana.util.exception2string)
     formattedMessage = sprintf(fmt, varargin{:});
     formattedMessage = sprintf('[%s] %s\n', pad(string(level),6), formattedMessage);
 
-    try
-        switch(level)
-            case ana.log.level.ERROR
-                cprintf('*red',formattedMessage);
-            case ana.log.level.WARN
-                cprintf('*orange',formattedMessage);
-            case ana.log.level.NOTICE
-                cprintf('*Text',formattedMessage);
-            case ana.log.level.STATUS
-                cprintf('green',formattedMessage);
-            case ana.log.level.INFO
-                cprintf('Text',formattedMessage);
-            otherwise
-                fprintf(formattedMessage);
+    % stdout (always on)
+    if sess.LogLevel <= level
+        try
+            switch(level)
+                case ana.log.level.ERROR
+                    cprintf('*red','%s',formattedMessage);
+                case ana.log.level.WARN
+                    cprintf('*orange','%s',formattedMessage);
+                case ana.log.level.NOTICE
+                    cprintf('*Text','%s',formattedMessage);
+                case ana.log.level.STATUS
+                    cprintf('green','%s',formattedMessage);
+                case ana.log.level.INFO
+                    cprintf('Text','%s',formattedMessage);
+                otherwise
+                    fprintf('%s',formattedMessage);
+            end
+        catch
+            fprintf('%s',formattedMessage);
         end
-    catch
-        fprintf(formattedMessage);
     end
 
-    try
-        fd = ana.session().LogFile;
-        if ~isempty(fd)
-            fprintf(fd, formattedMessage);
+    % loggers registered in the session
+    N = numel(sess.LogInstances);
+    bad = false(1,N);
+    for k = 1:N
+        try
+            sess.LogInstances{k}.write(level, formattedMessage);
+        catch
+            bad(k) = true;
         end
-    catch
+    end
+
+    % remove faulty loggers
+    if any(bad)
+        sess.Logger = sess.Logger(~bad);
     end
 end
 

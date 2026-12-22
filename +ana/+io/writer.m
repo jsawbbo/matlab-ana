@@ -37,14 +37,14 @@ classdef writer < handle
     %   See also sprintf, fprintf, onCleanup.
     
     properties
-        UserData                % User data.
+        UserData                        % User data.
     end
 
     properties(SetAccess = protected)
-        Tag = []                % Identification tag.
-        Data = strings(1,0)     % Content buffer (in string mode).
-        Level = 0               % Indentation level (if applicable).
-        Indentation = 0         % Indentation (number of spaces per indentation level).
+        Tag string = strings(1,0)       % Identification tag.
+        Data = strings(1,0)             % Content buffer (in string mode).
+        Level = 0                       % Indentation level (if applicable).
+        Indentation = 0                 % Indentation (number of spaces per indentation level).
     end
 
     properties(Access=private)
@@ -108,13 +108,14 @@ classdef writer < handle
             end
 
             text = string(obj);
-            obj.Data = strings(1,0);
 
             if ~isempty(obj.File_)
                 fprintf(obj.File_, '%s', text);
             else
                 obj.Callback_(text);
             end
+
+            obj.Data = strings(1,0);
         end
     end
 
@@ -163,7 +164,6 @@ classdef writer < handle
                     otherwise
                         [obj.File_,emsg] = fopen(location, permission);
                         if obj.File_ < 0
-                            ana.log.error("Could not open file '%s' for writing (ana.io.writer).", string(location))
                             error("ANA:IOWriter:InvalidFile", "%s", emsg);
                         end
 
@@ -258,9 +258,14 @@ classdef writer < handle
 
         function [varargout] = suspend(obj)
             %SUSPEND    Suspend output delivery and buffer subsequent writes.
-            % 
-            % An optional onCleanup output resumes delivery on destruction.
             %
+            % Syntax:
+            %    obj.suspend();
+            %    guard = obj.suspend();
+            % 
+            % An optional onCleanup guard resumes delivery on destruction.
+            %
+            % See also: ana.io.writer.resume
             arguments
                 obj ana.io.writer
             end
@@ -276,6 +281,10 @@ classdef writer < handle
             % 
             % Only the outermost resume delivers pending output.
             %
+            % Note: Do not manually resume a suspension managed by an
+            % onCleanup guard.
+            %
+            % See also: ana.io.writer.suspend
             arguments
                 obj ana.io.writer
             end
@@ -304,6 +313,21 @@ classdef writer < handle
             else
                 res = join(obj.Data, "");
             end
+        end
+
+        function clear(obj)
+            %CLEAR      Clear buffer (if applicable).
+            %
+            arguments
+                obj ana.io.writer
+            end
+
+            if ~isempty(obj.File_) || ~isempty(obj.Callback_)
+                return
+            end
+
+            obj.Data = strings(1,0);
+            obj.AtLineStart_ = true;
         end
     end
 end
