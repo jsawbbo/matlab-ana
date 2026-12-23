@@ -95,24 +95,7 @@ classdef (Sealed) session < ana.concept.singleton
     %% PROTECTED
     methods(Access=protected)
         function destroy(obj)
-            %TODO we could save the UserData here, but that would also require 
-            %     a "LoadRecent=true" in the constructor...
-        end
-    end
-
-    %% CONFIG
-    methods
-        function load(obj,index)
-            %LOAD       Load configuration.
-            %
-            %   FIXME
-            %
-            arguments
-                obj ana.session
-                index (1,:) string;
-            end
-
-            % configdir = ana.os.paths('configdir');
+            %FUTURE: save session for reloading
         end
     end
 
@@ -286,46 +269,6 @@ classdef (Sealed) session < ana.concept.singleton
 
             res = isfield(obj.Aliases, key);
         end
-
-        function setalias(obj, key, loc, cat)
-            %SETALIAS       Set alias.
-            %
-            %   FIXME
-            %  
-            arguments
-                obj ana.session
-                key (1,1) string
-                loc (1,1) string
-                cat = []
-            end
-
-            reserved = ["home";"config"];
-            if any(reserved == key)
-                error('ana.session:ReservedAlias', ...
-                    'Alias "%s" is reserved and cannot be modified.', key);
-            end
-
-            obj.Aliases.(key) = struct('location', loc, 'category', cat);
-        end
-
-        function [loc,cat] = getalias(obj,key)
-            %GETALIAS       Get alias.
-            %
-            %   FIXME
-            %  
-            arguments
-                obj ana.session
-                key (1,1) string
-            end
-            if obj.hasalias(key)
-                alias = obj.Aliases.(key);
-                loc = [alias.location];
-                cat = [alias.category];
-            else
-                loc = [];
-                cat = [];
-            end
-        end
     end
 
     %% OBJECT REGISTRY
@@ -334,7 +277,7 @@ classdef (Sealed) session < ana.concept.singleton
             %REGISTER       Register a handle with the "session".
             %
             if ~isa(h, 'handle')
-                error('ana.session:InvalidHandle', 'Registered object must be a handle.');
+                error('ANA:Session:InvalidHandle', 'Registered object must be a handle.');
             end
             obj.Objects{end+1} = matlab.lang.WeakReference(h);
             ana.session.persist();
@@ -420,7 +363,7 @@ function runcb(ref,varargin)
         try
             h.sync(varargin{:});
         catch me
-            warning('ana.session:SyncFailed', '%s', ...
+            warning('ANA:Session:SyncFailed', '%s', ...
                 me.getReport('extended', 'hyperlinks', 'on'));
         end
     end
