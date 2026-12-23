@@ -13,10 +13,6 @@ classdef scheme
     %
     % For further information, see <a href="https://github.com/jsawbbo/matlab-ana/blob/main/scheme/README.md">scheme/README.md</a>.
 
-    %TODO:
-    %- add support for units
-    %- scan toolbox.yml (see scan())
-    %- implement missing pieces in lint() (see below)
         
     %% PROPERTIES
     properties (SetAccess = protected)
@@ -108,7 +104,6 @@ classdef scheme
     methods(Static,Hidden)
         function stack = lint_(s,stack)
             %LINT_  Check node structure.
-            %TODO implement lint_
         end
     end
 
@@ -197,7 +192,6 @@ classdef scheme
 
             toolboxcfg = cfgdir / "toolbox.yml";
             if toolboxcfg.isfile()
-                %TODO
             end
 
             % find schemes, load and parse
@@ -238,7 +232,6 @@ classdef scheme
 
                         % meta
                         if ~isfield(sch, 'meta')
-                            %TODO this should be in load(), too?
                             sch.meta = struct();
                         end
 
