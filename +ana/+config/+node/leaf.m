@@ -185,12 +185,6 @@ classdef leaf < ana.config.node.base
             end
 
             % additional checks in the scheme's meta struct
-            %TODO: 
-            % - this could be
-            %    if obj.hasscheme()
-            %        [valid,reason] = obj.PrivateScheme_.validate(value);
-            %    end
-            % - maybe also have obj.PrivateScheme_.isrequired()
             if obj.hasscheme()
                 meta = obj.PrivateScheme_.meta();
                 if ~isempty(meta)
