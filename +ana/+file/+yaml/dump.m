@@ -4,9 +4,6 @@ function result = dump(data,options)
     %   Converts MATLAB data to YAML. Indentation sets the number of spaces
     %   per block level (2 through 9, default 2).
     %
-    %TODO:
-    %- add more dumper options (see
-    %  https://www.javadoc.io/doc/org.yaml/snakeyaml/1.19/org/yaml/snakeyaml/DumperOptions.html)
     arguments
         data
         options.Style {mustBeMember(options.Style, ["flow", "block", "auto"])} = ana.default.YAMLStyle
@@ -24,9 +21,13 @@ function result = dump(data,options)
         end
         exception.rethrow;
     end
+
+    % see https://www.javadoc.io/doc/org.yaml/snakeyaml/1.19/org/yaml/snakeyaml/DumperOptions.html
     dumperOptions = DumperOptions();
     dumperOptions.setIndent(int32(options.Indentation));
+
     setFlowStyle(dumperOptions, options.Style);
+
     result = Yaml(dumperOptions).dump(javaData);
     result = string(result);
 end

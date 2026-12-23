@@ -97,12 +97,7 @@ classdef url
                         res = res + "#" + string(obj.Fragment);
                     end
                 case 'scp'
-                    res = obj.Userinfo + "@" + obj.Host + ":";
-                    if startsWith(obj.Path, "/~/")
-                        res = res + extractAfter(obj.Path,3);
-                    else
-                        res = res + obj.Path;
-                    end
+                    res = obj.Userinfo + "@" + obj.Host + ":" + obj.Path;
 
                 otherwise
                     error("ana:type:url:InvalidFormat", ...
@@ -171,11 +166,8 @@ classdef url
                 obj.Host = string(parts.host);
                 obj.Path = string(parts.path);
 
-                %TODO: 
-                % Decide if canonical path is required:
-                %   if ~startsWith(obj.Path, "/")
-                %       obj.Path = "/~/" + obj.Path;
-                %   end
+                % Note: canonical format (i.e. /~/relative/path) is very uncommon,
+                %       and therefore not used.
             
                 return
             end

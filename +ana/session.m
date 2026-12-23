@@ -320,7 +320,7 @@ classdef (Sealed) session < ana.concept.singleton
             %
             %     Time              The relative, synchronized time.
             %
-            % TODO 
+            %TODO:
             % - add 'Dataset', 'GlobalTime' etc.?
             % - describe "relative,synchronized time" (somewhere else)
             % - if high playback rates are required, some more optimization is needed (e.g. obj.Objects =
