@@ -30,9 +30,9 @@ classdef url
     %   Use string(u, Format="scp") to reconstruct SCP-like text.
     %
     %   This is a practical parser, not a full RFC 3986 validator.
-    %   Percent-encoded characters are not decoded. IPv6 authority parsing
-    %   is incomplete, and repeated query/fragment delimiters are not
-    %   generally supported.
+    %   Percent-encoded characters are not decoded. Bracketed IP literals
+    %   (e.g. IPv6) retain their brackets in Host and are not validated.
+    %   Repeated query/fragment delimiters are not generally supported.
     %
     % See: https://www.rfc-editor.org/rfc/rfc3986.html
 
@@ -157,7 +157,9 @@ classdef url
             end
 
             % SCP-like format
-            pattern = '^(?<user>[^@/:\s]+)@(?<host>[^@/:\s]+):(?<path>.+)$';
+            pattern = ['^(?<user>[^@/:\s]+)@' ...
+                       '(?<host>\[[^\]]+\]|[^@/:\s]+):' ...
+                       '(?<path>.+)$'];
             parts = regexp(str, pattern, 'names', 'once');
             
             if ~isempty(parts)
@@ -218,15 +220,24 @@ classdef url
                         obj.Userinfo = [];
                     end
 
-                    if contains(authority, ':') 
-                        if contains(authority, '::')
-                            %TODO: correctly parse IPv6
-                            obj.Host = authority;
+                    if startsWith(authority, "[")
+                        % Bracketed IP literal (e.g. IPv6).
+                        idx = strfind(authority, "]");
+                        assert(isscalar(idx), "Invalid IP literal.")
+
+                        obj.Host = extractBefore(authority, idx+1);
+                        restPort = extractAfter(authority, idx);
+
+                        if ana.string.hastext(restPort)
+                            assert(startsWith(restPort, ":"), "Invalid authority.")
+                            obj.Port = str2double(extractAfter(restPort, 1));
                         else
-                            hostPort = regexp(authority, ':', 'split', 'once');
-                            obj.Host = hostPort(1);
-                            obj.Port = str2double(hostPort(2));
+                            obj.Port = [];
                         end
+                    elseif contains(authority, ':')
+                        hostPort = regexp(authority, ':', 'split', 'once');
+                        obj.Host = hostPort(1);
+                        obj.Port = str2double(hostPort(2));
                     else
                         obj.Host = authority;
                         obj.Port = [];
