@@ -123,25 +123,7 @@ classdef prefix
         end
     end
 end
-
-% yotta 	Y 	Y	YA	1 × 1024 
-% zetta 	Z 	Z	ZA	1 × 1021 
-% exa 	E 	E	EX	1 × 1018 
-% peta 	P 	P	PT	1 × 1015 
-% tera 	T 	T	TR	1 × 1012 
-% giga 	G 	G	GA	1 × 109 
-% mega 	M 	M	MA	1 × 106 
-% kilo 	k 	k	K	1 × 103 
-% hecto 	h 	h	H	1 × 102 
-% deka 	da 	da	DA	1 × 101 
-% deci 	d 	d	D	1 × 10-1 
-% centi 	c 	c	C	1 × 10-2 
-% milli 	m 	m	M	1 × 10-3 
-% micro 	μ 	u	U	1 × 10-6 
-% nano 	n 	n	N	1 × 10-9 
-% pico 	p 	p	P	1 × 10-12 
-% femto 	f 	f	F	1 × 10-15 
-% atto 	a 	a	A	1 × 10-18 
-% zepto 	z 	z	ZO	1 × 10-21 
-% yocto 	y 	y	YO	1 × 10-24 
-
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski
