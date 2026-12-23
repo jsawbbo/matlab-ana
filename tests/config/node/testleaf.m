@@ -279,6 +279,62 @@ classdef testleaf < matlab.unittest.TestCase
             testCase.verifyEqual(node.get(), value);
         end
 
+        %% YAML serialization
+        function yamlPreservesAmbiguousTextInMapping(testCase)
+            % Keep YAML indicators and implicit scalar types as literal text.
+            mapping = ana.config.node.dict();
+            for value = ["", "null", "true", "42", "- item", "key: value", ...
+                    "text # comment", "[1, 2]", "  padded  "]
+                mapping.set('label', value);
+                testCase.verifyEqual(ana.file.yaml.parse(mapping.dump()), ...
+                    struct('label', value));
+            end
+        end
+
+        function yamlPreservesMultilineTextInNestedMapping(testCase)
+            % A blank line and YAML indicators belong to the scalar.
+            value = join(["first"; ""; "- item"; "key: value"; "# last"], newline);
+            inner = ana.config.node.dict();
+            inner.set('body', value, 'count', 2);
+            outer = ana.config.node.dict();
+            outer.set('record', inner, 'done', true);
+            testCase.verifyEqual(ana.file.yaml.parse(outer.dump()), outer.get());
+        end
+
+        function yamlPreservesRelativeIndentation(testCase)
+            % Only the YAML block indentation may be removed on loading.
+            value = "first" + newline + "  indented" + newline + "last";
+            node = ana.config.node.leaf(value);
+            testCase.verifyEqual(ana.file.yaml.parse(node.dump()), value);
+        end
+
+        function yamlPreservesTrailingLineBreaks(testCase)
+            % Exercise strip, clip and keep chomping before another item.
+            body = "first" + newline + "second";
+            items = ana.config.node.list();
+            items.set({body, body + newline, body + newline + newline, "last"});
+            actual = ana.file.yaml.parse(items.dump(), ConvertToArray=false);
+            testCase.verifyEqual(actual, ...
+                {body; body + newline; body + newline + newline; "last"});
+        end
+
+        function yamlPreservesMatrixInMapping(testCase)
+            % The next key must be outside the matrix's block sequence.
+            matrix = [1 2 3; -4 5 6];
+            mapping = ana.config.node.dict();
+            mapping.set('samples', ana.config.node.leaf(matrix), 'count', 2);
+            testCase.verifyEqual(ana.file.yaml.parse(mapping.dump()), ...
+                struct('samples', matrix, 'count', 2));
+        end
+
+        function yamlKeepsArrayLeavesAsSeparateListItems(testCase)
+            % Each vector must form its own sequence within the outer list.
+            items = ana.config.node.list();
+            items.set({[1 2 3], [4 5 6]});
+            actual = ana.file.yaml.parse(items.dump(), ConvertToArray=false);
+            testCase.verifyEqual(actual, {{1; 2; 3}; {4; 5; 6}});
+        end
+
         function urnYamlRoundTrip(testCase)
             % The scheme restores the object from its serialized text.
             sch = struct('type','urn');

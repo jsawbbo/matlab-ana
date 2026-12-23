@@ -83,8 +83,6 @@ classdef process < handle
             env = build.environment();
 
             if ~options.MatlabRuntime
-                % TODO Check if MatlabRuntime works on Windows.
-
                 % remove Matlab environment from LD_LIBRARY_PATH
                 paths = env.get('LD_LIBRARY_PATH');
                 if ~isempty(paths)

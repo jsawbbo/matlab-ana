@@ -57,7 +57,6 @@ function res = dialog(message, title, opts)
     %
     % See also: ana.ui.icon, ana.config.file, ana.config.node.table
 
-    %TODO: The app should use grid layout (e.g. to reclaim space of the NeverCheckBox).
     arguments
         message string                      % Dialog message.
         title string                        % Dialog title.
