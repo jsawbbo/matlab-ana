@@ -111,6 +111,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     methods (Access = protected)
         function varargout = parenReference(obj, indexOp)
             obj.Parts = obj.Parts.(indexOp(1));
+            obj.validateParts();
             if isscalar(indexOp)
                 varargout{1} = obj;
                 return;
@@ -119,12 +120,13 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function obj = parenAssign(obj,indexOp,varargin)
-            %PARENASSIGN   Check the complete path after component assignment.
             if isscalar(indexOp)
                 assert(nargin==3);
-                rhs = varargin{1};
-                obj.Parts.(indexOp) = rhs;
+                obj.Parts.(indexOp) = varargin{1};
                 obj.validateParts();
+                if obj.Drive
+                    obj.Parts(1) = upper(obj.Parts(1));
+                end
                 return;
             end
             [obj.(indexOp(2:end))] = varargin{:};
@@ -251,6 +253,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             else
                 res.Parts(end) = res.Parts(end) + string(piece);
             end
+            obj.validateParts();
         end
 
         function res = uplus(obj)
@@ -352,6 +355,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                     obj.Parts = obj.Parts(1);
                 end
             end
+            obj.validateParts();
 
             if ~isempty(options.Category)
                 try 
@@ -374,18 +378,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             %ISFOLDER   Check if the canonical path names an existing directory.
             % Aliases are not expanded.
             res = isfolder(fullfile(obj));
-        end
-
-        function res = isurl(obj)
-            %ISURL      Check if path represents a server URL.
-            %
-
-            %TODO: that is not allowed in the constructor - but should
-            if isempty(obj.Parts)
-                res = false;
-            else
-                res = ~isempty(regexp(obj.Parts(1),"^([a-z]+):$", 'once'));
-            end
         end
 
         function res = isshare(obj)

@@ -317,13 +317,10 @@ classdef testpath < matlab.unittest.TestCase
             end
         end
 
-        function deletionChecksRemainingMarkers(testCase)
-            %DELETIONCHECKSREMAININGMARKERS   Construction permits interior drive text.
-            p = ana.fs.path("alpha/D:/data");
-            testCase.verifyError(@() deletePartAt(p,3), "ANA:Path:InvalidPath");
-            p(1) = [];
-            testCase.verifyTrue(p.Drive);
-            testCase.verifyEqual(string(p), "D:/data");
+        function rejectsInteriorDriveMarker(testCase)
+            testCase.verifyError( ...
+                @() ana.fs.path("alpha/D:/data"), ...
+                "ANA:Path:InvalidPath");
         end
 
         function deletePart(testCase)
@@ -393,22 +390,11 @@ classdef testpath < matlab.unittest.TestCase
             testCase.verifyEqual(string(ext), ".gz");
         end
 
-        function isurlReturnsLogicalTrue(testCase)
-            p = ana.fs.path("ssh:/host/data");
-            testCase.verifyEqual(isurl(p), true);
-        end
-
-        function isurlReturnsLogicalFalse(testCase)
-            p = ana.fs.path("alpha/beta");
-            testCase.verifyEqual(isurl(p), false);
-        end
-
         function emptyPathHasNoLocationQualifier(testCase)
             %EMPTYPATHHASNOLOCATIONQUALIFIER Check predicates with no components.
             p = ana.fs.path.empty();
             testCase.verifyTrue(p.isrelative());
             testCase.verifyFalse(p.isshare());
-            testCase.verifyFalse(p.isurl());
             testCase.verifyFalse(p.isalias());
             testCase.verifyEmpty(p.alias());
             testCase.verifyEmpty(p.drive());
