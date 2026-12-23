@@ -198,8 +198,6 @@ classdef list < ana.config.node.sequence
                     obj.PrivateType_ = content{1}.type();
                 end
 
-                % TODO 
-                % - allow a list to have default entries
             end
         end        
     end
