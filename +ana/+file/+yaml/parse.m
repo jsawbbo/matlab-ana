@@ -75,11 +75,11 @@ function result = convertList(list, convertToArray)
     % Convert to non-cell array if possible
     if isempty(result)
         result = zeros(1, 0);
+    elseif ~elementsHaveEqualType(result) || ~elementsAreAllNonNull(result)
         return
     elseif isstruct(result{1})
         result = ana.file.yaml.cell2struct(result);
-    elseif ~isa(result{1}, "ana.type.dict") && ...
-            elementsHaveEqualType(result) && elementsAreAllNonNull(result)
+    elseif ~isa(result{1}, "ana.type.dict")
         result = concatenateList(result);
     end
 end
