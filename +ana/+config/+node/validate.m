@@ -22,11 +22,9 @@ function [valid, reason] = validate(value, type, rules)
     %               min: <minimum-value>
     %               max: <maximum-value>
     %
-    %TODO: add dimensions
     %
     % · strings
     %
-    %TODO: add length = [min max], pattern = <regexpattern>
     %
     % · category:
     %
@@ -68,8 +66,6 @@ function [valid, reason] = validate(value, type, rules)
 
             valid = false;
             reason = sprintf("Invalid category '%s'.", string(value));
-        %TODO:
-        %- case {"string"}
         otherwise
             % ignored
     end
