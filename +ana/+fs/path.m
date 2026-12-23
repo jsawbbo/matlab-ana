@@ -13,6 +13,9 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     %   the root path ("/") and the current working directory (".").
     %
     %   Parenthesis indexing operates on individual path components.
+    %   Components cannot be missing or contain path separators. Only
+    %   the first component may be a root (""), drive ("C:") or share
+    %   host ("//server"). Deleting it leaves the remaining components.
     %   The size and length of a path reflect its number of components
     %   rather than the number of object instances.
     %
@@ -49,10 +52,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
     %   cannot be resolved.
     %
     % See also: ana.fs.alias, ana.fs.path.resolve, ana.fs.pwd
-
-    %TODO:
-    % - Protect root/drive/share components in parenAssign and parenDelete.
-    % - Validate assigned path components.
 
     %% CONSTANTS
     properties (Constant)
@@ -120,10 +119,12 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function obj = parenAssign(obj,indexOp,varargin)
+            %PARENASSIGN   Check the complete path after component assignment.
             if isscalar(indexOp)
                 assert(nargin==3);
                 rhs = varargin{1};
                 obj.Parts.(indexOp) = rhs;
+                obj.validateParts();
                 return;
             end
             [obj.(indexOp(2:end))] = varargin{:};
@@ -139,7 +140,35 @@ classdef path < matlab.mixin.indexing.RedefinesParen
         end
 
         function obj = parenDelete(obj,indexOp)
+            %PARENDELETE   Allow deletion whenever the remaining path is valid.
             obj.Parts.(indexOp) = [];
+            obj.validateParts();
+        end
+    end
+
+    methods (Access = private)
+        function validateParts(obj)
+            %VALIDATEPARTS   Check the result of an indexed edit, including
+            %   any missing components introduced by array growth.
+            parts = obj.Parts;
+            if any(ismissing(parts))
+                error("ANA:Path:InvalidPath", "Path components cannot be missing.")
+            end
+
+            tail = parts(2:end);
+            if any(tail == "" | matches(tail,regexpPattern("[A-Za-z]:")))
+                error("ANA:Path:InvalidPath", "A root or drive must be the first component.")
+            end
+
+            if obj.isshare()
+                parts(1) = extractAfter(parts(1),2);
+                if parts(1) == ""
+                    error("ANA:Path:InvalidPath", "A share requires a host name.")
+                end
+            end
+            if any(contains(parts,["/","\"]))
+                error("ANA:Path:InvalidPath", "Path components cannot contain separators.")
+            end
         end
     end
     

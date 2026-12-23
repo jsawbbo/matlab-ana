@@ -276,6 +276,56 @@ classdef testpath < matlab.unittest.TestCase
             testCase.verifyEqual(string(p), "alpha/delta/gamma");
         end
 
+        function rejectsInvalidComponents(testCase)
+            %REJECTSINVALIDCOMPONENTS   Assignment accepts components, not paths.
+            p = ana.fs.path("alpha/beta");
+            for part = ["a/b","a\b","","C:","z:","//server",string(missing)]
+                testCase.verifyError(@() assignParts(p,2,part), "ANA:Path:InvalidPath");
+            end
+            for part = ["//","///host","//host/share","//host\share",string(missing)]
+                testCase.verifyError(@() assignParts(p,1,part), "ANA:Path:InvalidPath");
+            end
+        end
+
+        function checksEntireAssignment(testCase)
+            %CHECKSENTIREASSIGNMENT   Check vector edits and gaps from growth.
+            p = ana.fs.path("alpha/beta");
+            testCase.verifyError(@() assignParts(p,1:2,["","D:"]), "ANA:Path:InvalidPath");
+            testCase.verifyError(@() assignParts(p,4,"delta"), "ANA:Path:InvalidPath");
+            p(2:3) = ["gamma","delta"];
+            testCase.verifyEqual(string(p), "alpha/gamma/delta");
+        end
+
+        function replaceAndDeleteLeadingMarker(testCase)
+            %REPLACEANDDELETELEADINGMARKER   Location follows the edited parts.
+            p = ana.fs.path("alpha/data");
+            p(1) = "";
+            testCase.verifyEqual(string(p), "/data");
+            p(1) = "D:";
+            testCase.verifyTrue(p.Drive);
+            testCase.verifyEqual(string(p), "D:/data");
+            p(1) = "//host";
+            testCase.verifyFalse(p.Drive);
+            testCase.verifyTrue(isshare(p));
+            testCase.verifyEqual(string(p), "//host/data");
+
+            for name = ["/data","D:/data","//host/data"]
+                p = ana.fs.path(name);
+                p(1) = [];
+                testCase.verifyTrue(isrelative(p));
+                testCase.verifyEqual(string(p), "data");
+            end
+        end
+
+        function deletionChecksRemainingMarkers(testCase)
+            %DELETIONCHECKSREMAININGMARKERS   Construction permits interior drive text.
+            p = ana.fs.path("alpha/D:/data");
+            testCase.verifyError(@() deletePartAt(p,3), "ANA:Path:InvalidPath");
+            p(1) = [];
+            testCase.verifyTrue(p.Drive);
+            testCase.verifyEqual(string(p), "D:/data");
+        end
+
         function deletePart(testCase)
             p = ana.fs.path("alpha/beta/gamma");
             p(2) = [];
@@ -450,4 +500,14 @@ classdef testpath < matlab.unittest.TestCase
             testCase.verifyEmpty(resolved);
         end
     end
+end
+
+function assignParts(p,indices,parts)
+    %ASSIGNPARTS   Exercise indexed assignment inside verifyError.
+    p(indices) = parts;
+end
+
+function deletePartAt(p,index)
+    %DELETEPARTAT   Exercise indexed deletion inside verifyError.
+    p(index) = [];
 end
