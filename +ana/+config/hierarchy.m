@@ -167,8 +167,11 @@ classdef (Abstract) hierarchy < ana.config.common
                 end
             end
 
-            if ~isempty(index) && (index.isshare() || index.isalias() || index.Drive)
-                error("ANA:Config:InvalidIndex", "Not a navigational index: %s", string(index))
+            if ~isempty(index) && ...
+                    (index.isshare() || index.isalias() || ...
+                    any(contains(index.Parts, ":")))
+                error("ANA:Config:InvalidIndex", ...
+                    "Not a navigational index: %s", string(index))
             end
 
             % initialize shared parent and scheme association

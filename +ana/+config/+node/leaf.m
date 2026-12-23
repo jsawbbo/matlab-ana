@@ -35,38 +35,21 @@ classdef leaf < ana.config.node.base
                 value = obj.PrivateData_;
             end
 
-            %TODO: this needs some rigorous testing for how YAML is interpreted in block context
-
-            s = strtrim(ana.file.yaml.dump(value));
-            lines = strsplit(s,"\n",CollapseDelimiters=false);
-            if length(lines) > 1
-                N = length(lines);
-                switch (extract(s,1))
-                    case "-"
-                        wr.indent(-1);
-                        wr.putln();
-                        for i = 1:N
-                            wr.put("%s",lines(i));
-                            if i < N
-                                wr.putln();
-                            end
-                        end
-                        wr.indent(+1);
-                    case {"|",">"}
-                        wr.putln("%s", lines(1));
-                        wr.indent(1);
-                        for i = 2:N
-                            wr.put("%s",strtrim(lines(i)));
-                            if i < N
-                                wr.putln();
-                            end
-                        end
-                        wr.indent(-1);
-                    otherwise
-                        error("ANA:logic:requiresImplementation", "internal error: unexpected YAML format")
-                end
+            s = ana.file.yaml.dump(value);
+            if startsWith(s,["|",">"])
+                % SnakeYAML already indents the block body one level.
+                % Preserve its whitespace, including trailing line breaks.
+                offset = min(wr.Level,1);
+                wr.indent(-offset);
+                wr.put("%s",s);
+                wr.indent(offset);
             else
-                wr.put("%s", s);
+                % Start a block sequence below its key or list marker.
+                % Its entries must stay nested inside the parent item.
+                if startsWith(s,"- ")
+                    wr.ensureln();
+                end
+                wr.put("%s",strtrim(s));
             end
         end
     end
