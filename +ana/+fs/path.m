@@ -62,13 +62,23 @@ classdef path < matlab.mixin.indexing.RedefinesParen
 
     %% PROPERTIES
     properties (SetAccess=protected)
-        Drive (1,1) logical = false             % Boolean value indicating that a Windows® drive letter is used.
         Parts (1,:) string = string({})         % String array of path elements.
+    end
+
+    properties (Dependent)
+        Drive                                   % Boolean value indicating that a Windows® drive letter is used.
     end
 
     % meta-data
     properties
         Category ana.fs.category = ana.fs.category.local        % File category.
+    end
+
+    methods
+        function res = get.Drive(obj)
+            res = ~isempty(obj.Parts) && ...
+                ~isempty(regexp(obj.Parts(1), '^[A-Za-z]:$', 'once'));
+        end    
     end
 
     %% RedefinesParen
@@ -261,7 +271,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             end
 
             if isa(pathname, 'ana.fs.path')
-                obj.Drive = pathname.Drive;
                 obj.Parts = pathname.Parts;
                 obj.Category = pathname.Category;
             else
@@ -281,7 +290,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 end
 
                 if ~ana.string.hastext(pathname)
-                    obj.Drive = false;
                     obj.Parts = string({});
                     if ~isempty(options.Category)
                         obj.Category = options.Category;
@@ -308,7 +316,6 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                         obj.Parts = [strsplit(obj.Parts(1),":"),obj.Parts(2:end)];
                         obj.Parts(1) = obj.Parts(1)+":";
                     end
-                    obj.Drive = true;
                     obj.Parts(1) = upper(obj.Parts(1));
                 end
     
@@ -372,11 +379,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
             if isempty(obj.Parts)
                 res = false;
             else
-                if obj.Drive
-                    res = true;
-                else
-                    res = ~ana.string.hastext(obj.Parts(1)) || obj.isshare();
-                end
+                res = obj.Drive || ~ana.string.hastext(obj.Parts(1)) || obj.isshare();
             end
         end
 
@@ -409,7 +412,7 @@ classdef path < matlab.mixin.indexing.RedefinesParen
                 obj ana.fs.path;
             end
             
-            if obj.Drive && ~isempty(obj.Parts)
+            if obj.Drive
                 str = obj.Parts(1);
             else
                 str = [];
