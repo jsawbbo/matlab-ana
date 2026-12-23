@@ -76,27 +76,11 @@ function result = convertList(list, convertToArray)
     if isempty(result)
         result = zeros(1, 0);
         return
-    elseif ~elementsHaveEqualType(result) || ~elementsAreAllNonNull(result)
-        return
-    elseif isstruct(result{1}) && ~structsAreCompatible(result)
-        return
-    elseif isa(result{1}, "ana.type.dict")
-        return
-    elseif elementsHaveEqualSize(result)
-        numDims = effectiveSize(result{1});
-
-        % Since we are working our way "inside-out", i.e. from the last
-        % dimension to the first dimension, we need to concatenate
-        % along a "new first dimension" before the current first
-        % dimension. This is done by first concatenating along a new
-        % dimension behind the last dimension ...
-        result = cat(numDims + 1, result{:});
-
-        % ... and then swapping the new last dimension with the
-        % first dimension.
-        if numDims > 0
-            result = permute(result, [numDims+1, 1 : numDims]);
-        end
+    elseif isstruct(result{1})
+        result = ana.file.yaml.cell2struct(result);
+    elseif ~isa(result{1}, "ana.type.dict") && ...
+            elementsHaveEqualType(result) && elementsAreAllNonNull(result)
+        result = concatenateList(result);
     end
 end
 
@@ -111,17 +95,6 @@ function result = elementsHaveEqualType(cell_)
     );
 end
 
-function result = elementsHaveEqualSize(cell_)
-    size1 = size(cell_{1});
-    result = all( ...
-        cellfun(@(x) isequal(size(x), size1), cell_) ...
-    );
-end
-
-function result = structsAreCompatible(cell_)
-    fields = sort(fieldnames(cell_{1}));
-    result = all(cellfun(@(s) isequal(sort(fieldnames(s)), fields), cell_));
-end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % Copyright (c) 2022 Martin Koch
 % SPDX-License-Identifier: GPL-3.0-or-later

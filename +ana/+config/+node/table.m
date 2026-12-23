@@ -13,8 +13,9 @@ classdef table < ana.config.node.sequence
     %   record and a cell array of dictionary nodes for a multiple
     %   or empty selection.
     %
-    %   The get() method returns the contents of the records as
-    %   MATLAB values.
+    %   The get() method returns a struct array for records with the
+    %   same valid MATLAB field names. Otherwise it returns a cell array,
+    %   including for an empty table.
     %
     %   Tables may be constructed and manipulated independently of
     %   a scheme. An associated scheme defines the common record
@@ -117,9 +118,7 @@ classdef table < ana.config.node.sequence
                 res{k} = obj.PrivateData_{k}.get();
             end
         
-            % TODO:
-            % - Return a structure array if all records have compatible
-            %   field names and identical field sets. -> see branch
+            res = ana.file.yaml.cell2struct(res);
         end
 
         function idx = select(obj,key,value)

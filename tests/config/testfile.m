@@ -176,7 +176,7 @@ classdef testfile < matlab.unittest.TestCase
 
             testCase.verifyClass(cfg.searchpath, 'ana.config.node.table');
             values = cfg.get();
-            testCase.verifyEqual(values.searchpath, {struct('location', ana.fs.path("data"), 'category', "local")});
+            testCase.verifyEqual(values.searchpath, struct('location', ana.fs.path("data"), 'category', "local"));
             searchpath = cfg.searchpath;
             testCase.verifyEqual(searchpath.select("category", "local"), 1);
 
@@ -187,7 +187,7 @@ classdef testfile < matlab.unittest.TestCase
             testCase.verifyClass(searchpath, 'ana.config.node.table');
             testCase.verifyError(@() searchpath.set(1, {'category', "unknown"}), ...
                 'ANA:Config:ValidationFailed');
-            expected = {struct('location', ana.fs.path("updated"), 'category', "external")};
+            expected = struct('location', ana.fs.path("updated"), 'category', "external");
             testCase.verifyEqual(searchpath.get(), expected);
             testCase.verifyEqual(searchpath.select("category", "external"), 1);
         end

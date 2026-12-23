@@ -2,7 +2,7 @@ classdef testtable < matlab.unittest.TestCase
     %TESTTABLE   Contract and regression tests for ana.config.node.table.
     %
     % A table is an ordered collection of ana.config.node.dict rows.
-    % get() returns a cell array of plain records.
+    % get() combines compatible records into a struct array.
 
     methods (Test)
         %% Construction, shape, and materialization
@@ -51,11 +51,10 @@ classdef testtable < matlab.unittest.TestCase
             obj = ana.config.node.table();
             obj.set(struct('name', "alpha", 'count', 2));
             out = obj.get();
-            testCase.verifyClass(out, 'cell');
+            testCase.verifyClass(out, 'struct');
             testCase.verifyEqual(numel(out), 1);
-            testCase.verifyClass(out{1}, 'struct');
-            testCase.verifyEqual(out{1}.name, "alpha");
-            testCase.verifyEqual(out{1}.count, 2);
+            testCase.verifyEqual(out(1).name, "alpha");
+            testCase.verifyEqual(out(1).count, 2);
         end
 
         function setStructArrayCreatesMultipleRows(testCase)
@@ -64,9 +63,17 @@ classdef testtable < matlab.unittest.TestCase
                     struct('name',"b",'count',2)];
             obj.set(rows);
             testCase.verifyEqual(numel(obj), 2);
-            out = obj.get();
-            testCase.verifyEqual(out{1}.name, "a");
-            testCase.verifyEqual(out{2}.count, 2);
+            testCase.verifyEqual(obj.get(), rows);
+        end
+
+        function getKeepsDictionaryRecordsInCells(testCase)
+            %GETKEEPSDICTIONARYRECORDSINCELLS   Preserve non-identifier keys.
+            obj = ana.config.node.table();
+            obj.set({{'record name', "alpha"}, {'record name', "beta"}});
+            rows = obj.get();
+            testCase.verifyClass(rows, 'cell');
+            testCase.verifyClass(rows{1}, 'ana.type.dict');
+            testCase.verifyEqual(rows{2}.("record name"), "beta");
         end
 
         function setCellOfStructsCreatesMultipleRows(testCase)
@@ -82,16 +89,16 @@ classdef testtable < matlab.unittest.TestCase
             obj.set({{'name', "a", 'count', 1}, ...
                      {'name', "b", 'count', 2}});
             out = obj.get();
-            testCase.verifyEqual(out{1}.name, "a");
-            testCase.verifyEqual(out{2}.count, 2);
+            testCase.verifyEqual(out(1).name, "a");
+            testCase.verifyEqual(out(2).count, 2);
         end
 
         function plusReturnsPlainRows(testCase)
             obj = ana.config.node.table();
             obj.set(struct('x', 7));
             out = +obj;
-            testCase.verifyClass(out, 'cell');
-            testCase.verifyEqual(out{1}.x, 7);
+            testCase.verifyClass(out, 'struct');
+            testCase.verifyEqual(out(1).x, 7);
         end
 
         function sizeAndLengthReflectRows(testCase)
@@ -205,7 +212,7 @@ classdef testtable < matlab.unittest.TestCase
             obj = ana.config.node.table();
             obj.set(struct('x', 1));
             obj.set([]);
-            testCase.verifyEqual(obj.get(), {struct('x', 1)});
+            testCase.verifyEqual(obj.get(), struct('x', 1));
         end
 
         function clearEmptiesTable(testCase)
@@ -223,7 +230,7 @@ classdef testtable < matlab.unittest.TestCase
             removed = obj(1);
             retained = obj(2);
             obj.clear(1);
-            testCase.verifyEqual(obj.get(), {struct('x', 2)});
+            testCase.verifyEqual(obj.get(), struct('x', 2));
             testCase.verifyEmpty(removed.parent());
             testCase.verifyTrue(obj(1) == retained);
             testCase.verifyTrue(retained.parent() == obj);
@@ -242,14 +249,14 @@ classdef testtable < matlab.unittest.TestCase
                         struct('name', "second", 'count', 2)};
             sch.meta.default = defaults;
             obj = ana.config.node.table(Scheme=sch);
-            testCase.verifyEqual(obj.get(), defaults);
+            testCase.verifyEqual(obj.get(), [defaults{:}]);
 
             obj.clear();
             testCase.verifyEmpty(obj.get());
             obj.set(1, {'name', "edited", 'count', 3});
             obj.reset();
 
-            testCase.verifyEqual(obj.get(), defaults);
+            testCase.verifyEqual(obj.get(), [defaults{:}]);
             row = obj(1);
             testCase.verifyTrue(row.parent() == obj);
         end
@@ -444,7 +451,7 @@ classdef testtable < matlab.unittest.TestCase
             rows = {struct('name', "valid", 'count', 2), struct('name', 123, 'count', 3)};
             testCase.verifyError(@() obj.set(rows), ...
                 'ANA:Config:ValidationFailed');
-            testCase.verifyEqual(obj.get(), {original});
+            testCase.verifyEqual(obj.get(), original);
         end
 
         function schemeRejectsExistingFieldTypeChange(testCase)
@@ -485,7 +492,7 @@ classdef testtable < matlab.unittest.TestCase
             testCase.verifyNotEmpty(reason);
             testCase.verifyFalse(obj.validate(struct('other', 3)));
             testCase.verifyTrue(obj(1) == row);
-            testCase.verifyEqual(obj.get(), {original});
+            testCase.verifyEqual(obj.get(), original);
         end
 
         function requiredTableMustContainRecords(testCase)
@@ -538,8 +545,8 @@ classdef testtable < matlab.unittest.TestCase
     methods (Static, Access=private)
         function out = row(obj, index)
             %ROW Return the plain MATLAB mapping for a single record.
-            rows = obj.get();
-            out = rows{index};
+            row = obj(index);
+            out = row.get();
         end
 
         function out = field(obj, index, name)
