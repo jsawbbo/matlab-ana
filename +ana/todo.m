@@ -415,7 +415,7 @@ function isBin = isBinaryFile(filepath)
     isBin = ratio > 0.10;  % if >10% binary-ish chars, treat as binary
 end
 
-% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% Copyright (C) 2026-2027 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later
 % Author(s):
 %   Jürgen "George" Sawinski

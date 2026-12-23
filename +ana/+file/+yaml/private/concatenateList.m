@@ -14,7 +14,7 @@ function result = concatenateList(result)
         result = permute(result, [n+1, 1:n]);
     end
 end
-% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% Copyright (C) 2026-2027 MPI f. Neurobiol. of Behavior — caesar
 % Copyright (c) 2022 Martin Koch
 % SPDX-License-Identifier: GPL-3.0-or-later
 % Author(s):

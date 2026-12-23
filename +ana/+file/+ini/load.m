@@ -10,7 +10,7 @@ function data = load(filename)
     filename = string(ana.fs.path(filename));
     data = ana.file.ini.parse(fileread(filename, Encoding="UTF-8"));
 end
-% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% Copyright (C) 2026-2027 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later
 % Author(s):
 %   Jürgen "George" Sawinski
