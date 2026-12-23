@@ -277,7 +277,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                                 node.set(value);
 
                                 obj.PrivateData_.(key) = node;
-                            elseif isa(value, 'ana.config.node.base') % FIXME should only accept derived classes...
+                            elseif isa(value, 'ana.config.node.base')
                                 if ~isempty(value.PrivateParent_)
                                     error("ANA:Config:AlreadyAssociated", "Value to be assigned already has a parent.")
                                 end

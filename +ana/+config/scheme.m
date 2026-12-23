@@ -650,14 +650,16 @@ classdef scheme
         function res = index(obj)
             %INDEX      Get navigation index.
             %
+            % Returns an ana.fs.path instance representing the explicitly
+            % declared navigation index, or an empty path if none is defined.
+            %
             if isfield(obj.Scheme, 'index')
                 res = ana.fs.path(obj.Scheme.index);
             else
-                % FIXME is this okay?
                 res = ana.fs.path();
             end
         end
-
+        
         function [value,defined] = default(obj)
             %DEFAULT    Get default value.
             %
