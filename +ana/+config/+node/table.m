@@ -30,8 +30,6 @@ classdef table < ana.config.node.sequence
             %RECORDSCHEME_ Use the table's column definitions as a dictionary scheme.
             %
 
-            %TODO: 
-            %- ana.config.scheme may be a more appropriate place for this
             sch = [];
             if obj.hasscheme()
                 tableDoc = obj.PrivateScheme_.Scheme;

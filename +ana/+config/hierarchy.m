@@ -80,11 +80,7 @@ classdef (Abstract) hierarchy < ana.config.common
                             % this triggers automatic node-creation in branch 
                             node = node.(string(index(k)));
                         catch me
-                            switch (me.identifier)
-                                %TODO if a project is not defined, this needs to throw a different message?
-                                otherwise
-                                    throwAsCaller(me)
-                            end
+                            throwAsCaller(me)
                         end
 
                         if ~isa(node, 'ana.config.hierarchy')
@@ -171,7 +167,7 @@ classdef (Abstract) hierarchy < ana.config.common
                 end
             end
 
-            if ~isempty(index) && (index.isshare() || index.isurl() || index.isalias() || index.Drive)
+            if ~isempty(index) && (index.isshare() || index.isalias() || index.Drive)
                 error("ANA:Config:InvalidIndex", "Not a navigational index: %s", string(index))
             end
 
