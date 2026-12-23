@@ -16,7 +16,7 @@ classdef scheme
     %TODO:
     %- add support for units
     %- scan toolbox.yml (see scan())
-    %- implement lint() (see below)
+    %- implement missing pieces in lint() (see below)
         
     %% PROPERTIES
     properties (SetAccess = protected)
@@ -150,8 +150,9 @@ classdef scheme
                     error("ANA:Scheme:InvalidFormat", ...
                         "In %s: scheme metadata must be defined as a mapping.", string(filename));
                 end
-
             end
+
+            % check config
 
             % check top-level content (may not have 'scheme' and 'version' as keys)
             if isfield(sch,'type')
@@ -196,7 +197,7 @@ classdef scheme
 
             toolboxcfg = cfgdir / "toolbox.yml";
             if toolboxcfg.isfile()
-                % FIXME
+                %TODO
             end
 
             % find schemes, load and parse
@@ -260,8 +261,8 @@ classdef scheme
                         priv.schemes.(identity) = sch;
 
                     catch me
-                        % FIXME ana.log.error("%s: %!\n", string(schemefile), me);
-                        throwAsCaller(me)
+                        ana.log.error("%s: %!\n", string(schemefile), me);
+                        rethrow(me)
                     end
                 end
             end
@@ -659,6 +660,7 @@ classdef scheme
 
         function [value,defined] = default(obj)
             %DEFAULT    Get default value.
+            %
             % A literal default may be supplied directly. A mapping with a
             % matlab field specifies a MATLAB expression to evaluate.
             % Future versions may support other execution languages, e.g.
@@ -685,8 +687,6 @@ classdef scheme
 
             if isfield(obj.Scheme,'config')
                 res = obj.Scheme.config;
-
-                % FIXME should check if "file" is present
             else
                 res = [];
             end
