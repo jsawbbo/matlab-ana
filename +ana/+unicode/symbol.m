@@ -1,5 +1,5 @@
-classdef unicode
-    %UNICODE    Common Unicode symbols.
+classdef symbol
+    %SYMBOL     Common Unicode symbols.
     %
     %   SPACE contains named spacing characters. SUBSCRIPT and SUPERSCRIPT
     %   contain digits, letters and mathematical signs. Digit arrays are
@@ -7,6 +7,12 @@ classdef unicode
     %
     %   Only characters available as Unicode subscript or superscript
     %   characters are included; the alphabets are not complete.
+    %
+    %   Typical usage:
+    %       
+    %       import ana.unicode.symbol
+    %
+    %       fprintf("%g " + symbol.microsign + "m\n", 1.0)
     %
     properties (Constant)
         microsign = "µ"
