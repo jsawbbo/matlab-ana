@@ -3,7 +3,6 @@
 % Unicode character representation and classification.
 %
 %   symbol   - Common Unicode symbols and typographical characters.
-%   isspace  - Identify characters with the Unicode White_Space property.
 %
 % Typical usage:
 %
@@ -25,7 +24,7 @@
 %       symbol.superscript.minus + symbol.superscript.digit(3);
 %
 %   % Unicode whitespace, including typographical spaces.
-%   ana.unicode.isspace("a" + symbol.space.thin + "b")
+%   isspace("a" + symbol.space.thin + "b")
 %   % returns [false true false]
 %
 % The digit functions accept numeric values from 0 to 9, rather than

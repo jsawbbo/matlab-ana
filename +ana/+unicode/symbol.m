@@ -1,5 +1,5 @@
 classdef symbol
-    %SYMBOL     Common Unicode symbols.
+    %ana.unicode.symbol     Common Unicode symbols.
     %
     %   SPACE contains named spacing characters. SUBSCRIPT and SUPERSCRIPT
     %   contain digits, letters and mathematical signs. The digit function
