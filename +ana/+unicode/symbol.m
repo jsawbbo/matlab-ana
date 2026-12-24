@@ -9,12 +9,6 @@ classdef symbol
     %   Only characters available as Unicode subscript or superscript
     %   characters are included; the alphabets are not complete.
     %
-    %   Typical usage:
-    %       
-    %       import ana.unicode.symbol
-    %
-    %       fprintf("%g " + symbol.microsign + "m\n", 1.0)
-    %
     properties (Constant)
         microsign = "µ"
         mu = "μ"
