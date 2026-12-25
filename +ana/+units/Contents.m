@@ -5,12 +5,17 @@
 %   and machine-parsable. The notation used for serialization is also
 %   intended for direct use in configuration files and experimental metadata.
 %
-%   ANA is inspired by the Unified Code for Units of Measure (UCUM), in
-%   particular its dimensional basis and conversion semantics. It is not
-%   an implementation of the UCUM coding system. Unit symbols, prefix
-%   precedence and exponent syntax may deliberately differ.
+%   The International System of Units (SI) is the primary reference for
+%   unit definitions, symbols, prefixes and conversion factors. ANA also
+%   supports selected non-SI units relevant to scientific applications.
+%   ANA is not a strict implementation of SI notation: its serialization
+%   syntax, dimensional basis and symbol aliases are implementation choices.
 %
-%   Unlike UCUM, ANA supports rational unit exponents, which occur in
+%   The Unified Code for Units of Measure (UCUM) is an informative
+%   reference, particularly for the internal dimensional basis and
+%   conversion semantics. ANA does not implement the UCUM coding system.
+%
+%   ANA supports rational unit exponents, which occur in
 %   scientific applications such as amplitude spectral density (V/√Hz)
 %   and turbulence scaling. Term exponents are represented by
 %   ana.type.rational, subject to its finite-precision limitations.
@@ -44,4 +49,9 @@
 %   - Decide whether separate UCUM interchange support is useful.
 %   - Extend unit tests as functionality is added.
 %
-% See also: https://ucum.org/ucum
+% References:
+%   SI (primary):
+%   https://www.bipm.org/en/publications/si-brochure
+%   https://doi.org/10.59161/AUEZ1291 (SI Brochure, 9th edition, revised June 2026)
+%   UCUM (informative):
+%   https://ucum.org/ucum
