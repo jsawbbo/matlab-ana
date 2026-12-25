@@ -79,28 +79,6 @@ classdef prefix
         function idx = symbolIndex(obj)
             idx = find(obj.Exponent == ana.units.prefix.EXPONENTS, 1);
         end
-
-        function s = string(obj)
-            %STRING
-            %
-
-            if obj.Base == 2
-                bin = "i";
-            else
-                bin = "";
-            end
-
-            idx = obj.symbolIndex();
-            if ana.default.Unicode
-                s = ana.units.prefix.UNICODE(idx) + bin;
-            else
-                s = ana.units.prefix.ASCII(idx) + bin;
-            end
-        end
-
-        function res = double(obj)
-            res = obj.Base ^ obj.Exponent;
-        end
     end
 
     %% PUBLIC
@@ -120,6 +98,32 @@ classdef prefix
             end
             obj.Exponent = options.Exponent;
             obj.Base = options.Base;
+        end
+
+        function s = string(obj,options)
+            %STRING
+            %
+            arguments
+                obj (1,1) ana.units.prefix
+                options.Unicode (1,1) logical = ana.default.Unicode
+            end
+
+            if obj.Base == 2 && (obj.Exponent == 0)
+                bin = "i";
+            else
+                bin = "";
+            end
+
+            idx = obj.symbolIndex();
+            if options.Unicode
+                s = ana.units.prefix.UNICODE(idx) + bin;
+            else
+                s = ana.units.prefix.ASCII(idx) + bin;
+            end
+        end
+
+        function res = double(obj)
+            res = obj.Base ^ obj.Exponent;
         end
     end
 end
