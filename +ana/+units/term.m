@@ -35,9 +35,93 @@ classdef term
             %   FIXME
             %
             arguments
-                str (1,1) string
+                str (1,:) char
                 options.Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
             end
+
+            res = [];
+
+            startpos = 1;
+            len = numel(str);
+
+            % 1. square root
+            exponent = options.Exponent;
+            if extract(str,1) == "√"
+                exponent = exponent / 2;
+                startpos = 2;
+            end
+
+            % 2. find end of prefix+name
+            endpos = startpos;
+            if endpos > len
+                len = 0;
+                return
+            end
+
+            while endpos < len
+                if contains("⁻¹²³⁴⁵⁶⁷⁸⁹^", str(endpos+1))
+                    break
+                end
+
+                endpos = endpos + 1;
+            end
+
+            % 3. term 
+            [catalog,lengths,indexes] = ana.units.si.terms();
+            names = [catalog.Name];
+
+            Nindexes = numel(catalog);
+
+            idxpos = [1,find([0, diff(lengths)] ~= 0),Nindexes+1];
+            Nidxpos = numel(idxpos)-1;
+
+            for k = 1:Nidxpos
+                curlen = lengths(idxpos(k));
+                if curlen > (endpos-startpos+1)
+                    continue;
+                end
+
+                part = str(endpos-curlen+1:endpos);
+                sel = indexes(idxpos(k):idxpos(k+1)-1);
+
+                %TODO: check with UCUM spec how to treat CASEI
+                idx = find(names(sel) == part);
+
+                if ~isempty(idx)
+                    res = catalog(sel(idx));
+                    break;
+                end
+            end
+
+            if isempty(res)
+                len = 0;
+                return
+            end
+             
+            % 4 exponent
+            if endpos < len
+                part = str(endpos+1:len);
+                if part(1) == '^' 
+                    % ASCII 
+                    lparen = (endpos+1 > len) && part(2) == '(';
+                    % FIXME
+                else
+                    % UNICODE
+                    [valid,idx] = ismember(part,'⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺');
+                    ascii = '0123456789-+';
+                    part = ascii(idx(valid));
+
+                    [val,count,~,nextidx] = sscanf(part,'%d',1);
+                    if count > 0
+                        exponent = exponent * val;
+                        endpos = endpos + nextidx;
+                    end
+                end
+            end
+
+            % finally
+            res.Exponent = ana.type.rational(exponent);
+            len = endpos - 1;
         end
     end
 

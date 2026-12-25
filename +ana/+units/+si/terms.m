@@ -1,4 +1,4 @@
-function res = terms()
+function [cat,len,idx] = terms()
 %TERMS      Catalog of elementary units.
 %
 %   RES = ana.units.si.terms() returns a column vector of ana.units.term
@@ -38,9 +38,11 @@ function res = terms()
     import ana.units.dimension
     import ana.units.si.type
 
-    persistent catalog
+    persistent catalog lengths indexes
     if ~isempty(catalog)
-        res = catalog;
+        cat = catalog;
+        len = lengths;
+        idx = indexes;
         return
     end
 
@@ -109,7 +111,7 @@ function res = terms()
         entry("S",   one/resistance,   type.Derived, 1/kg)        % siemens
         entry("Wb",  magneticFlux,     type.Derived, kg)          % weber
         entry("T",   magneticField,    type.Derived, kg)          % tesla
-        entry("H",   magneticFlux/current, type.Derived, kg)     % henry
+        entry("H",   magneticFlux/current, type.Derived, kg)      % henry
         entry("°C",  K,                type.Derived, 1, 273.15)   % degree Celsius
         entry("lm",  luminousFlux,     type.Derived)              % lumen
         entry("lx",  luminousFlux/area,type.Derived)              % lux
@@ -144,13 +146,13 @@ function res = terms()
 
         % Additional linear units listed in the 2026 SI Brochure.
         entry("a",   area,             type.Other, 100)           % are (not year)
-        entry("barn",area,             type.Other, 1e-28)        % barn (b reserved for bit)
+        entry("barn",area,             type.Other, 1e-28)         % barn (b reserved for bit)
         entry("Å",   L,                type.Other, 1e-10)         % angstrom
         entry("Gal", acceleration,     type.Other, 1e-2)          % gal
         entry("bar", pressure,         type.Other, 1e5*kg)        % bar
         entry("nmi", L,                type.Other, 1852)          % nautical mile
         entry("kn",  velocity,         type.Other, 1852/3600)     % knot
-        entry("var", power,            type.Other, kg)           % reactive power
+        entry("var", power,            type.Other, kg)            % reactive power
 
         % Selected laboratory, optics and engineering units.
         entry("in",  L,                type.Other, 0.0254)        % international inch
@@ -158,29 +160,35 @@ function res = terms()
         entry("atm", pressure,         type.Other, 101325*kg)     % standard atmosphere
         entry("Torr",pressure,         type.Other, 101325*kg/760) % torr
         entry("mmHg",pressure,         type.Other, 133.322387415*kg)% conventional mm Hg
-        entry("cmH2O",pressure,        type.Other, 98.0665*kg)   % conventional cm H2O
-        entry("M",   concentration,    type.Other, NA*1e3)       % molar (mol/L)
-        entry("Osm", one,              type.Other, NA)           % osmole
-        entry("D",   one/L,            type.Other)               % diopter
-        entry("rev", R,                type.Other, 2*pi)         % revolution
-        entry("rpm", R/T,              type.Other, 2*pi/60)      % revolutions/minute
-        entry("G",   magneticField,    type.Other, 1e-4*kg)      % gauss
-        entry("dyn", force,            type.Other, 1e-5*kg)      % dyne
-        entry("erg", energy,           type.Other, 1e-7*kg)      % erg
-        entry("P",   pressure*T,       type.Other, 0.1*kg)       % poise
-        entry("St",  area/T,           type.Other, 1e-4)         % stokes
+        entry("cmH2O",pressure,        type.Other, 98.0665*kg)    % conventional cm H2O
+        entry("M",   concentration,    type.Other, NA*1e3)        % molar (mol/L)
+        entry("Osm", one,              type.Other, NA)            % osmole
+        entry("D",   one/L,            type.Other)                % diopter
+        entry("rev", R,                type.Other, 2*pi)          % revolution
+        entry("rpm", R/T,              type.Other, 2*pi/60)       % revolutions/minute
+        entry("G",   magneticField,    type.Other, 1e-4*kg)       % gauss
+        entry("dyn", force,            type.Other, 1e-5*kg)       % dyne
+        entry("erg", energy,           type.Other, 1e-7*kg)       % erg
+        entry("P",   pressure*T,       type.Other, 0.1*kg)        % poise
+        entry("St",  area/T,           type.Other, 1e-4)          % stokes
 
         % Ratios and counts.
-        entry("%",   one,              type.Other, 1e-2)         % percent
-        entry("‰",   one,              type.Other, 1e-3)         % per mille
-        entry("ppm", one,              type.Other, 1e-6)         % parts per million
-        entry("px",  one,              type.Other)               % pixel count
-        entry("b",   one,              type.Other)               % bit
-        entry("B",   one,              type.Other, 8)            % byte (8 bits)
-        entry("bit", one,              type.Other)               % bit
-        entry("byte",one,              type.Other, 8)            % byte
+        entry("%",   one,              type.Other, 1e-2)          % percent
+        entry("‰",   one,              type.Other, 1e-3)          % per mille
+        entry("ppm", one,              type.Other, 1e-6)          % parts per million
+        entry("px",  one,              type.Other)                % pixel count
+        entry("b",   one,              type.Other)                % bit
+        entry("B",   one,              type.Other, 8)             % byte (8 bits)
+        entry("bit", one,              type.Other)                % bit
+        entry("byte",one,              type.Other, 8)             % byte
     ];
-    res = catalog;
+
+    names = [catalog.Name];
+    [lengths,indexes] = sort(strlength(names), 'descend');
+
+    cat = catalog;
+    len = lengths;
+    idx = indexes;
 end
 
 function res = entry(name,dim,si,factor,offset)
