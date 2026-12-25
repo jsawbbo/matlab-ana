@@ -1,13 +1,40 @@
 classdef rational
-    %ana.type.rational      Summary of this class goes here
+    %ana.type.rational      Rational number represented by a fraction.
     %
-    %   Detailed explanation goes here
+    %   A rational number stores an immutable numerator and denominator.
+    %   Explicitly supplied components are retained without validation or
+    %   reduction. Supply finite real integers and a nonzero denominator.
     %
+    %   R = ana.type.rational(N,D) stores the fraction N/D.
+    %   R = ana.type.rational(X) approximates X using RAT.
+    %   R = ana.type.rational(X,Tolerance=T) specifies the RAT tolerance
+    %   (default: 1e-6).
+    %
+    %   Scalar arithmetic and comparisons accept rational numbers and
+    %   numeric scalars. Numeric operands are converted using the default
+    %   tolerance. Arithmetic results are reduced to lowest terms with
+    %   a positive denominator, except unary plus, which preserves the
+    %   original representation. Powers require integer exponents.
+    %
+    %   Precision is limited: arithmetic uses double-precision components,
+    %   not arbitrary-precision integers. Exact integer arithmetic is only
+    %   guaranteed for representable integer intermediates (conservatively,
+    %   within FLINTMAX). Large components or intermediate products may
+    %   cause rounding, incorrect comparisons or errors. Conversion from
+    %   floating-point values using RAT is itself an approximation.
+    %
+    %   Example:
+    %       a = ana.type.rational(1,3);
+    %       b = ana.type.rational(1,6);
+    %       c = a + b;                      % 1/2
+    %       double(c)                       % 0.5
+    %
+    %   See also rat, gcd, flintmax.
 
     %% PROPERTIES
     properties(SetAccess=immutable)
-        Numerator
-        Denominator
+        Numerator       % Stored numerator.
+        Denominator     % Stored denominator.
     end
 
     %% OPERATORS
@@ -173,9 +200,12 @@ classdef rational
     %% PUBLIC
     methods
         function obj = rational(num,den,options)
-            %RATIONAL Construct an instance of this class
+            %RATIONAL   Construct a rational number.
             %
-            %   Detailed explanation goes here
+            %   RATIONAL(N,D) retains the supplied components as-is.
+            %   RATIONAL(X) or RATIONAL(X,[]) uses RAT to approximate X.
+            %   Tolerance specifies the approximation tolerance for RAT
+            %   and is ignored when a denominator is supplied.
             %
             arguments
                 num (1,1) {mustBeNumeric}
@@ -192,6 +222,8 @@ classdef rational
         end
 
         function res = double(obj)
+            %DOUBLE   Divide the stored numerator by the denominator.
+            %   The operation uses the stored numeric types.
             arguments
                 obj ana.type.rational
             end
@@ -199,6 +231,8 @@ classdef rational
         end
 
         function res = isintegral(obj)
+            %ISINTEGRAL   True if the stored denominator is one.
+            %   Unreduced representations of integers are not recognized.
             arguments
                 obj ana.type.rational
             end
