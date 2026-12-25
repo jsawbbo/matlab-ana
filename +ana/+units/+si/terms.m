@@ -1,11 +1,18 @@
 function [cat,len,idx] = terms()
 %TERMS      Catalog of elementary units.
 %
-%   RES = ana.units.si.terms() returns a column vector of ana.units.term
+%   CAT = ana.units.si.terms() returns a column vector of ana.units.term
 %   objects. Each entry describes an unprefixed unit symbol with exponent 1.
 %   Alternative symbols have separate entries; Name is case-sensitive.
 %   Prefix parsing and restrictions are the responsibility of the parser.
 %   The catalog is initialized once and retained between calls.
+%   [CAT,LEN,IDX] additionally returns the symbol lengths in descending
+%   order and the corresponding catalog indices.
+%
+%   The catalog favors conventional scientific and laboratory notation.
+%   It is not a UCUM atom table: symbols may have different meanings
+%   (e.g. b for bit, B for byte and D for diopter). The ASCII aliases are
+%   ANA serialization spellings, not necessarily UCUM codes.
 %
 %   The conversion basis is that of ana.units.dimension (UCUM): m, s, g,
 %   rad, K, C, cd. For an unprefixed term, the value in this basis is
