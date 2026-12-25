@@ -81,6 +81,81 @@ classdef prefix
         end
     end
 
+    %% PARSER
+    methods(Static)
+        function [pre,len] = parse(str)
+            %ana.units.prefix.parse     Parse a string for a prefix.
+            %
+            % FIXME
+            %
+            arguments(Input)
+                str (1,1) string
+            end
+            arguments(Output)
+                pre ana.units.prefix 
+                len (1,1) double 
+            end
+            
+            muidx = 9; assert(ana.units.prefix.ASCII(9) == 'u', "ANA:Units:InternalError", "Invalid index for ASCII u.");
+
+            if strlength(str) == 0
+                pre = [];
+                len = 0;
+                return;
+            end
+
+            EXPONENTS = ana.units.prefix.EXPONENTS;
+
+            % BASE
+            base = 10;
+            baselen = 0;
+            if (strlength(str) > 1) && any(extract(str,2) == ["i","I"])
+                base = 2;
+                baselen = 1;
+            end
+           
+            % UNICODE
+            UNICODE = ana.units.prefix.UNICODE;
+            for k = 1:numel(UNICODE)
+                p = UNICODE(k);
+                len = strlength(p);
+                if (len > 0) && startsWith(str, p)
+                    pre = ana.units.prefix(Exponent=EXPONENTS(k),Base=base);
+                    len = len + baselen;
+                    return
+                end
+            end
+            if startsWith(str, ana.unicode.symbol.mu)
+                pre = ana.units.prefix(Exponent=EXPONENTS(muidx),Base=base);
+                len = 1 + baselen;
+                return
+            end
+
+            % ASCII
+            if startsWith(str, "u")
+                pre = ana.units.prefix(Exponent=EXPONENTS(muidx),Base=base);
+                len = 1 + baselen;
+                return
+            end
+
+            % CASEI
+            CASEI = ana.units.prefix.CASEI;
+            for k = 1:numel(CASEI)
+                p = CASEI(k);
+                len = strlength(p);
+                if (len > 0) && startsWith(str, p)
+                    pre = ana.units.prefix(Exponent=EXPONENTS(k),Base=base);
+                    len = len + baselen;
+                    return
+                end
+            end
+
+            % not found
+            pre = [];
+            len = 0;
+        end
+    end
+
     %% PUBLIC
     methods
         function obj = prefix(options)
