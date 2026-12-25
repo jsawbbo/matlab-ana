@@ -6,6 +6,17 @@ classdef term
     %   dimension, conversion parameters and operation-specific
     %   constraints of the underlying unit.
     %
+    %   Term exponents are rational numbers (ana.type.rational), not
+    %   restricted to integers. This supports scientific notation such as
+    %   √Hz and m^(2/3), subject to the precision limits of the rational type.
+    %
+    %   ANA notation is intended for both human use and machine parsing.
+    %   Unicode and ASCII are serialization formats; HTML is for display.
+    %   The default format is ana.default.UnitStyle. The notation is
+    %   UCUM-inspired, but neither serialization format is UCUM syntax.
+    %
+    %   See also ana.units.dimension, ana.units.prefix, ana.units.si.terms.
+    %
 
     %% PROPERTIES
     properties (SetAccess = protected)
@@ -32,7 +43,9 @@ classdef term
         function [res,len] = parse(str,options)
             %PARSE      Parse an elementary unit term.
             %
-            %   Match the longest unit suffix with a valid prefix.
+            %   Match the longest case-sensitive unit suffix for which the
+            %   entire remaining prefix is recognized. Unlike UCUM, a
+            %   complete unit symbol takes precedence over a prefixed one.
             %   Exponents may be signed ASCII integers (^n), parenthesized
             %   fractions (^(n/d)), or Unicode superscript integers.
             %   A leading square root halves the exponent.
@@ -242,7 +255,10 @@ classdef term
             %   Unicode and ASCII are suitable for serialization; HTML
             %   is intended for display only. Unicode uses superscripts
             %   and square roots where possible, falling back to ASCII
-            %   exponent notation for other rational exponents.
+            %   exponent notation for other rational exponents. ASCII
+            %   uses catalog aliases for non-ASCII symbols. Neither format
+            %   uses UCUM exponent syntax. The intended round trip preserves
+            %   unit semantics, not necessarily the original symbol spelling.
             %
             arguments
                 obj (1,1) ana.units.term
