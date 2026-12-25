@@ -2,6 +2,62 @@ classdef testterm < matlab.unittest.TestCase
     %TESTTERM   Parsing elementary unit exponents.
 
     methods(Test)
+        function prefixes(tc)
+            %PREFIXES   Match full prefixes and prefer the longest unit.
+            cases = {
+                'Pa', "Pa", 1
+                'cd', "cd", 1
+                'min', "min", 1
+                'dam', "m", 10
+                'mm', "m", 1e-3
+                'µm', "m", 1e-6
+                'μm', "m", 1e-6
+                'um', "m", 1e-6
+                'MB', "B", 1e6
+                'KiB', "B", 1024
+                'MiB', "B", 1048576
+            };
+            for k = 1:size(cases,1)
+                [term,len] = ana.units.term.parse(cases{k,1});
+                tc.assertClass(term,'ana.units.term');
+                tc.verifyEqual(term.Name,cases{k,2});
+                tc.verifyEqual(double(term.Prefix),cases{k,3});
+                tc.verifyEqual(len,numel(cases{k,1}));
+            end
+        end
+
+        function boundaries(tc)
+            %BOUNDARIES   Stop before separators and invalid superscripts.
+            tc.verifyExponent('m/s',1,1,1);
+            tc.verifyExponent('m s',1,1,1);
+            tc.verifyExponent('m·s',1,1,1);
+            tc.verifyExponent('m²/s³',2,1,2);
+            tc.verifyExponent('m⁰',0,1,2);
+            tc.verifyExponent('m⁺²',2,1,3);
+            tc.verifyExponent('√m',1,2,2);
+            tc.verifyExponent('√m³',3,2,3);
+            tc.verifyExponent('√m^(2/3)',1,3,8);
+            inputs = {'','√','^2','xxm','m⁻','m²⁻³'};
+            for k = 1:numel(inputs)
+                [term,len] = ana.units.term.parse(inputs{k});
+                tc.verifyEmpty(term);
+                tc.verifyEqual(len,0);
+            end
+        end
+
+        function binaryPrefixes(tc)
+            %BINARYPREFIXES   Check actual powers of two and round trips.
+            symbols = ["Ki","Mi","Gi","Ti","Pi","Ei","Zi","Yi"];
+            for k = 1:numel(symbols)
+                [pre,len] = ana.units.prefix.parse(symbols(k));
+                tc.verifyEqual(len,2);
+                tc.verifyEqual(pre.Base,2);
+                tc.verifyEqual(pre.Exponent,10*k);
+                tc.verifyEqual(double(pre),2^(10*k));
+                tc.verifyEqual(string(pre,Unicode=false),symbols(k));
+            end
+        end
+
         function asciiIntegers(tc)
             %ASCIIINTEGERS   Signed and multidigit integer exponents.
             tc.verifyExponent('m^12',12,1,4);
