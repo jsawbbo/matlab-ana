@@ -148,6 +148,7 @@ function [cat,len,idx] = terms()
         entry("a",   area,             type.Other, 100)           % are (not year)
         entry("barn",area,             type.Other, 1e-28)         % barn (b reserved for bit)
         entry("Å",   L,                type.Other, 1e-10)         % angstrom
+        entry("Angstrom",L,           type.Other, 1e-10)         % ASCII alias
         entry("Gal", acceleration,     type.Other, 1e-2)          % gal
         entry("bar", pressure,         type.Other, 1e5*kg)        % bar
         entry("nmi", L,                type.Other, 1852)          % nautical mile
@@ -175,6 +176,7 @@ function [cat,len,idx] = terms()
         % Ratios and counts.
         entry("%",   one,              type.Other, 1e-2)          % percent
         entry("‰",   one,              type.Other, 1e-3)          % per mille
+        entry("permille",one,          type.Other, 1e-3)          % ASCII alias
         entry("ppm", one,              type.Other, 1e-6)          % parts per million
         entry("px",  one,              type.Other)                % pixel count
         entry("b",   one,              type.Other)                % bit
