@@ -11,9 +11,12 @@ classdef dimension
     %   exponent of an elementary term, DIM uses floating-point arithmetic
     %   and is subject to its rounding limitations.
     %
-    %   This dimensional basis does not imply UCUM syntax compatibility.
+    %   This is an internal representation, not the SI base-unit system
+    %   or a claim of UCUM syntax compatibility.
     %
-    % See also: https://ucum.org/ucum#section-Base-Units
+    %   References:
+    %   https://doi.org/10.59161/AUEZ1291 (SI Brochure, section 2)
+    %   https://ucum.org/ucum#section-Base-Units (informative)
 
     %% PROPERTIES
     properties(Constant)
