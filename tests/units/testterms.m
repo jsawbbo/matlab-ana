@@ -16,6 +16,16 @@ classdef testterms < matlab.unittest.TestCase
             end
         end
 
+        function informationUnits(tc)
+            %INFORMATIONUNITS   Distinguish bit and byte from barn.
+            terms = ana.units.si.terms();
+            tc.verifyTerm(terms,"b",zeros(1,7),1);
+            tc.verifyTerm(terms,"B",zeros(1,7),8);
+            tc.verifyTerm(terms,"bit",zeros(1,7),1);
+            tc.verifyTerm(terms,"byte",zeros(1,7),8);
+            tc.verifyTerm(terms,"barn",[2 0 0 0 0 0 0],1e-28);
+        end
+
         function siDimensions(tc)
             %SIDIMENSIONS   Check the UCUM-derived dimensional basis.
             terms = ana.units.si.terms();
