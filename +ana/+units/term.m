@@ -272,6 +272,7 @@ classdef term
             switch options.Format
                 case "HTML"
                     res = res + "<sup>" + string(obj.Exponent) + "</sup>";
+                    return
                 case "Unicode"
                     if obj.Exponent.isintegral()
                         res = res + ana.unicode.superscript(obj.Exponent.Numerator);
