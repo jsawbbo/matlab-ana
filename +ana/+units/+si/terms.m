@@ -22,14 +22,15 @@ function [cat,len,idx] = terms()
 %   The mole is a dimensionless count of 6.02214076e23 entities.
 %   The radian is an independent dimension and the steradian is rad^2.
 %
-%   SI classifies the unit according to SI, not the ANA dimensional basis.
+%   SI classifies the unit relative to SI, not the ANA dimensional basis.
 %   The entry g is classified as Base because it is the unprefixed stem
 %   of kg; kg itself is formed by applying the prefix k to g.
-%   Accepted retains the historical (pre-June 2026) SI Brochure grouping.
-%   The current brochure explicitly gives non-SI units no special status
-%   within SI; Accepted is retained as an ANA classification.
-%   Other includes additional linear non-SI units, including those newly
-%   listed in the 2026 SI Brochure, and selected laboratory units.
+%   Related identifies non-SI units closely associated with SI in
+%   scientific practice. Its initial membership follows the historical
+%   (pre-June 2026) SI Brochure grouping. Related is an ANA classification,
+%   not a formal SI category, and implies no specific operational rules.
+%   Other includes remaining non-SI units, including additional units
+%   listed in the 2026 SI Brochure and selected laboratory units.
 %
 %   Logarithmic units (bel, decibel, neper), context-dependent conversions,
 %   and compound units are not defined here. For information units, b and B
@@ -137,24 +138,24 @@ function [cat,len,idx] = terms()
         entry("Ohm", resistance,       type.Derived, kg)
         entry("Cel", K,                type.Derived, 1, 273.15)
 
-        % Non-SI units traditionally accepted for use with SI.
-        entry("min", T,                type.Accepted, 60)         % minute
-        entry("h",   T,                type.Accepted, 3600)       % hour
-        entry("d",   T,                type.Accepted, 86400)      % day
-        entry("°",   R,                type.Accepted, degree)     % degree
-        entry("′",   R,                type.Accepted, degree/60)  % arcminute
-        entry("″",   R,                type.Accepted, degree/3600)% arcsecond
-        entry("deg", R,                type.Accepted, degree)
-        entry("arcmin", R,             type.Accepted, degree/60)
-        entry("arcsec", R,             type.Accepted, degree/3600)
-        entry("ha",  area,             type.Accepted, 1e4)        % hectare
-        entry("L",   volume,           type.Accepted, 1e-3)       % liter
-        entry("l",   volume,           type.Accepted, 1e-3)
-        entry("t",   M,                type.Accepted, 1e6)        % metric ton
-        entry("Da",  M,                type.Accepted, Da)         % dalton
-        entry("u",   M,                type.Accepted, Da)         % unified atomic mass unit
-        entry("au",  L,                type.Accepted, 149597870700)% astronomical unit
-        entry("eV",  energy,           type.Accepted, e*kg)       % electronvolt
+        % SI-related non-SI units.
+        entry("min", T,                type.Related, 60)         % minute
+        entry("h",   T,                type.Related, 3600)       % hour
+        entry("d",   T,                type.Related, 86400)      % day
+        entry("°",   R,                type.Related, degree)     % degree
+        entry("′",   R,                type.Related, degree/60)  % arcminute
+        entry("″",   R,                type.Related, degree/3600)% arcsecond
+        entry("deg", R,                type.Related, degree)
+        entry("arcmin", R,             type.Related, degree/60)
+        entry("arcsec", R,             type.Related, degree/3600)
+        entry("ha",  area,             type.Related, 1e4)        % hectare
+        entry("L",   volume,           type.Related, 1e-3)       % liter
+        entry("l",   volume,           type.Related, 1e-3)
+        entry("t",   M,                type.Related, 1e6)        % metric ton
+        entry("Da",  M,                type.Related, Da)         % dalton
+        entry("u",   M,                type.Related, Da)         % unified atomic mass unit
+        entry("au",  L,                type.Related, 149597870700)% astronomical unit
+        entry("eV",  energy,           type.Related, e*kg)       % electronvolt
 
         % Additional linear units listed in the 2026 SI Brochure.
         entry("a",   area,             type.Other, 100)           % are (not year)
