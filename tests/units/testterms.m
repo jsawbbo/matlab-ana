@@ -1,0 +1,67 @@
+classdef testterms < matlab.unittest.TestCase
+    %TESTTERMS   Unit catalog and conversion factors.
+
+    methods(Test)
+        function catalog(tc)
+            %CATALOG   Symbols are unique and entries are elementary terms.
+            terms = ana.units.si.terms();
+            tc.verifyClass(terms,'ana.units.term');
+            tc.verifySize(terms,[numel(terms),1]);
+            names = [terms.Name];
+            tc.verifyEqual(numel(unique(names)),numel(names));
+            for k = 1:numel(terms)
+                tc.verifyTrue(terms(k).Exponent == 1);
+                tc.verifyEqual(double(terms(k).Prefix),1);
+                tc.verifyGreaterThan(terms(k).Factor,0);
+            end
+        end
+
+        function siDimensions(tc)
+            %SIDIMENSIONS   Check the UCUM-derived dimensional basis.
+            terms = ana.units.si.terms();
+            tc.verifyTerm(terms,"N",[1 -2 1 0 0 0 0],1e3);
+            tc.verifyTerm(terms,"A",[0 -1 0 0 0 1 0],1);
+            tc.verifyTerm(terms,"J",[2 -2 1 0 0 0 0],1e3);
+            tc.verifyTerm(terms,"V",[2 -2 1 0 0 -1 0],1e3);
+            tc.verifyTerm(terms,"F",[-2 2 -1 0 0 2 0],1e-3);
+            tc.verifyTerm(terms,"Gy",[2 -2 0 0 0 0 0],1);
+            tc.verifyTerm(terms,"lm",[0 0 0 2 0 0 1],1);
+            tc.verifyTerm(terms,"mol",zeros(1,7),6.02214076e23);
+        end
+
+        function conversions(tc)
+            %CONVERSIONS   Check selected noncoherent and affine units.
+            terms = ana.units.si.terms();
+            tc.verifyTerm(terms,"L",[3 0 0 0 0 0 0],1e-3);
+            tc.verifyTerm(terms,"in",[1 0 0 0 0 0 0],0.0254);
+            tc.verifyTerm(terms,"ft",[1 0 0 0 0 0 0],0.3048);
+            tc.verifyTerm(terms,"°",[0 0 0 1 0 0 0],pi/180);
+            tc.verifyTerm(terms,"°C",[0 0 0 0 1 0 0],1,273.15);
+            tc.verifyTerm(terms,"eV",[2 -2 1 0 0 0 0],1.602176634e-16);
+            tc.verifyTerm(terms,"M",[-3 0 0 0 0 0 0],6.02214076e26);
+        end
+    end
+
+    methods(Access=private)
+        function verifyTerm(tc,terms,name,dim,factor,offset)
+            %VERIFYTERM   Check a single named entry against expected values.
+            arguments
+                tc
+                terms ana.units.term
+                name (1,1) string
+                dim (1,7) double
+                factor (1,1) double
+                offset (1,1) double = 0
+            end
+            term = terms([terms.Name] == name);
+            tc.assertNumElements(term,1);
+            tc.verifyEqual(term.Dimension.Dim,dim);
+            tc.verifyEqual(term.Factor,factor,'RelTol',1e-14);
+            tc.verifyEqual(term.Offset,offset);
+        end
+    end
+end
+% Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
+% SPDX-License-Identifier: GPL-3.0-or-later
+% Author(s):
+%   Jürgen "George" Sawinski
