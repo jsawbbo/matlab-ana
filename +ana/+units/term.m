@@ -32,7 +32,9 @@ classdef term
         function [res,len] = parse(str,options)
             %PARSE      Parse a string into a term.
             %
-            %   FIXME
+            %   ASCII exponents are signed integers (^n) or parenthesized
+            %   fractions (^(n/d)). LEN is the number of characters consumed.
+            %   An invalid ASCII exponent returns [] and zero length.
             %
             arguments
                 str (1,:) char
@@ -103,8 +105,37 @@ classdef term
                 part = str(endpos+1:len);
                 if part(1) == '^' 
                     % ASCII 
-                    lparen = (endpos+1 > len) && part(2) == '(';
-                    % FIXME
+                    if numel(part) > 1 && part(2) == '('
+                        [token,last] = regexp(part, ...
+                            '^\^\(([+-]?[0-9]+)/([+-]?[0-9]+)\)', ...
+                            'tokens','end','once');
+                        if isempty(token)
+                            res = [];
+                            len = 0;
+                            return
+                        end
+                        num = str2double(token{1});
+                        den = str2double(token{2});
+                    else
+                        [token,last] = regexp(part, ...
+                            '^\^([+-]?[0-9]+)', ...
+                            'tokens','end','once');
+                        if isempty(token)
+                            res = [];
+                            len = 0;
+                            return
+                        end
+                        num = str2double(token{1});
+                        den = 1;
+                    end
+
+                    if ~isfinite(num) || ~isfinite(den) || den == 0
+                        res = [];
+                        len = 0;
+                        return
+                    end
+                    exponent = exponent * ana.type.rational(num,den);
+                    endpos = endpos + last;
                 else
                     % UNICODE
                     [valid,idx] = ismember(part,'⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺');
@@ -114,14 +145,14 @@ classdef term
                     [val,count,~,nextidx] = sscanf(part,'%d',1);
                     if count > 0
                         exponent = exponent * val;
-                        endpos = endpos + nextidx;
+                        endpos = endpos + nextidx - 1;
                     end
                 end
             end
 
             % finally
-            res.Exponent = ana.type.rational(exponent);
-            len = endpos - 1;
+            res.Exponent = exponent;
+            len = endpos;
         end
     end
 
