@@ -236,46 +236,61 @@ classdef term
         end
 
         function res = string(obj,options)
-            %STRING     Convert to string representation
+            %STRING     Convert a unit term to its string representation.
+            %
+            %   Format selects "Unicode", "ASCII", or "HTML".
+            %   Unicode and ASCII are suitable for serialization; HTML
+            %   is intended for display only. Unicode uses superscripts
+            %   and square roots where possible, falling back to ASCII
+            %   exponent notation for other rational exponents.
             %
             arguments
                 obj (1,1) ana.units.term
-                options.Unicode (1,1) logical = ana.default.Unicode
-                options.HTML (1,1) logical = false
+                options.Format (1,1) string {mustBeMember(options.Format, ...
+                    ["Unicode","ASCII","HTML"])} = ana.default.UnitStyle
                 options.NoPrefix_ (1,1) logical = false
             end
 
-            if options.NoPrefix_
-                res = obj.Name;
-            else
-                res = string(obj.Prefix,Unicode=options.Unicode) + obj.Name;
+            res = obj.Name;
+            if options.Format == "ASCII"
+                % Use catalog aliases for non-ASCII unit symbols.
+                symbols = ["Ω","°C","°","′","″","Å","‰"];
+                aliases = ["Ohm","Cel","deg","arcmin","arcsec","Angstrom","permille"];
+                idx = find(symbols == res,1);
+                if ~isempty(idx)
+                    res = aliases(idx);
+                end
             end
-            
-            if obj.Exponent ~= 1
-                if options.Unicode
+            if ~options.NoPrefix_
+                res = string(obj.Prefix,Unicode=options.Format ~= "ASCII") + res;
+            end
+
+            if obj.Exponent == 1
+                return
+            end
+
+            switch options.Format
+                case "HTML"
+                    res = res + "<sup>" + string(obj.Exponent) + "</sup>";
+                case "Unicode"
                     if obj.Exponent.isintegral()
                         res = res + ana.unicode.superscript(obj.Exponent.Numerator);
+                        return
                     elseif obj.Exponent.Denominator == 2
                         res = "√" + res;
                         if obj.Exponent.Numerator ~= 1
                             res = res + ana.unicode.superscript(obj.Exponent.Numerator);
                         end
-                    elseif options.HTML
-                        res = string(obj.Prefix,Unicode=true) + string(obj,Unicode=false,HTML=true);
-                    else    
-                        res = string(obj,Unicode=false);
+                        return
                     end
-                else
-                    if options.HTML
-                        res = res + "<sup>" + string(obj.Exponent) + "</sup>";
-                    else
-                        if obj.Exponent.isintegral()
-                            res = res + "^" + string(obj.Exponent);
-                        else
-                            res = res + "^(" + string(obj.Exponent) + ")";
-                        end
-                    end
-                end
+            end
+
+            % ASCII exponent notation also covers Unicode fractions for
+            % which there is no dedicated superscript representation.
+            if obj.Exponent.isintegral()
+                res = res + "^" + string(obj.Exponent);
+            else
+                res = res + "^(" + string(obj.Exponent) + ")";
             end
         end
     end
