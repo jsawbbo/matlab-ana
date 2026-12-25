@@ -7,13 +7,16 @@ classdef prefix
     %   An exponent of zero represents the absence of a prefix.
     %
     %   Prefixes are independent of units and quantities.
-    %   Decimal prefixes use powers of ten; binary prefixes use powers of
+    %   Decimal prefixes follow SI and use powers of ten; binary prefixes
+    %   are not SI prefixes and use powers of
     %   two (Ki = 2^10, Mi = 2^20, etc.). Unicode and ASCII differ in the
     %   spelling of micro (µ and u). The parser also recognizes selected
     %   UCUM case-insensitive prefix spellings as a fallback; this is not
     %   a separate UCUM case-insensitive parsing mode.
     %
-    %See also: https://ucum.org/ucum#section-Prefixes
+    %   References:
+    %   https://doi.org/10.59161/AUEZ1291 (SI Brochure, section 3)
+    %   https://ucum.org/ucum#section-Prefixes (informative)
 
     properties(Constant,Hidden)
         quetta  = ana.units.prefix(Exponent=30)
