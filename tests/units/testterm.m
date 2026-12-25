@@ -2,6 +2,49 @@ classdef testterm < matlab.unittest.TestCase
     %TESTTERM   Parsing elementary unit exponents.
 
     methods(Test)
+        function formats(tc)
+            %FORMATS   Distinguish serialization and display formats.
+            term = ana.units.term.parse('um^2');
+            tc.verifyEqual(string(term,Format="Unicode"),"µm²");
+            tc.verifyEqual(string(term,Format="ASCII"),"um^2");
+            tc.verifyEqual(string(term,Format="HTML"),"µm<sup>2</sup>");
+            tc.verifyEqual(string(term),string(term,Format=ana.default.UnitStyle));
+
+            term = ana.units.term.parse('um^(1/2)');
+            tc.verifyEqual(string(term,Format="Unicode"),"√µm");
+            tc.verifyEqual(string(term,Format="ASCII"),"um^(1/2)");
+            tc.verifyEqual(string(term,Format="HTML"),"µm<sup>1/2</sup>");
+
+            term = ana.units.term.parse('um^(2/3)');
+            tc.verifyEqual(string(term,Format="Unicode"),"µm^(2/3)");
+            tc.verifyEqual(string(term,Format="ASCII"),"um^(2/3)");
+            tc.verifyEqual(string(term,Format="Unicode",NoPrefix_=true),"m^(2/3)");
+        end
+
+        function asciiSymbols(tc)
+            %ASCIISYMBOLS   Serialize Unicode symbols using catalog aliases.
+            cases = {
+                'Ω', "Ohm"
+                '°C', "Cel"
+                '°', "deg"
+                '′', "arcmin"
+                '″', "arcsec"
+                'Å', "Angstrom"
+                '‰', "permille"
+            };
+            for k = 1:size(cases,1)
+                term = ana.units.term.parse(cases{k,1});
+                str = string(term,Format="ASCII");
+                tc.verifyEqual(str,cases{k,2});
+                [other,len] = ana.units.term.parse(str);
+                tc.assertClass(other,'ana.units.term');
+                tc.verifyEqual(len,strlength(str));
+                tc.verifyTrue(other.Dimension == term.Dimension);
+                tc.verifyEqual(other.Factor,term.Factor);
+                tc.verifyEqual(other.Offset,term.Offset);
+            end
+        end
+
         function prefixes(tc)
             %PREFIXES   Match full prefixes and prefer the longest unit.
             cases = {
