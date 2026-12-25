@@ -2,19 +2,19 @@ classdef rational
     %ana.type.rational      Rational number represented by a fraction.
     %
     %   A rational number stores an immutable numerator and denominator.
-    %   Explicitly supplied components are retained without validation or
-    %   reduction. Supply finite real integers and a nonzero denominator.
+    %   Components are reduced to lowest terms with a positive denominator.
+    %   Explicit components must be finite real integers with a nonzero
+    %   denominator. Zero is represented as 0/1.
     %
-    %   R = ana.type.rational(N,D) stores the fraction N/D.
+    %   R = ana.type.rational(N,D) constructs the reduced fraction N/D.
     %   R = ana.type.rational(X) approximates X using RAT.
     %   R = ana.type.rational(X,Tolerance=T) specifies the RAT tolerance
     %   (default: 1e-6).
     %
     %   Scalar arithmetic and comparisons accept rational numbers and
     %   numeric scalars. Numeric operands are converted using the default
-    %   tolerance. Arithmetic results are reduced to lowest terms with
-    %   a positive denominator, except unary plus, which preserves the
-    %   original representation. Powers require integer exponents.
+    %   tolerance. Arithmetic results are normalized by the constructor.
+    %   Powers require integer exponents.
     %
     %   Precision is limited: arithmetic uses double-precision components,
     %   not arbitrary-precision integers. Exact integer arithmetic is only
@@ -53,13 +53,13 @@ classdef rational
         function res = plus(a,b)
             %PLUS   Add using the least common denominator.
             [n,m,d] = ana.type.rational.commonDenominator(a,b);
-            res = ana.type.rational.reduced(n+m,d);
+            res = ana.type.rational(n+m,d);
         end
 
         function res = minus(a,b)
             %MINUS   Subtract using the least common denominator.
             [n,m,d] = ana.type.rational.commonDenominator(a,b);
-            res = ana.type.rational.reduced(n-m,d);
+            res = ana.type.rational(n-m,d);
         end
 
         function res = times(a,b)
@@ -68,7 +68,7 @@ classdef rational
             [m,e] = ana.type.rational.parts(b);
             g = gcd(n,e);
             h = gcd(m,d);
-            res = ana.type.rational.reduced((n/g)*(m/h),(d/h)*(e/g));
+            res = ana.type.rational((n/g)*(m/h),(d/h)*(e/g));
         end
 
         function res = mtimes(a,b)
@@ -108,9 +108,9 @@ classdef rational
                 error("ANA:Rational:NonIntegerExponent","Expected an integer exponent.")
             end
             if k < 0
-                res = ana.type.rational.reduced(d^(-k),n^(-k));
+                res = ana.type.rational(d^(-k),n^(-k));
             else
-                res = ana.type.rational.reduced(n^k,d^k);
+                res = ana.type.rational(n^k,d^k);
             end
         end
 
@@ -159,25 +159,22 @@ classdef rational
     methods(Static,Access=private)
         function [n,d] = parts(value)
             %PARTS   Convert a numeric scalar using the constructor's tolerance.
-            %   Reduce before arithmetic to limit intermediate products.
             arguments
                 value (1,1)
             end
             if isnumeric(value)
                 value = ana.type.rational(double(value));
             end
-            [n,d] = ana.type.rational.normalize(double(value.Numerator), ...
-                double(value.Denominator));
-        end
-
-        function res = reduced(n,d)
-            %REDUCED   Construct an arithmetic result in lowest terms.
-            [n,d] = ana.type.rational.normalize(n,d);
-            res = ana.type.rational(n,d);
+            n = value.Numerator;
+            d = value.Denominator;
         end
 
         function [n,d] = normalize(n,d)
             %NORMALIZE   Reduce integer components and keep the sign in n.
+            arguments
+                n (1,1) double {mustBeReal,mustBeFinite,mustBeInteger}
+                d (1,1) double {mustBeReal,mustBeFinite,mustBeInteger}
+            end
             if d == 0
                 error("ANA:Rational:DivisionByZero","A denominator cannot be zero.")
             end
@@ -202,15 +199,15 @@ classdef rational
         function obj = rational(num,den,options)
             %RATIONAL   Construct a rational number.
             %
-            %   RATIONAL(N,D) retains the supplied components as-is.
+            %   RATIONAL(N,D) reduces the supplied integer components.
             %   RATIONAL(X) or RATIONAL(X,[]) uses RAT to approximate X.
             %   Tolerance specifies the approximation tolerance for RAT
             %   and is ignored when a denominator is supplied.
             %
             arguments
-                num (1,1) {mustBeNumeric}
-                den {mustBeNumeric,mustBeScalarOrEmpty} = []
-                options.Tolerance (1,1) {mustBeNumeric} = 1e-6
+                num (1,1) double {mustBeReal,mustBeFinite}
+                den double {mustBeScalarOrEmpty,mustBeReal,mustBeFinite,mustBeInteger} = []
+                options.Tolerance (1,1) double {mustBeReal,mustBeFinite,mustBeNonnegative} = 1e-6
             end
             
             if isempty(den)
@@ -223,17 +220,15 @@ classdef rational
         end
 
         function res = double(obj)
-            %DOUBLE   Divide the stored numerator by the denominator.
-            %   The operation uses the stored numeric types.
+            %DOUBLE   Convert the fraction to a double-precision scalar.
             arguments
-                obj ana.type.rational
+                obj (1,1) ana.type.rational
             end
             res = double(obj.Numerator) / double(obj.Denominator);
         end
 
         function res = isintegral(obj)
-            %ISINTEGRAL   True if the stored denominator is one.
-            %   Unreduced representations of integers are not recognized.
+            %ISINTEGRAL   True if the rational number is an integer.
             arguments
                 obj ana.type.rational
             end
