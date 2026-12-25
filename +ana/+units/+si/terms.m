@@ -5,6 +5,7 @@ function res = terms()
 %   objects. Each entry describes an unprefixed unit symbol with exponent 1.
 %   Alternative symbols have separate entries; Name is case-sensitive.
 %   Prefix parsing and restrictions are the responsibility of the parser.
+%   The catalog is initialized once and retained between calls.
 %
 %   The conversion basis is that of ana.units.dimension (UCUM): m, s, g,
 %   rad, K, C, cd. For an unprefixed term, the value in this basis is
@@ -19,9 +20,11 @@ function res = terms()
 %   Other includes additional linear non-SI units, including those newly
 %   listed in the 2026 SI Brochure, and selected laboratory units.
 %
-%   Logarithmic units (B, dB, Np), context-dependent conversions, and
-%   compound units are not defined here. Pixel and information units are
-%   dimensionless counts, not spatial lengths or separate dimensions.
+%   Logarithmic units (bel, decibel, neper), context-dependent conversions,
+%   and compound units are not defined here. For information units, b and B
+%   denote bit and byte, respectively. The barn is spelled out as barn to
+%   avoid a symbol collision. Pixel and information units are dimensionless
+%   counts, not spatial lengths or separate dimensions.
 %   The affine conversion of deg C is defined here; rules for arithmetic
 %   on absolute temperatures and temperature differences are separate.
 %
@@ -34,6 +37,12 @@ function res = terms()
 
     import ana.units.dimension
     import ana.units.si.type
+
+    persistent catalog
+    if ~isempty(catalog)
+        res = catalog;
+        return
+    end
 
     % Dimensional basis: length, time, mass, angle, temperature, charge,
     % luminous intensity. Use the indices defined by dimension.
@@ -75,7 +84,7 @@ function res = terms()
 
     % Unit symbol, dimension, SI classification, factor, offset.
     % Factor and offset default to 1 and 0, respectively.
-    res = [
+    catalog = [
         % SI base units (g is the unprefixed mass unit).
         entry("m",   L,                type.Base)                 % meter
         entry("s",   T,                type.Base)                 % second
@@ -135,7 +144,7 @@ function res = terms()
 
         % Additional linear units listed in the 2026 SI Brochure.
         entry("a",   area,             type.Other, 100)           % are (not year)
-        entry("b",   area,             type.Other, 1e-28)         % barn
+        entry("barn",area,             type.Other, 1e-28)        % barn (b reserved for bit)
         entry("Å",   L,                type.Other, 1e-10)         % angstrom
         entry("Gal", acceleration,     type.Other, 1e-2)          % gal
         entry("bar", pressure,         type.Other, 1e5*kg)        % bar
@@ -166,9 +175,12 @@ function res = terms()
         entry("‰",   one,              type.Other, 1e-3)         % per mille
         entry("ppm", one,              type.Other, 1e-6)         % parts per million
         entry("px",  one,              type.Other)               % pixel count
+        entry("b",   one,              type.Other)               % bit
+        entry("B",   one,              type.Other, 8)            % byte (8 bits)
         entry("bit", one,              type.Other)               % bit
-        entry("byte",one,              type.Other, 8)            % byte (8 bits; B is ambiguous)
+        entry("byte",one,              type.Other, 8)            % byte
     ];
+    res = catalog;
 end
 
 function res = entry(name,dim,si,factor,offset)
