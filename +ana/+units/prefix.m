@@ -34,7 +34,7 @@ classdef prefix
         zepto = ana.units.prefix(Exponent=-21)
         yocto = ana.units.prefix(Exponent=-24)
         ronto = ana.units.prefix(Exponent=-27)
-        quecto = ana.units.prefix(Exponent=30)
+        quecto = ana.units.prefix(Exponent=-30)
 
         UNICODE = ["q";"r";"y";"z";"a";"f";"p";"n";"µ";"m";"c";"d";"";"da";"h";"k";"M";"G";"T";"P";"E";"Z";"Y";"R";"Q"];
         ASCII = ["q";"r";"y";"z";"a";"f";"p";"n";"u";"m";"c";"d";"";"da";"h";"k";"M";"G";"T";"P";"E";"Z";"Y";"R";"Q"];
@@ -77,7 +77,11 @@ classdef prefix
 
     methods
         function idx = symbolIndex(obj)
-            idx = find(obj.Exponent == ana.units.prefix.EXPONENTS, 1);
+            if obj.Base == 2
+                idx = obj.Exponent/10+1;
+            else
+                idx = find(obj.Exponent == ana.units.prefix.EXPONENTS, 1);
+            end
         end
     end
 
@@ -86,7 +90,8 @@ classdef prefix
         function [pre,len] = parse(str)
             %ana.units.prefix.parse     Parse a string for a prefix.
             %
-            % FIXME
+            %   Return the longest recognized prefix at the start of STR
+            %   and its consumed length, or an empty prefix array and zero.
             %
             arguments(Input)
                 str (1,1) string
@@ -96,63 +101,35 @@ classdef prefix
                 len (1,1) double 
             end
             
-            muidx = 9; assert(ana.units.prefix.ASCII(9) == 'u', "ANA:Units:InternalError", "Invalid index for ASCII u.");
-
-            if strlength(str) == 0
-                pre = [];
-                len = 0;
-                return;
-            end
-
-            EXPONENTS = ana.units.prefix.EXPONENTS;
-
-            % BASE
-            base = 10;
-            baselen = 0;
-            if (strlength(str) > 1) && any(extract(str,2) == ["i","I"])
-                base = 2;
-                baselen = 1;
-            end
-           
-            % UNICODE
-            UNICODE = ana.units.prefix.UNICODE;
-            for k = 1:numel(UNICODE)
-                p = UNICODE(k);
-                len = strlength(p);
-                if (len > 0) && startsWith(str, p)
-                    pre = ana.units.prefix(Exponent=EXPONENTS(k),Base=base);
-                    len = len + baselen;
-                    return
-                end
-            end
-            if startsWith(str, ana.unicode.symbol.mu)
-                pre = ana.units.prefix(Exponent=EXPONENTS(muidx),Base=base);
-                len = 1 + baselen;
-                return
-            end
-
-            % ASCII
-            if startsWith(str, "u")
-                pre = ana.units.prefix(Exponent=EXPONENTS(muidx),Base=base);
-                len = 1 + baselen;
-                return
-            end
-
-            % CASEI
-            CASEI = ana.units.prefix.CASEI;
-            for k = 1:numel(CASEI)
-                p = CASEI(k);
-                len = strlength(p);
-                if (len > 0) && startsWith(str, p)
-                    pre = ana.units.prefix(Exponent=EXPONENTS(k),Base=base);
-                    len = len + baselen;
-                    return
-                end
-            end
-
-            % not found
-            pre = [];
+            pre = ana.units.prefix.empty(0,1);
             len = 0;
+
+            % Binary prefixes have their own symbols and powers of two.
+            binary = ["Ki","Mi","Gi","Ti","Pi","Ei","Zi","Yi"];
+            if strlength(str) >= 2
+                idx = find(binary == extractBetween(str,1,2),1);
+                if ~isempty(idx)
+                    pre = ana.units.prefix(Exponent=10*idx,Base=2);
+                    len = 2;
+                    return
+                end
+            end
+
+            % Prefer case-sensitive SI spellings, including ASCII micro.
+            % UCUM case-insensitive spellings remain a fallback.
+            symbols = [ana.units.prefix.UNICODE; "u"; "μ"; ...
+                ana.units.prefix.CASEI];
+            exponents = [ana.units.prefix.EXPONENTS, -6, -6, ...
+                ana.units.prefix.EXPONENTS];
+            lengths = strlength(symbols);
+            [~,order] = sort(lengths,'descend');
+            for k = reshape(order,1,[])
+                if lengths(k) > 0 && startsWith(str,symbols(k))
+                    pre = ana.units.prefix(Exponent=exponents(k));
+                    len = lengths(k);
+                    return
+                end
+            end
         end
     end
 
@@ -167,8 +144,12 @@ classdef prefix
                 options.Base (1,1) double {mustBeMember(options.Base,[2,10])} = 10
             end
 
-            [~,residual] = ana.units.prefix.floor(options.Exponent);
-            if residual ~= 0
+            if options.Base == 2
+                valid = ismember(options.Exponent,0:10:80);
+            else
+                valid = ismember(options.Exponent,ana.units.prefix.EXPONENTS);
+            end
+            if ~valid
                 error("ANA:Units:InvalidPrefixExponent", "Given exponent does not match an SI prefix.")
             end
             obj.Exponent = options.Exponent;
@@ -183,17 +164,17 @@ classdef prefix
                 options.Unicode (1,1) logical = ana.default.Unicode
             end
 
-            if obj.Base == 2 && (obj.Exponent == 0)
-                bin = "i";
-            else
-                bin = "";
+            if obj.Base == 2
+                symbols = ["","Ki","Mi","Gi","Ti","Pi","Ei","Zi","Yi"];
+                s = symbols(obj.Exponent/10+1);
+                return
             end
 
             idx = obj.symbolIndex();
             if options.Unicode
-                s = ana.units.prefix.UNICODE(idx) + bin;
+                s = ana.units.prefix.UNICODE(idx);
             else
-                s = ana.units.prefix.ASCII(idx) + bin;
+                s = ana.units.prefix.ASCII(idx);
             end
         end
 
