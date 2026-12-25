@@ -4,17 +4,19 @@ classdef type < int32
     %   Base and Derived identify SI units, independently of the internal
     %   dimensional basis. The unprefixed gram is classified as Base for
     %   catalog purposes because the SI base unit kg is formed from it.
-    %   Accepted retains the historical SI Brochure grouping of non-SI
-    %   units accepted for use with SI. Since June 2026 the brochure
-    %   explicitly assigns non-SI units no special status within SI.
-    %   Other identifies additional non-SI units.
+    %   Related identifies non-SI units closely associated with SI in
+    %   scientific practice. This is an ANA classification, not a formal
+    %   SI category or an endorsement by the BIPM. Its initial membership
+    %   follows the historical list of units accepted for use with SI.
+    %   Other identifies remaining non-SI units. Neither classification
+    %   implies specific prefix or arithmetic rules.
     %
     %   Reference: https://doi.org/10.59161/AUEZ1291 (SI Brochure, sections 2 and 4)
     %
     enumeration
-        Other (0)               % Non-SI Unit.
+        Other (0)               % Other non-SI unit.
         Base (1)                % SI base unit.
         Derived (2)             % A derived SI unit.
-        Accepted (3)            % Historically accepted non-SI unit (e.g. liter).
+        Related (3)             % Non-SI unit closely associated with SI.
     end
 end
