@@ -1,7 +1,17 @@
 classdef dimension
-    %ana.units.dimension        Dimensional exponents of the seven SI base quantities.
+    %ana.units.dimension        Dimensional exponents in the ANA basis.
     %
-    %   Detailed explanation goes here
+    %   The seven basis dimensions follow UCUM, rather than the seven SI
+    %   base quantities: length (m), time (s), mass (g), plane angle (rad),
+    %   temperature (K), electric charge (C), and luminous intensity (cd).
+    %   Amount of substance is represented as a dimensionless count.
+    %
+    %   DIM stores the exponents in this order as a double row vector.
+    %   Non-integer dimensional exponents are permitted. Unlike the rational
+    %   exponent of an elementary term, DIM uses floating-point arithmetic
+    %   and is subject to its rounding limitations.
+    %
+    %   This dimensional basis does not imply UCUM syntax compatibility.
     %
     % See also: https://ucum.org/ucum#section-Base-Units
 
@@ -10,9 +20,9 @@ classdef dimension
         Length = 1          % Length in meter (m).
         Time = 2            % Time in seconds (s).
         Mass = 3            % Mass in grams (g).
-        Angle = 4           % Plain angle ind rad.
-        Temperature = 5     % Temperature in Kelvin (K).
-        Charge = 6          % Electric charge in Coulomb (C).
+        Angle = 4           % Plane angle in radians (rad).
+        Temperature = 5     % Temperature in kelvins (K).
+        Charge = 6          % Electric charge in coulombs (C).
         Intensity = 7       % Luminous intensity in candela (cd).
     end
 
