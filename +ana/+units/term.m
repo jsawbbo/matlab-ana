@@ -12,8 +12,11 @@ classdef term
     %
     %   ANA notation is intended for both human use and machine parsing.
     %   Unicode and ASCII are serialization formats; HTML is for display.
-    %   The default format is ana.default.UnitStyle. The notation is
-    %   UCUM-inspired, but neither serialization format is UCUM syntax.
+    %   The default format is ana.default.UnitStyle. Unit definitions and
+    %   conventional symbols follow SI where applicable; serialization
+    %   uses ANA-specific notation rather than strict SI or UCUM syntax.
+    %
+    %   Reference: https://doi.org/10.59161/AUEZ1291 (SI Brochure)
     %
     %   See also ana.units.dimension, ana.units.prefix, ana.units.si.terms.
     %
