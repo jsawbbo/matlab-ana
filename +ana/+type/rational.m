@@ -217,6 +217,7 @@ classdef rational
                 [num,den] = rat(num, options.Tolerance);
             end
 
+            [num,den] = ana.type.rational.normalize(num,den);
             obj.Numerator = num;
             obj.Denominator = den;
         end
@@ -227,7 +228,7 @@ classdef rational
             arguments
                 obj ana.type.rational
             end
-            res = obj.Numerator / obj.Denominator;
+            res = double(obj.Numerator) / double(obj.Denominator);
         end
 
         function res = isintegral(obj)
