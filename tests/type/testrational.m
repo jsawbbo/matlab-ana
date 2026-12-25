@@ -5,11 +5,25 @@ classdef testrational < matlab.unittest.TestCase
             %SIGNSANDREDUCTION   Keep the sign in the reduced numerator.
             a = ana.type.rational(2,-4);
             b = ana.type.rational(1,6);
+            tc.verifyFraction(a,-1,2);
+            tc.verifyFraction(ana.type.rational(0,-3),0,1);
+            tc.verifyFraction(ana.type.rational(-4,-2),2,1);
             tc.verifyEqual((+a),a);
             tc.verifyFraction(-a,1,2);
             tc.verifyFraction(a+b,-1,3);
             tc.verifyFraction(a-b,-2,3);
             tc.verifyFraction(a-a,0,1);
+        end
+
+        function conversions(tc)
+            %CONVERSIONS   Check numeric conversion and integral values.
+            a = ana.type.rational(uint8(1),uint8(3));
+            tc.verifyEqual(double(a),1/3);
+            tc.verifyFalse(a.isintegral());
+            b = ana.type.rational(4,2);
+            tc.verifyTrue(b.isintegral());
+            tc.verifyFraction(b,2,1);
+            tc.verifyFraction(ana.type.rational(0.5),1,2);
         end
 
         function scalarProductsAndQuotients(tc)
@@ -60,6 +74,7 @@ classdef testrational < matlab.unittest.TestCase
 
         function divisionByZero(tc)
             %DIVISIONBYZERO   Reject a zero divisor in either direction.
+            tc.verifyError(@() ana.type.rational(1,0),"ANA:Rational:DivisionByZero");
             z = ana.type.rational(0,3);
             tc.verifyError(@() 1/z,"ANA:Rational:DivisionByZero");
             tc.verifyError(@() z\1,"ANA:Rational:DivisionByZero");
