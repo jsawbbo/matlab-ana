@@ -77,6 +77,8 @@ classdef term
             [catalog,lengths,indexes] = ana.units.si.terms();
             names = [catalog.Name];
             for curlen = reshape(unique(lengths(lengths <= endpos-startpos+1),'stable'),1,[])
+                % Visit each fitting symbol length once, longest first;
+                % reshape ensures scalar iteration regardless of input shape.
                 sel = indexes(lengths == curlen);
                 pos = endpos-curlen+1;
                 idx = find(names(sel) == string(str(pos:endpos)),1);
