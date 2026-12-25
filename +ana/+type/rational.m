@@ -234,5 +234,18 @@ classdef rational
             end
             res = (obj.Denominator == 1);
         end
+
+        function res = string(obj)
+            %STRING   Convert the fraction to a string.
+            arguments
+                obj (1,1) ana.type.rational
+            end
+            
+            if obj.Denominator == 1
+                res = string(obj.Numerator);
+            else
+                res = string(obj.Numerator) + "/" + string(obj.Denominator);
+            end
+        end
     end
 end

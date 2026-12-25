@@ -11,7 +11,7 @@ classdef term
     properties (SetAccess = protected)
         Prefix (1,1) ana.units.prefix = ana.units.prefix()
         Name (1,1) string = ""
-        Exponent (1,1) double = 1
+        Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
     end
 
     properties (SetAccess = protected)
@@ -36,7 +36,7 @@ classdef term
             %
             arguments
                 str (1,1) string
-                options.Exponent (1,1) double = 1
+                options.Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
             end
         end
     end
@@ -52,7 +52,7 @@ classdef term
                 options.Prefix (1,1) ana.units.prefix = ana.units.prefix()
                 options.Name (1,1) string = ""
                 options.Dimension (1,1) ana.units.dimension 
-                options.Exponent (1,1) double = 1
+                options.Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
                 options.Factor (1,1) double = 1
                 options.Offset (1,1) double = 0
                 options.SI (1,1) ana.units.si.type = 0                
@@ -111,13 +111,12 @@ classdef term
             
             if obj.Exponent ~= 1
                 if options.Unicode
-                    if obj.Exponent == fix(obj.Exponent)
-                        res = res + ana.unicode.superscript(obj.Exponent);
-                    elseif obj.Exponent+0.5 == fix(obj.Exponent+0.5)
+                    if obj.Exponent.isintegral()
+                        res = res + ana.unicode.superscript(obj.Exponent.Numerator);
+                    elseif obj.Exponent.Denominator == 2
                         res = "√" + res;
-                        e = round(2*obj.Exponent);
-                        if e ~= 1
-                            res = res + ana.unicode.superscript(e);
+                        if obj.Exponent.Numerator ~= 1
+                            res = res + ana.unicode.superscript(obj.Exponent.Numerator);
                         end
                     elseif options.HTML
                         res = string(obj.Prefix,Unicode=true) + string(obj,Unicode=false,HTML=true);
@@ -125,22 +124,13 @@ classdef term
                         res = string(obj,Unicode=false);
                     end
                 else
-                    [num,den] = rat(obj.Exponent);
-
-                    num = string(num);
-                    if den == 1
-                        den = "";
-                    else
-                        den = "/" + string(den);
-                    end
-
                     if options.HTML
-                        res = res + "<sup>" + num + den + "</sup>";
+                        res = res + "<sup>" + string(obj.Exponent) + "</sup>";
                     else
-                        if isequal(den,"")
-                            res = res + "^" + num;
+                        if obj.Exponent.isintegral()
+                            res = res + "^" + string(obj.Exponent);
                         else
-                            res = res + "^(" + num + den + ")";
+                            res = res + "^(" + string(obj.Exponent) + ")";
                         end
                     end
                 end
