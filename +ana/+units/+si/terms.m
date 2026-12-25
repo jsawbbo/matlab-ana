@@ -9,12 +9,14 @@ function [cat,len,idx] = terms()
 %   [CAT,LEN,IDX] additionally returns the symbol lengths in descending
 %   order and the corresponding catalog indices.
 %
-%   The catalog favors conventional scientific and laboratory notation.
+%   The SI Brochure is the primary reference for unit definitions and
+%   symbols. The catalog supplements SI with selected non-SI units and
+%   favors conventional scientific and laboratory notation.
 %   It is not a UCUM atom table: symbols may have different meanings
 %   (e.g. b for bit, B for byte and D for diopter). The ASCII aliases are
 %   ANA serialization spellings, not necessarily UCUM codes.
 %
-%   The conversion basis is that of ana.units.dimension (UCUM): m, s, g,
+%   The internal conversion basis of ana.units.dimension is inspired by UCUM: m, s, g,
 %   rad, K, C, cd. For an unprefixed term, the value in this basis is
 %   Factor * value + Offset. In particular, 1 N = 1000 g*m/s^2.
 %   The mole is a dimensionless count of 6.02214076e23 entities.
@@ -23,7 +25,9 @@ function [cat,len,idx] = terms()
 %   SI classifies the unit according to SI, not the ANA dimensional basis.
 %   The entry g is classified as Base because it is the unprefixed stem
 %   of kg; kg itself is formed by applying the prefix k to g.
-%   Accepted retains the conventional (pre-2026) SI Brochure classification.
+%   Accepted retains the historical (pre-June 2026) SI Brochure grouping.
+%   The current brochure explicitly gives non-SI units no special status
+%   within SI; Accepted is retained as an ANA classification.
 %   Other includes additional linear non-SI units, including those newly
 %   listed in the 2026 SI Brochure, and selected laboratory units.
 %
@@ -36,8 +40,9 @@ function [cat,len,idx] = terms()
 %   on absolute temperatures and temperature differences are separate.
 %
 %   References:
-%   https://ucum.org/ucum#section-Base-Units
-%   https://doi.org/10.59161/AUEZ1291 (SI Brochure, 9th ed., v4.01)
+%   https://www.bipm.org/en/publications/si-brochure
+%   https://doi.org/10.59161/AUEZ1291 (SI Brochure, 9th ed., v4.01; primary)
+%   https://ucum.org/ucum#section-Base-Units (informative)
 %   https://www.nist.gov/pml/us-surveyfoot/revised-unit-conversion-factors
 %
 %   See also ana.units.term, ana.units.dimension, ana.units.si.type.
