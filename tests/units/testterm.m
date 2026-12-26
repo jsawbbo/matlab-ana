@@ -118,8 +118,8 @@ classdef testterm < matlab.unittest.TestCase
             [term,len] = ana.units.term.parse('m^(2/3)', ...
                 Exponent=ana.type.rational(-1,2));
             tc.assertClass(term,'ana.units.term');
-            tc.verifyEqual(term.Exponent.Numerator,-1);
-            tc.verifyEqual(term.Exponent.Denominator,3);
+            tc.verifyEqual(term.Exponent.Numerator,int64(-1));
+            tc.verifyEqual(term.Exponent.Denominator,int64(3));
             tc.verifyEqual(len,7);
         end
 
@@ -147,8 +147,8 @@ classdef testterm < matlab.unittest.TestCase
             [term,len] = ana.units.term.parse(str);
             tc.assertClass(term,'ana.units.term');
             tc.verifyEqual(term.Name,"m");
-            tc.verifyEqual(term.Exponent.Numerator,n);
-            tc.verifyEqual(term.Exponent.Denominator,d);
+            tc.verifyEqual(term.Exponent.Numerator,int64(n));
+            tc.verifyEqual(term.Exponent.Denominator,int64(d));
             tc.verifyEqual(len,expectedLength);
         end
     end
