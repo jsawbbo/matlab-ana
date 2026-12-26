@@ -35,6 +35,14 @@ classdef term
 
     %% STATIC
     methods (Static)
+
+        function [catalog,lengths,indexes] = catalog()
+            %FIXME
+            catalog = [];
+            lengths = [];
+            indexes = [];
+        end
+
         function [res,len] = parse(str,options)
             %PARSE      Parse an elementary unit term.
             %
@@ -55,6 +63,8 @@ classdef term
 
             res = [];
             len = 0;
+            return % FIXME
+
             if isempty(str)
                 return
             end
@@ -82,7 +92,7 @@ classdef term
             end
 
             % 3. Match unit suffixes in decreasing order of length.
-            [catalog,lengths,indexes] = ana.units.si.terms();
+            [catalog,lengths,indexes] = ana.units.term.catalog();
             names = [catalog.Name];
             for curlen = reshape(unique(lengths(lengths <= endpos-startpos+1),'stable'),1,[])
                 % Visit each fitting symbol length once, longest first;

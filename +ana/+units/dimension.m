@@ -30,7 +30,8 @@ classdef dimension
     end
 
     properties(SetAccess = protected)
-        Dim (1,7) double = [0 0 0 0 0 0 0]      % Base dimension exponents.
+        Dim (1,7) ana.type.rational = ...
+            ana.type.rational(zeros(1,7))
     end
 
     %% OPERATORS
@@ -64,10 +65,10 @@ classdef dimension
         function res = mpower(a,b)
             arguments
                 a (1,1) ana.units.dimension
-                b (1,1) double {mustBeReal,mustBeFinite}
+                b (1,1) int64
             end
 
-            res = ana.units.dimension(a.Dim * b);
+            res = ana.units.dimension(a.Dim .* b);
         end
     end
 
