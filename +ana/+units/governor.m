@@ -12,6 +12,7 @@ classdef governor
 
         function res = isstandard(obj)
             %ISSTANDARD         Conforms to SI standard.
+            %
             arguments
                 obj (1,1) ana.units.governor
             end
@@ -19,7 +20,11 @@ classdef governor
         end
 
         function res = iscompatible(obj)
-            %ISSTANDARD         Is SI standards compatible.
+            %ISCOMPATIBLE       Is SI standards compatible.
+            %
+            %  A compatible term or unit is "computable" within the ANA
+            %  framework. 
+            %
             arguments
                 obj (1,1) ana.units.governor
             end

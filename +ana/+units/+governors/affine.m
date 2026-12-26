@@ -37,7 +37,7 @@ classdef affine < ana.utils.governor
 
         function value = forward(obj,value)
             arguments
-                obj (1,1) ana.units.governor
+                obj (1,1) ana.units.governor.affine
                 value {mustBeNumeric}
             end
 
@@ -46,7 +46,7 @@ classdef affine < ana.utils.governor
 
         function value = inverse(obj,value)
             arguments
-                obj (1,1) ana.units.governor
+                obj (1,1) ana.units.governor.affine
                 value {mustBeNumeric}
             end
 

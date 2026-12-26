@@ -1,5 +1,5 @@
-classdef fallback < ana.utils.governor
-    %ana.units.governors.fallback       Summary of this class goes here
+classdef forgein < ana.utils.governor
+    %ana.units.governors.foreign    Summary of this class goes here
     %
     %   Detailed explanation goes here
     %
@@ -8,21 +8,21 @@ classdef fallback < ana.utils.governor
     methods
         function res = isstandard(obj)
             arguments
-                obj (1,1) ana.units.governors.affine
+                obj (1,1) ana.units.governors.foreign
             end
             res = false;
         end
 
         function res = iscompatible(obj)
             arguments
-                obj (1,1) ana.units.governors.affine
+                obj (1,1) ana.units.governors.foreign
             end
             res = false;
         end
 
         function value = forward(obj,value)
             arguments
-                obj (1,1) ana.units.governor
+                obj (1,1) ana.units.governor.foreign
                 value {mustBeNumeric}
             end
 
@@ -31,7 +31,7 @@ classdef fallback < ana.utils.governor
 
         function value = inverse(obj,value)
             arguments
-                obj (1,1) ana.units.governor
+                obj (1,1) ana.units.governor.foreign
                 value {mustBeNumeric}
             end
 
