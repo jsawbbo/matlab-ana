@@ -1,13 +1,8 @@
-function [cat,len,idx] = anaUnits()
-%TERMS      Catalog of elementary units.
+function cat = anaUnits()
+%ANAUNITS   Define the elementary unit vocabulary of ANA.
 %
-%   CAT = ana.units.si.terms() returns a column vector of ana.units.term
-%   objects. Each entry describes an unprefixed unit symbol with exponent 1.
-%   Alternative symbols have separate entries; Name is case-sensitive.
-%   Prefix parsing and restrictions are the responsibility of the parser.
-%   The catalog is initialized once and retained between calls.
-%   [CAT,LEN,IDX] additionally returns the symbol lengths in descending
-%   order and the corresponding catalog indices.
+%   Return unprefixed terms with exponent one. Alternative symbols have
+%   separate entries. Persistence and indexing belong to term.catalog().
 %
 %   The SI Brochure is the primary reference for unit definitions and
 %   symbols. The catalog supplements SI with selected non-SI units and
@@ -32,11 +27,10 @@ function [cat,len,idx] = anaUnits()
 %   Other includes remaining non-SI units, including additional units
 %   listed in the 2026 SI Brochure and selected laboratory units.
 %
-%   Logarithmic units (bel, decibel, neper), context-dependent conversions,
-%   and compound units are not defined here. For information units, b and B
-%   denote bit and byte, respectively. The barn is spelled out as barn to
-%   avoid a symbol collision. Pixel and information units are dimensionless
-%   counts, not spatial lengths or separate dimensions.
+%   Logarithmic units are represented by opaque governors until a
+%   supplement supplies their conversion semantics. For information units,
+%   b and B denote bit and byte; dB is a separate, complete unit symbol.
+%   Pixel and information units are dimensionless counts.
 %   The affine conversion of deg C is defined here; rules for arithmetic
 %   on absolute temperatures and temperature differences are separate.
 %
@@ -50,14 +44,6 @@ function [cat,len,idx] = anaUnits()
 
     import ana.units.dimension
     import ana.units.si.type
-
-    persistent catalog lengths indexes
-    if ~isempty(catalog)
-        cat = catalog;
-        len = lengths;
-        idx = indexes;
-        return
-    end
 
     % Dimensional basis: length, time, mass, angle, temperature, charge,
     % luminous intensity. Use the indices defined by dimension.
@@ -99,7 +85,7 @@ function [cat,len,idx] = anaUnits()
 
     % Unit symbol, dimension, SI classification, factor, offset.
     % Factor and offset default to 1 and 0, respectively.
-    catalog = [
+    cat = [
         % SI base units (g is the unprefixed mass unit).
         entry("m",   L,                type.Base)                 % meter
         entry("s",   T,                type.Base)                 % second
@@ -186,6 +172,10 @@ function [cat,len,idx] = anaUnits()
         entry("P",   pressure*T,       type.Other, 0.1*kg)        % poise
         entry("St",  area/T,           type.Other, 1e-4)          % stokes
 
+        % Logarithmic units (representation only).
+        opaque("dB",  one,             type.Related)            % decibel
+        opaque("Np",  one,             type.Related)            % neper
+
         % Ratios and counts.
         entry("%",   one,              type.Other, 1e-2)          % percent
         entry("‰",   one,              type.Other, 1e-3)          % per mille
@@ -198,12 +188,6 @@ function [cat,len,idx] = anaUnits()
         entry("byte",one,              type.Other, 8)             % byte
     ];
 
-    names = [catalog.Name];
-    [lengths,indexes] = sort(strlength(names), 'descend');
-
-    cat = catalog;
-    len = lengths;
-    idx = indexes;
 end
 
 function res = entry(name,dim,si,factor,offset)
@@ -216,8 +200,17 @@ function res = entry(name,dim,si,factor,offset)
         offset (1,1) double = 0
     end
 
-    res = anaUnits.units.term(Name=name,Dimension=dim,SI=si, ...
-        Factor=factor,Offset=offset);
+    if factor == 1 && offset == 0
+        governor = ana.units.governor(SI=si);
+    else
+        governor = ana.units.governors.affine(factor,offset,SI=si);
+    end
+    res = ana.units.term(Name=name,Dimension=dim,Governor=governor);
+end
+function res = opaque(name,dim,si)
+    %OPAQUE   Define a recognized unit without numerical conversion.
+    res = ana.units.term(Name=name,Dimension=dim, ...
+        Governor=ana.units.governors.opaque(SI=si));
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar
 % SPDX-License-Identifier: GPL-3.0-or-later
