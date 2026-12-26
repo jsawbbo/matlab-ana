@@ -56,16 +56,16 @@
 %   for example, ANA writes m^2, whereas UCUM writes m2.
 %
 % Components
-%   dimension  - Dimensional exponents in the UCUM-inspired basis.
-%   prefix     - Decimal and binary unit prefixes.
-%   term       - Elementary unit with optional prefix and rational exponent.
+%   dimension        - Dimensional exponents in the UCUM-inspired basis.
+%   prefix           - Decimal and binary unit prefixes.
+%   term             - Elementary unit with optional prefix and rational exponent.
 %   term.catalog     - Catalog of SI and selected non-SI unit terms.
 %   governor         - Identity transformation and governor interface.
 %   governors.affine - Affine numerical transformation.
 %   governors.opaque - Representation without numerical conversion.
 %   si.type          - Informative classification relative to SI.
-%   unit       - Compound physical unit (under development).
-%   quantity   - Numerical value with a unit (under development).
+%   unit             - Compound physical unit (under development).
+%   quantity         - Numerical value with a unit (under development).
 %
 % TODO:
 %   - Implement compound-unit parsing, serialization and arithmetic.
