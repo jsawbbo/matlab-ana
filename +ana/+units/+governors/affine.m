@@ -1,4 +1,4 @@
-classdef affine < ana.utils.governor
+classdef affine < ana.units.governor
     %ana.units.governors.affine         Summary of this class goes here
     %
     %   Detailed explanation goes here
@@ -12,20 +12,17 @@ classdef affine < ana.utils.governor
 
     %% PUBLIC
     methods
-        function obj = affine(A,B)
+        function obj = affine(A,B,options)
             arguments
                 A (1,1) double
-                B (1,1) double
+                B (1,1) double = 0
+                options.SI (1,1) ana.units.si.type = ana.units.si.type.Other
             end
+
+            obj@ana.units.governor(SI = options.SI);
+
             obj.A = A;
             obj.B = B;
-        end
-
-        function res = isstandard(obj)
-            arguments
-                obj (1,1) ana.units.governors.affine
-            end
-            res = false;
         end
 
         function res = iscompatible(obj)
@@ -41,7 +38,7 @@ classdef affine < ana.utils.governor
                 value {mustBeNumeric}
             end
 
-            value = obj.A * value + obj.B;
+            value = obj.A .* value + obj.B;
         end
 
         function value = inverse(obj,value)
@@ -50,7 +47,7 @@ classdef affine < ana.utils.governor
                 value {mustBeNumeric}
             end
 
-            value = (value - obj.B) / obj.A;
+            value = (value - obj.B) ./ obj.A;
         end
     end
 end

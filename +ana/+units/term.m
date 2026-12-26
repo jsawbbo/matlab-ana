@@ -30,7 +30,7 @@ classdef term
         Name (1,1) string = ""
         Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
         Dimension (1,1) ana.units.dimension = ana.units.dimension()
-        Governor (1,1) ana.units.governor.base = ana.units.governor.base()
+        Governor (1,1) ana.units.governor = ana.units.governor()
     end
 
     %% STATIC

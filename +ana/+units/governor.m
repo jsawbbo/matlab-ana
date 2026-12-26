@@ -4,26 +4,36 @@ classdef governor
     %   Detailed explanation goes here
     %
 
+    %% PROPERTIES
+    properties (SetAccess = immutable)
+        SI (1,1) ana.units.si.type = ana.units.si.type.Other
+    end
+
     %% PUBLIC
     methods
-        function obj = governor()
+        function obj = governor(options)
             %GOVERNOR       Create an instance of this class.
+            arguments
+                options.SI (1,1) ana.units.si.type = ana.units.si.type.Other
+            end
+
+            obj.SI = options.SI;
         end
 
-        function res = isstandard(obj)
-            %ISSTANDARD         Conforms to SI standard.
+        function check(obj,term)
+            %CHECK    Check the consistency of a unit term.
             %
             arguments
                 obj (1,1) ana.units.governor
+                term (1,1) ana.units.term
             end
-            res = true;
         end
 
         function res = iscompatible(obj)
             %ISCOMPATIBLE       Is SI standards compatible.
             %
-            %  A compatible term or unit is "computable" within the ANA
-            %  framework. 
+            %  "Compatibility" ensures that units can be used with arithmetic operations 
+            %  within the ana.units framework. 
             %
             arguments
                 obj (1,1) ana.units.governor
