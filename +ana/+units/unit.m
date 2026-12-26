@@ -1,7 +1,11 @@
 classdef unit
-    %ana.units.unit     A unit.
+    %ana.units.unit     Compound physical unit (under development).
     %
-    %   Detailed explanation goes here
+    %   Intended to represent products, quotients and powers of elementary
+    %   terms independently of numerical values. Parsing, serialization,
+    %   dimensional reduction and arithmetic are not yet implemented.
+    %
+    %   See also ana.units.term, ana.units.quantity.
     %
 
     %% PROPERTIES
@@ -11,9 +15,7 @@ classdef unit
     %% PUBLIC
     methods
         function obj = unit()
-            %UNIT           Construct an instance of this class
-            %
-            %   Detailed explanation goes here
+            %UNIT   Construct an empty unit placeholder.
             %
         end
     end
