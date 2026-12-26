@@ -4,7 +4,10 @@ classdef testterms < matlab.unittest.TestCase
     methods(Test)
         function catalog(tc)
             %CATALOG   Symbols are unique and entries are elementary terms.
-            terms = ana.units.si.terms();
+            [terms,lengths,indexes,names] = ana.units.term.catalog();
+            tc.verifyEqual(names,[terms.Name]);
+            tc.verifyEqual(lengths,sort(strlength(names),'descend'));
+            tc.verifyEqual(lengths,strlength(names(indexes)));
             tc.verifyClass(terms,'ana.units.term');
             tc.verifySize(terms,[numel(terms),1]);
             names = [terms.Name];
@@ -12,13 +15,28 @@ classdef testterms < matlab.unittest.TestCase
             for k = 1:numel(terms)
                 tc.verifyTrue(terms(k).Exponent == 1);
                 tc.verifyEqual(double(terms(k).Prefix),1);
-                tc.verifyGreaterThan(terms(k).Factor,0);
+                governor = terms(k).Governor;
+                if governor.iscompatible()
+                    tc.verifyGreaterThan(governor.forward(1)-governor.forward(0),0);
+                end
+            end
+        end
+
+        function opaqueUnits(tc)
+            %OPAQUEUNITS   Recognize logarithmic symbols without conversion.
+            terms = ana.units.term.catalog();
+            for name = ["dB","Np"]
+                term = terms([terms.Name] == name);
+                tc.assertNumElements(term,1);
+                governor = term.Governor;
+                tc.verifyFalse(governor.iscompatible());
+                tc.verifyError(@() governor.forward(1),"ANA:Units:IncompatibleUnit");
             end
         end
 
         function informationUnits(tc)
             %INFORMATIONUNITS   Distinguish bit and byte from barn.
-            terms = ana.units.si.terms();
+            terms = ana.units.term.catalog();
             tc.verifyTerm(terms,"b",zeros(1,7),1);
             tc.verifyTerm(terms,"B",zeros(1,7),8);
             tc.verifyTerm(terms,"bit",zeros(1,7),1);
@@ -28,7 +46,7 @@ classdef testterms < matlab.unittest.TestCase
 
         function siDimensions(tc)
             %SIDIMENSIONS   Check the UCUM-derived dimensional basis.
-            terms = ana.units.si.terms();
+            terms = ana.units.term.catalog();
             tc.verifyTerm(terms,"N",[1 -2 1 0 0 0 0],1e3);
             tc.verifyTerm(terms,"A",[0 -1 0 0 0 1 0],1);
             tc.verifyTerm(terms,"J",[2 -2 1 0 0 0 0],1e3);
@@ -41,7 +59,7 @@ classdef testterms < matlab.unittest.TestCase
 
         function conversions(tc)
             %CONVERSIONS   Check selected noncoherent and affine units.
-            terms = ana.units.si.terms();
+            terms = ana.units.term.catalog();
             tc.verifyTerm(terms,"L",[3 0 0 0 0 0 0],1e-3);
             tc.verifyTerm(terms,"in",[1 0 0 0 0 0 0],0.0254);
             tc.verifyTerm(terms,"ft",[1 0 0 0 0 0 0],0.3048);
@@ -65,9 +83,11 @@ classdef testterms < matlab.unittest.TestCase
             end
             term = terms([terms.Name] == name);
             tc.assertNumElements(term,1);
-            tc.verifyEqual(term.Dimension.Dim,dim);
-            tc.verifyEqual(term.Factor,factor,'RelTol',1e-14);
-            tc.verifyEqual(term.Offset,offset);
+            tc.verifyTrue(all(term.Dimension.Dim == ana.type.rational(dim)));
+            governor = term.Governor;
+            tc.verifyEqual(governor.forward(0),offset);
+            tc.verifyEqual(governor.forward(1),factor+offset,'RelTol',1e-14);
+            tc.verifyEqual(governor.inverse(governor.forward(1)),1,'AbsTol',1e-12);
         end
     end
 end
