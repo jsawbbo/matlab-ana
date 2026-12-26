@@ -20,6 +20,27 @@
 %   and turbulence scaling. Term exponents are represented by
 %   ana.type.rational, subject to its finite-precision limitations.
 %
+% Architecture
+%   Representation of experimental metadata is the primary purpose of
+%   this package; numerical conversion and arithmetic are separate concerns.
+%   A term describes an elementary unit expression (symbol, prefix and
+%   rational exponent), its underlying dimension and its governor.
+%   Dimensions are represented by seven rational exponents in the ANA
+%   conversion basis, independently of SI classification.
+%
+%   A governor provides numerical transformations for an unprefixed,
+%   unexponentiated unit. FORWARD converts to the ANA basis; INVERSE
+%   converts back. SI classification is informative. Compatibility with
+%   ANA arithmetic is a separate concern.
+%   The default governor implements identity, affine implements scaling
+%   and displacement, and opaque represents units whose conversion is
+%   unavailable (e.g. dB and Np).
+%
+%   TERM.CATALOG initializes and caches the unit vocabulary defined in
+%   private/anaUnits.m. The private/anaSupplement.m hook can replace
+%   entries with specialized implementations before lookup indexes are
+%   generated. No supplements are currently installed.
+%
 % Notation and serialization
 %   Unicode    m², s⁻¹, √Hz, m^(2/3)
 %   ASCII      m^2, s^-1, Hz^(1/2), m^(2/3)
@@ -38,17 +59,28 @@
 %   dimension  - Dimensional exponents in the UCUM-inspired basis.
 %   prefix     - Decimal and binary unit prefixes.
 %   term       - Elementary unit with optional prefix and rational exponent.
-%   term.catalog - Catalog of SI and selected non-SI unit terms.
-%   governor   - Unit-specific transformation and compatibility behavior.
+%   term.catalog     - Catalog of SI and selected non-SI unit terms.
+%   governor         - Identity transformation and governor interface.
+%   governors.affine - Affine numerical transformation.
+%   governors.opaque - Representation without numerical conversion.
+%   si.type          - Informative classification relative to SI.
 %   unit       - Compound physical unit (under development).
 %   quantity   - Numerical value with a unit (under development).
 %
 % TODO:
 %   - Implement compound-unit parsing, serialization and arithmetic.
 %   - Implement quantities and numerical conversion.
-%   - Define unit-specific prefix restrictions.
+%   - Define annotation syntax (braces) and unit-specific restrictions.
+%   - Integrate governor checks and prefix/exponent-aware conversion.
+%   - Implement specialized conversions where required.
 %   - Decide whether separate UCUM interchange support is useful.
 %   - Extend unit tests as functionality is added.
+%
+% Status
+%   Elementary term parsing, formatting, dimensional arithmetic and
+%   individual governor transformations are implemented. Compound units,
+%   quantities, annotation parsing and combined numerical transformations
+%   are not yet implemented.
 %
 % References:
 %   SI (primary):
