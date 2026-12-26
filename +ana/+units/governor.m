@@ -1,7 +1,14 @@
 classdef governor
-    %ana.units.governor     Summary of this class goes here
+    %ana.units.governor     Numerical behavior of an elementary unit.
     %
-    %   Detailed explanation goes here
+    %   The concrete base governor implements identity transformation.
+    %   Subclasses can provide different transformations or indicate that
+    %   a recognized unit cannot currently be used in ANA arithmetic.
+    %   Transformations concern the unprefixed unit at exponent one;
+    %   prefix and exponent handling belongs to term/unit.
+    %   SI classification is informative and independent of compatibility.
+    %
+    %   See also ana.units.governors.affine, ana.units.governors.opaque.
     %
 
     %% PROPERTIES
@@ -12,7 +19,7 @@ classdef governor
     %% PUBLIC
     methods
         function obj = governor(options)
-            %GOVERNOR       Create an instance of this class.
+            %GOVERNOR   Construct an identity governor with optional SI class.
             arguments
                 options.SI (1,1) ana.units.si.type = ana.units.si.type.Other
             end
@@ -23,6 +30,9 @@ classdef governor
         function check(obj,term)
             %CHECK    Check the consistency of a unit term.
             %
+            %   Default implementation imposes no restrictions. Subclasses
+            %   may reject inconsistent terms by raising an exception.
+            %   Not yet called by the term constructor.
             arguments
                 obj (1,1) ana.units.governor
                 term (1,1) ana.units.term
@@ -30,10 +40,11 @@ classdef governor
         end
 
         function res = iscompatible(obj)
-            %ISCOMPATIBLE       Is SI standards compatible.
+            %ISCOMPATIBLE   Indicate compatibility with ANA arithmetic.
             %
-            %  "Compatibility" ensures that units can be used with arithmetic operations 
-            %  within the ana.units framework. 
+            %   This predicate is independent of SI membership. The base
+            %   governor returns true. Compound-unit restrictions and
+            %   arithmetic dispatch are not yet implemented.
             %
             arguments
                 obj (1,1) ana.units.governor
@@ -42,9 +53,9 @@ classdef governor
         end
 
         function value = forward(obj,value)
-            %FORWARD        Convert value from the terms to internally stored representation.
+            %FORWARD   Transform values to the ANA conversion basis.
             %
-            %   FIXME
+            %   The base governor returns the input unchanged.
             %
             arguments
                 obj (1,1) ana.units.governor
@@ -53,9 +64,9 @@ classdef governor
         end
 
         function value = inverse(obj,value)
-            %FORWARD        Convert value from internally stored to the terms representation.
+            %INVERSE   Transform values from the ANA basis to the unit.
             %
-            %   FIXME
+            %   The base governor returns the input unchanged.
             %
             arguments
                 obj (1,1) ana.units.governor
