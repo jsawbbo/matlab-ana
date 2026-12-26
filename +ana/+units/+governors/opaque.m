@@ -1,12 +1,20 @@
 classdef opaque < ana.units.governor
-    %ana.units.governors.opaque     Summary of this class goes here
+    %ana.units.governors.opaque   Represent a unit without conversion.
     %
-    %   Detailed explanation goes here
+    %   Opaque units can be recognized and formatted like ordinary terms,
+    %   but no numerical conversion is defined. Both transformation
+    %   methods raise ANA:Units:IncompatibleUnit. This allows metadata
+    %   representation independently of computational support.
+    %   A catalog supplement may replace an opaque term with a specialized
+    %   governor when its conversion semantics are implemented.
+    %
+    %   See also ana.units.governor.
     %
 
     %% PUBLIC
     methods
         function obj = opaque(options)
+            %OPAQUE   Construct an opaque governor with optional SI class.
             arguments
                 options.SI (1,1) ana.units.si.type = ana.units.si.type.Other
             end
@@ -15,6 +23,8 @@ classdef opaque < ana.units.governor
         end
 
         function res = isstandard(obj)
+            %ISSTANDARD   Legacy predicate; always false for this subclass.
+            %   Use SI for the informative classification.
             arguments
                 obj (1,1) ana.units.governors.opaque
             end
@@ -22,6 +32,7 @@ classdef opaque < ana.units.governor
         end
 
         function res = iscompatible(obj)
+            %ISCOMPATIBLE   Return false because conversion is unavailable.
             arguments
                 obj (1,1) ana.units.governors.opaque
             end
@@ -29,6 +40,7 @@ classdef opaque < ana.units.governor
         end
 
         function value = forward(obj,value)
+            %FORWARD   Raise an exception: conversion is unavailable.
             arguments
                 obj (1,1) ana.units.governors.opaque
                 value {mustBeNumeric}
@@ -38,6 +50,7 @@ classdef opaque < ana.units.governor
         end
 
         function value = inverse(obj,value)
+            %INVERSE   Raise an exception: conversion is unavailable.
             arguments
                 obj (1,1) ana.units.governors.opaque
                 value {mustBeNumeric}
