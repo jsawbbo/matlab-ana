@@ -38,13 +38,14 @@
 %   dimension  - Dimensional exponents in the UCUM-inspired basis.
 %   prefix     - Decimal and binary unit prefixes.
 %   term       - Elementary unit with optional prefix and rational exponent.
-%   si.terms   - Catalog of SI and selected non-SI unit terms.
+%   term.catalog - Catalog of SI and selected non-SI unit terms.
+%   governor   - Unit-specific transformation and compatibility behavior.
 %   unit       - Compound physical unit (under development).
 %   quantity   - Numerical value with a unit (under development).
 %
 % TODO:
 %   - Implement compound-unit parsing, serialization and arithmetic.
-%   - Implement quantities and operation-specific conversion constraints.
+%   - Implement quantities and numerical conversion.
 %   - Define unit-specific prefix restrictions.
 %   - Decide whether separate UCUM interchange support is useful.
 %   - Extend unit tests as functionality is added.
