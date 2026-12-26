@@ -3,8 +3,7 @@ classdef term
     %
     %   A unit term represents an individual unit symbol together with
     %   its optional prefix and exponent. It describes the physical
-    %   dimension, conversion parameters and operation-specific
-    %   constraints of the underlying unit.
+    %   dimension and the governor of the underlying unit.
     %
     %   Term exponents are rational numbers (ana.type.rational), not
     %   restricted to integers. This supports scientific notation such as
@@ -18,7 +17,7 @@ classdef term
     %
     %   Reference: https://doi.org/10.59161/AUEZ1291 (SI Brochure)
     %
-    %   See also ana.units.dimension, ana.units.prefix, ana.units.si.terms.
+    %   See also ana.units.dimension, ana.units.prefix, ana.units.term.catalog.
     %
 
     %% PROPERTIES
@@ -36,11 +35,23 @@ classdef term
     %% STATIC
     methods (Static)
 
-        function [catalog,lengths,indexes] = catalog()
-            %FIXME
-            catalog = [];
-            lengths = [];
-            indexes = [];
+        function [catalog,lengths,indexes,names] = catalog()
+            %CATALOG   Return the initialized unit catalog and lookup indexes.
+            %
+            %   Lengths are sorted in descending order; indexes refer to
+            %   the corresponding catalog entries. Names retain catalog order.
+            persistent cat len idx symbols
+
+            if isempty(cat)
+                cat = anaSupplement(anaUnits());
+                symbols = [cat.Name];
+                [len,idx] = sort(strlength(symbols),'descend');
+            end
+
+            catalog = cat;
+            lengths = len;
+            indexes = idx;
+            names = symbols;
         end
 
         function [res,len] = parse(str,options)
@@ -92,8 +103,7 @@ classdef term
             end
 
             % 3. Match unit suffixes in decreasing order of length.
-            [catalog,lengths,indexes] = ana.units.term.catalog();
-            names = [catalog.Name];
+            [catalog,lengths,indexes,names] = ana.units.term.catalog();
             for curlen = reshape(unique(lengths(lengths <= endpos-startpos+1),'stable'),1,[])
                 % Visit each fitting symbol length once, longest first;
                 % reshape ensures scalar iteration regardless of input shape.
