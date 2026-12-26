@@ -8,6 +8,9 @@ classdef dimension
     %
     %   DIM stores the exponents in this order as a rational row vector.
     %   Dimensional arithmetic is exact within the range of ana.type.rational.
+    %   Numeric floating-point exponents are approximated by that type's
+    %   constructor; supply rational exponents for exact input.
+    %   Equality compares dimensions, not physical quantity kinds.
     %
     %   This is an internal representation, not the SI base-unit system
     %   or a claim of UCUM syntax compatibility.
@@ -35,6 +38,7 @@ classdef dimension
     %% OPERATORS
     methods
         function res = eq(a,b)
+            %EQ   Compare all seven dimensional exponents exactly.
             arguments
                 a (1,1) ana.units.dimension
                 b (1,1) ana.units.dimension
@@ -43,6 +47,7 @@ classdef dimension
         end
 
         function res = mtimes(a,b)
+            %MTIMES   Multiply dimensions by adding their exponents.
             arguments
                 a (1,1) ana.units.dimension
                 b (1,1) ana.units.dimension
@@ -52,6 +57,7 @@ classdef dimension
         end
 
         function res = mrdivide(a,b)
+            %MRDIVIDE   Divide dimensions by subtracting their exponents.
             arguments
                 a (1,1) ana.units.dimension
                 b (1,1) ana.units.dimension
@@ -61,6 +67,7 @@ classdef dimension
         end
 
         function res = mpower(a,b)
+            %MPOWER   Scale all dimensional exponents by a rational power.
             arguments
                 a (1,1) ana.units.dimension
                 b (1,1) ana.type.rational
@@ -73,9 +80,11 @@ classdef dimension
     %% PUBLIC
     methods
         function obj = dimension(varargin)
-            %DIMENSION          Construct an instance of this class
+            %DIMENSION   Construct a dimension from seven exponents.
             %
-            %   Detailed explanation goes here
+            %   Accept a numeric or rational vector, seven separate values,
+            %   or a cell vector of components. Without input, construct
+            %   the dimensionless identity. Store the result as a row.
             %
             arguments(Repeating)
                 varargin 
@@ -103,6 +112,7 @@ classdef dimension
         end
 
         function res = isdimensionless(obj)
+            %ISDIMENSIONLESS   True if all dimensional exponents are zero.
             arguments
                 obj ana.units.dimension
             end
