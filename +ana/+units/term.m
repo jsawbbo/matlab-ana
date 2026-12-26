@@ -3,7 +3,11 @@ classdef term
     %
     %   A unit term represents an individual unit symbol together with
     %   its optional prefix and exponent. It describes the physical
-    %   dimension and the governor of the underlying unit.
+    %   dimension and the governor of the underlying unit. Dimension and
+    %   Governor describe the unprefixed unit at exponent one; Prefix and
+    %   Exponent describe the expression, not a modified governor.
+    %   The class represents units independently of conversion availability.
+    %   SI classification is available through Governor.SI.
     %
     %   Term exponents are rational numbers (ana.type.rational), not
     %   restricted to integers. This supports scientific notation such as
@@ -22,9 +26,9 @@ classdef term
 
     %% PROPERTIES
     properties (SetAccess = protected)
-        Prefix (1,1) ana.units.prefix = ana.units.prefix()
-        Name (1,1) string = ""
-        Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
+        Prefix (1,1) ana.units.prefix = ana.units.prefix() % Optional scaling prefix.
+        Name (1,1) string = "" % Recognized unit symbol.
+        Exponent (1,1) ana.type.rational = ana.type.rational(1,1) % Power of the term.
     end
 
     properties (SetAccess = immutable)
@@ -38,8 +42,11 @@ classdef term
         function [catalog,lengths,indexes,names] = catalog()
             %CATALOG   Return the initialized unit catalog and lookup indexes.
             %
-            %   Lengths are sorted in descending order; indexes refer to
-            %   the corresponding catalog entries. Names retain catalog order.
+            %   CATALOG is a column vector of elementary terms. The private
+            %   definitions and supplements are evaluated once and retained.
+            %   LENGTHS contains symbol lengths in descending order; INDEXES
+            %   maps that order to catalog entries. NAMES retains catalog
+            %   order. Catalog entries have no prefix and exponent one.
             persistent cat len idx symbols
 
             if isempty(cat)
@@ -65,7 +72,9 @@ classdef term
             %   A leading square root halves the exponent.
             %   LEN is the number of characters consumed; invalid terms
             %   return [] and zero length. Compound-unit interpretation is
-            %   left to the caller.
+            %   left to the caller. Exponent=E multiplies the parsed exponent
+            %   by E (default 1). Unit-specific restrictions and annotations
+            %   are not yet handled by this parser.
             %
             arguments
                 str (1,:) char
@@ -213,9 +222,12 @@ classdef term
     %% PUBLIC
     methods
         function obj = term(options)
-            %TERM       Construct an instance of this class
+            %TERM       Construct an elementary unit expression.
             %
-            %   Detailed explanation goes here
+            %   Specify Name and Dimension for the underlying unit and an
+            %   optional Governor (identity by default). Prefix defaults to
+            %   no prefix, Exponent to one. Construction does not yet invoke
+            %   the governor's consistency check.
             %
             arguments
                 options.Prefix (1,1) ana.units.prefix = ana.units.prefix()
@@ -235,7 +247,8 @@ classdef term
         function res = string(obj,options)
             %STRING     Convert a unit term to its string representation.
             %
-            %   Format selects "Unicode", "ASCII", or "HTML".
+            %   Style selects "Unicode", "ASCII", or "HTML" (default:
+            %   ana.default.UnitStyle). NoPrefix_=true omits the prefix.
             %   Unicode and ASCII are suitable for serialization; HTML
             %   is intended for display only. Unicode uses superscripts
             %   and square roots where possible, falling back to ASCII
