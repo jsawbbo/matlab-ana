@@ -8,8 +8,7 @@ classdef prefix
     %
     %   Prefixes are independent of units and quantities.
     %   Decimal prefixes follow SI and use powers of ten; binary prefixes
-    %   are not SI prefixes and use powers of
-    %   two (Ki = 2^10, Mi = 2^20, etc.). Unicode and ASCII differ in the
+    %   are not SI prefixes and use powers of two (Ki = 2^10, Mi = 2^20, etc.). Unicode and ASCII differ in the
     %   spelling of micro (µ and u). The parser also recognizes selected
     %   UCUM case-insensitive prefix spellings as a fallback; this is not
     %   a separate UCUM case-insensitive parsing mode.
@@ -59,8 +58,11 @@ classdef prefix
     %% HELPER
     methods(Static)
         function [exponent,residual] = floor(exponent)
-            %NEAREST    Calculate engineering prefix and residual exponent.
+            %FLOOR   Split a decimal exponent into prefix and residual.
             %
+            %   Clamp beyond the supported range [-30,30]. Within +/-3
+            %   the input is returned unchanged with zero residual; other
+            %   values are split at a lower multiple of three.
             if exponent > 30
                 residual = exponent - 30;
                 exponent = 30;
@@ -85,6 +87,7 @@ classdef prefix
 
     methods
         function idx = symbolIndex(obj)
+            %SYMBOLINDEX   Locate the exponent in its base-specific symbol table.
             if obj.Base == 2
                 idx = obj.Exponent/10+1;
             else
@@ -144,8 +147,11 @@ classdef prefix
     %% PUBLIC
     methods
         function obj = prefix(options)
-            %PREFIX     Create an instance of this class.
+            %PREFIX   Construct a decimal or binary unit prefix.
             %
+            %   Base defaults to 10 and Exponent to zero (no prefix).
+            %   Binary exponents are 0,10,...,80. Only supported decimal
+            %   prefix exponents are accepted.
             arguments
                 options.Exponent (1,1) double ...
                     {mustBeReal,mustBeFinite,mustBeInteger} = 0
@@ -165,8 +171,11 @@ classdef prefix
         end
 
         function s = string(obj,options)
-            %STRING
+            %STRING   Return the prefix symbol, or empty text for no prefix.
             %
+            %   Unicode=false selects ASCII micro (u) instead of µ.
+            %   The default is ana.default.Unicode. Binary symbols are
+            %   identical in both representations.
             arguments
                 obj (1,1) ana.units.prefix
                 options.Unicode (1,1) logical = ana.default.Unicode
@@ -187,6 +196,7 @@ classdef prefix
         end
 
         function res = double(obj)
+            %DOUBLE   Return the numerical scale Base^Exponent.
             res = obj.Base ^ obj.Exponent;
         end
     end
