@@ -23,11 +23,11 @@ classdef term
     %% PROPERTIES
     properties (SetAccess = protected)
         Prefix (1,1) ana.units.prefix = ana.units.prefix()
+        Name (1,1) string = ""
+        Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
     end
 
     properties (SetAccess = immutable)
-        Name (1,1) string = ""
-        Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
         Dimension (1,1) ana.units.dimension = ana.units.dimension()
         Governor (1,1) ana.units.governor = ana.units.governor()
     end
@@ -74,7 +74,6 @@ classdef term
 
             res = [];
             len = 0;
-            return % FIXME
 
             if isempty(str)
                 return

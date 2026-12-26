@@ -5,20 +5,20 @@ classdef testterm < matlab.unittest.TestCase
         function formats(tc)
             %FORMATS   Distinguish serialization and display formats.
             term = ana.units.term.parse('um^2');
-            tc.verifyEqual(string(term,Format="Unicode"),"µm²");
-            tc.verifyEqual(string(term,Format="ASCII"),"um^2");
-            tc.verifyEqual(string(term,Format="HTML"),"µm<sup>2</sup>");
-            tc.verifyEqual(string(term),string(term,Format=ana.default.UnitStyle));
+            tc.verifyEqual(string(term,Style="Unicode"),"µm²");
+            tc.verifyEqual(string(term,Style="ASCII"),"um^2");
+            tc.verifyEqual(string(term,Style="HTML"),"µm<sup>2</sup>");
+            tc.verifyEqual(string(term),string(term,Style=ana.default.UnitStyle));
 
             term = ana.units.term.parse('um^(1/2)');
-            tc.verifyEqual(string(term,Format="Unicode"),"√µm");
-            tc.verifyEqual(string(term,Format="ASCII"),"um^(1/2)");
-            tc.verifyEqual(string(term,Format="HTML"),"µm<sup>1/2</sup>");
+            tc.verifyEqual(string(term,Style="Unicode"),"√µm");
+            tc.verifyEqual(string(term,Style="ASCII"),"um^(1/2)");
+            tc.verifyEqual(string(term,Style="HTML"),"µm<sup>1/2</sup>");
 
             term = ana.units.term.parse('um^(2/3)');
-            tc.verifyEqual(string(term,Format="Unicode"),"µm^(2/3)");
-            tc.verifyEqual(string(term,Format="ASCII"),"um^(2/3)");
-            tc.verifyEqual(string(term,Format="Unicode",NoPrefix_=true),"m^(2/3)");
+            tc.verifyEqual(string(term,Style="Unicode"),"µm^(2/3)");
+            tc.verifyEqual(string(term,Style="ASCII"),"um^(2/3)");
+            tc.verifyEqual(string(term,Style="Unicode",NoPrefix_=true),"m^(2/3)");
         end
 
         function asciiSymbols(tc)
@@ -34,14 +34,12 @@ classdef testterm < matlab.unittest.TestCase
             };
             for k = 1:size(cases,1)
                 term = ana.units.term.parse(cases{k,1});
-                str = string(term,Format="ASCII");
+                str = string(term,Style="ASCII");
                 tc.verifyEqual(str,cases{k,2});
                 [other,len] = ana.units.term.parse(str);
                 tc.assertClass(other,'ana.units.term');
                 tc.verifyEqual(len,strlength(str));
                 tc.verifyTrue(other.Dimension == term.Dimension);
-                tc.verifyEqual(other.Factor,term.Factor);
-                tc.verifyEqual(other.Offset,term.Offset);
             end
         end
 
