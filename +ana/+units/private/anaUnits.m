@@ -1,4 +1,4 @@
-function [cat,len,idx] = terms()
+function [cat,len,idx] = anaUnits()
 %TERMS      Catalog of elementary units.
 %
 %   CAT = ana.units.si.terms() returns a column vector of ana.units.term
@@ -161,7 +161,7 @@ function [cat,len,idx] = terms()
         entry("a",   area,             type.Other, 100)           % are (not year)
         entry("barn",area,             type.Other, 1e-28)         % barn (b reserved for bit)
         entry("Å",   L,                type.Other, 1e-10)         % angstrom
-        entry("Angstrom",L,           type.Other, 1e-10)         % ASCII alias
+        entry("Angstrom",L,            type.Other, 1e-10)         % ASCII alias
         entry("Gal", acceleration,     type.Other, 1e-2)          % gal
         entry("bar", pressure,         type.Other, 1e5*kg)        % bar
         entry("nmi", L,                type.Other, 1852)          % nautical mile
@@ -216,7 +216,7 @@ function res = entry(name,dim,si,factor,offset)
         offset (1,1) double = 0
     end
 
-    res = ana.units.term(Name=name,Dimension=dim,SI=si, ...
+    res = anaUnits.units.term(Name=name,Dimension=dim,SI=si, ...
         Factor=factor,Offset=offset);
 end
 % Copyright (C) 2026 MPI f. Neurobiol. of Behavior — caesar

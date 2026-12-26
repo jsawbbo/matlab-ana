@@ -24,21 +24,13 @@ classdef term
     %% PROPERTIES
     properties (SetAccess = protected)
         Prefix (1,1) ana.units.prefix = ana.units.prefix()
+    end
+
+    properties (SetAccess = immutable)
         Name (1,1) string = ""
         Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
-    end
-
-    properties (SetAccess = protected)
         Dimension (1,1) ana.units.dimension = ana.units.dimension()
-
-        Factor (1,1) double = 1
-        Offset (1,1) double = 0
-
-        SI (1,1) ana.units.si.type = 0
-    end
-
-    properties (SetAccess = immutable, GetAccess = private)
-        Validate_ (1,1) function_handle = @(varargin) deal(true, []);
+        Governor (1,1) ana.units.governor.base = ana.units.governor.base()
     end
 
     %% STATIC
@@ -209,46 +201,16 @@ classdef term
             arguments
                 options.Prefix (1,1) ana.units.prefix = ana.units.prefix()
                 options.Name (1,1) string = ""
-                options.Dimension (1,1) ana.units.dimension 
                 options.Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
-                options.Factor (1,1) double = 1
-                options.Offset (1,1) double = 0
-                options.SI (1,1) ana.units.si.type = 0                
+                options.Dimension (1,1) ana.units.dimension
+                options.Governor (1,1) ana.units.governor = ana.units.governor()
             end
 
             obj.Prefix = options.Prefix;
             obj.Name = options.Name;
             obj.Exponent = options.Exponent;
-
             obj.Dimension = options.Dimension;
-            obj.Factor = options.Factor;
-            obj.Offset = options.Offset;
-            obj.SI = options.SI;
-        end
-
-        function res = isidentity(obj)
-            %ISIDENTITY    True if conversion to the coherent unit
-            %              is an identity transformation.
-            %
-            res = (obj.Factor == 1) && (obj.Offset == 0);
-        end        
-
-        function [valid, result] = validate(obj1, operation, obj2)
-            %VALIDATE    Validate an operation involving this unit term.
-            %
-            % ...
-            %
-            arguments
-                obj1 (1,1) ana.units.term
-                operation (1,1) string
-                obj2 = []
-            end
-
-            % FIXME
-            [valid, result] = obj1.Validate_(obj1, operation, obj2);
-            if valid && isempty(result)
-                valid = obj1.isidentity();
-            end
+            obj.Governor = options.Governor;
         end
 
         function res = string(obj,options)
@@ -265,13 +227,13 @@ classdef term
             %
             arguments
                 obj (1,1) ana.units.term
-                options.Format (1,1) string {mustBeMember(options.Format, ...
+                options.Style (1,1) string {mustBeMember(options.Style, ...
                     ["Unicode","ASCII","HTML"])} = ana.default.UnitStyle
                 options.NoPrefix_ (1,1) logical = false
             end
 
             res = obj.Name;
-            if options.Format == "ASCII"
+            if options.Style == "ASCII"
                 % Use catalog aliases for non-ASCII unit symbols.
                 symbols = ["Ω","°C","°","′","″","Å","‰"];
                 aliases = ["Ohm","Cel","deg","arcmin","arcsec","Angstrom","permille"];
@@ -281,14 +243,14 @@ classdef term
                 end
             end
             if ~options.NoPrefix_
-                res = string(obj.Prefix,Unicode=options.Format ~= "ASCII") + res;
+                res = string(obj.Prefix,Unicode=options.Style ~= "ASCII") + res;
             end
 
             if obj.Exponent == 1
                 return
             end
 
-            switch options.Format
+            switch options.Style
                 case "HTML"
                     res = res + "<sup>" + string(obj.Exponent) + "</sup>";
                     return
