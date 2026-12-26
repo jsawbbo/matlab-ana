@@ -30,20 +30,20 @@ classdef opaque < ana.units.governor
 
         function value = forward(obj,value)
             arguments
-                obj (1,1) ana.units.governor.opaque
+                obj (1,1) ana.units.governors.opaque
                 value {mustBeNumeric}
             end
 
-            error("ANA:Units:IncompatibleUnit", "FIXME")
+            error("ANA:Units:IncompatibleUnit", "No numerical conversion is defined for this unit.")
         end
 
         function value = inverse(obj,value)
             arguments
-                obj (1,1) ana.units.governor.opaque
+                obj (1,1) ana.units.governors.opaque
                 value {mustBeNumeric}
             end
 
-            error("ANA:Units:IncompatibleUnit", "FIXME")
+            error("ANA:Units:IncompatibleUnit", "No numerical conversion is defined for this unit.")
         end
     end
 end
