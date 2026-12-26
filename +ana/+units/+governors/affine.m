@@ -1,7 +1,13 @@
 classdef affine < ana.units.governor
-    %ana.units.governors.affine         Summary of this class goes here
+    %ana.units.governors.affine   Affine transformation of unit values.
     %
-    %   Detailed explanation goes here
+    %   FORWARD maps x to A*x+B in the ANA conversion basis; INVERSE
+    %   maps y to (y-B)/A. Transformations are element-wise and apply
+    %   to unprefixed units at exponent one. B=0 gives pure scaling.
+    %   A must be nonzero for an inverse to exist; the constructor
+    %   does not currently enforce this constraint.
+    %
+    %   See also ana.units.governor.
     %
 
     %% PROPERTIES
@@ -13,6 +19,8 @@ classdef affine < ana.units.governor
     %% PUBLIC
     methods
         function obj = affine(A,B,options)
+            %AFFINE   Construct a governor with scale A and offset B (default 0).
+            %   SI optionally specifies its informative classification.
             arguments
                 A (1,1) double
                 B (1,1) double = 0
@@ -26,6 +34,7 @@ classdef affine < ana.units.governor
         end
 
         function res = iscompatible(obj)
+            %ISCOMPATIBLE   Return true for the affine governor.
             arguments
                 obj (1,1) ana.units.governors.affine
             end
@@ -33,6 +42,7 @@ classdef affine < ana.units.governor
         end
 
         function value = forward(obj,value)
+            %FORWARD   Apply the affine transformation element-wise.
             arguments
                 obj (1,1) ana.units.governors.affine
                 value {mustBeNumeric}
@@ -42,6 +52,7 @@ classdef affine < ana.units.governor
         end
 
         function value = inverse(obj,value)
+            %INVERSE   Undo the affine transformation element-wise.
             arguments
                 obj (1,1) ana.units.governors.affine
                 value {mustBeNumeric}
