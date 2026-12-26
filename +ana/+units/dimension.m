@@ -6,10 +6,8 @@ classdef dimension
     %   temperature (K), electric charge (C), and luminous intensity (cd).
     %   Amount of substance is represented as a dimensionless count.
     %
-    %   DIM stores the exponents in this order as a double row vector.
-    %   Non-integer dimensional exponents are permitted. Unlike the rational
-    %   exponent of an elementary term, DIM uses floating-point arithmetic
-    %   and is subject to its rounding limitations.
+    %   DIM stores the exponents in this order as a rational row vector.
+    %   Dimensional arithmetic is exact within the range of ana.type.rational.
     %
     %   This is an internal representation, not the SI base-unit system
     %   or a claim of UCUM syntax compatibility.
@@ -65,7 +63,7 @@ classdef dimension
         function res = mpower(a,b)
             arguments
                 a (1,1) ana.units.dimension
-                b (1,1) int64
+                b (1,1) ana.type.rational
             end
 
             res = ana.units.dimension(a.Dim .* b);
@@ -94,10 +92,10 @@ classdef dimension
                 dim = [varargin{:}];
             end
 
-            mustBeNumeric(dim)
+            if ~isa(dim,'ana.type.rational')
+                dim = ana.type.rational(dim);
+            end
             mustBeVector(dim)
-            mustBeReal(dim)
-            mustBeFinite(dim)
 
             assert(numel(dim) == 7);
 
