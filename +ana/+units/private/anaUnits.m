@@ -3,6 +3,9 @@ function cat = anaUnits()
 %
 %   Return unprefixed terms with exponent one. Alternative symbols have
 %   separate entries. Persistence and indexing belong to term.catalog().
+%   Entries select an identity or affine governor from their conversion
+%   coefficients, or an opaque governor if conversion is unavailable.
+%   Unit-specific extensions belong to anaSupplement.m.
 %
 %   The SI Brochure is the primary reference for unit definitions and
 %   symbols. The catalog supplements SI with selected non-SI units and
@@ -11,17 +14,17 @@ function cat = anaUnits()
 %   (e.g. b for bit, B for byte and D for diopter). The ASCII aliases are
 %   ANA serialization spellings, not necessarily UCUM codes.
 %
-%   The internal conversion basis of ana.units.dimension is inspired by UCUM: m, s, g,
-%   rad, K, C, cd. For an unprefixed term, the value in this basis is
-%   Factor * value + Offset. In particular, 1 N = 1000 g*m/s^2.
+%   The ANA conversion basis is inspired by UCUM: m, s, g, rad, K, C, cd.
+%   For an ordinary unprefixed unit at exponent one, the value in this
+%   basis is factor * value + offset, as implemented by its governor. In particular, 1 N = 1000 g*m/s^2.
 %   The mole is a dimensionless count of 6.02214076e23 entities.
 %   The radian is an independent dimension and the steradian is rad^2.
 %
-%   SI classifies the unit relative to SI, not the ANA dimensional basis.
+%   Governor.SI classifies the unit relative to SI, not the ANA basis.
 %   The entry g is classified as Base because it is the unprefixed stem
 %   of kg; kg itself is formed by applying the prefix k to g.
 %   Related identifies non-SI units closely associated with SI in
-%   scientific practice. Its initial membership follows the historical
+%   scientific practice. Its membership is based on the historical
 %   (pre-June 2026) SI Brochure grouping. Related is an ANA classification,
 %   not a formal SI category, and implies no specific operational rules.
 %   Other includes remaining non-SI units, including additional units
@@ -191,7 +194,8 @@ function cat = anaUnits()
 end
 
 function res = entry(name,dim,si,factor,offset)
-    %ENTRY      Construct an unprefixed unit term with exponent one.
+    %ENTRY   Construct an unprefixed term with an identity or affine governor.
+    %   Select identity when factor=1 and offset=0; otherwise use affine.
     arguments
         name (1,1) string
         dim (1,1) ana.units.dimension
