@@ -2,7 +2,9 @@
 %
 % Unicode character representation and classification.
 %
-%   symbol   - Common Unicode symbols and typographical characters.
+%   symbol      - Common Unicode symbols and typographical characters.
+%   superscript - Convert integers and text to Unicode superscripts.
+%   isnonascii  - Identify UTF-16 code units outside ASCII.
 %
 % Typical usage:
 %
@@ -23,12 +25,9 @@
 %   number = "1" + symbol.times + "10" + ...
 %       symbol.superscript.minus + symbol.superscript.digit(3);
 %
-%   % Unicode whitespace, including typographical spaces.
-%   isspace("a" + symbol.space.thin + "b")
+%   % Non-ASCII character classification.
+%   ana.unicode.isnonascii("aµm")
 %   % returns [false true false]
 %
 % The digit functions accept numeric values from 0 to 9, rather than
 % MATLAB array indices. They also accept arrays of digits.
-%
-% Use the qualified name ana.unicode.isspace to distinguish this
-% function from MATLAB's own isspace.
