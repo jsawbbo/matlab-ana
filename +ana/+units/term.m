@@ -233,7 +233,7 @@ classdef term
                 options.Prefix (1,1) ana.units.prefix = ana.units.prefix()
                 options.Name (1,1) string = ""
                 options.Exponent (1,1) ana.type.rational = ana.type.rational(1,1)
-                options.Dimension (1,1) ana.units.dimension
+                options.Dimension (1,1) ana.units.dimension = ana.units.dimension()
                 options.Governor (1,1) ana.units.governor = ana.units.governor()
             end
 
@@ -242,6 +242,8 @@ classdef term
             obj.Exponent = options.Exponent;
             obj.Dimension = options.Dimension;
             obj.Governor = options.Governor;
+
+            obj.Governor.check(obj);
         end
 
         function res = string(obj,options)

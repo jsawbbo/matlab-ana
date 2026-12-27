@@ -195,8 +195,17 @@ classdef prefix
             end
         end
 
+        function res = isbase(obj,base)
+            %ISBASE     Check which base is used.
+            arguments
+                obj (1,1) ana.units.prefix
+                base (1,1) double {mustBeMember(base,[2,10])} = 10
+            end
+            res = obj.Base == base;
+        end
+
         function res = double(obj)
-            %DOUBLE   Return the numerical scale Base^Exponent.
+            %DOUBLE     Return the numerical scale Base^Exponent.
             res = obj.Base ^ obj.Exponent;
         end
     end

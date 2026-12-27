@@ -34,15 +34,16 @@ classdef governor
             obj.SI = options.SI;
         end
 
-        function check(obj,term)
-            %CHECK    Check the consistency of a unit term.
+        function check(obj,terms,index)
+            %CHECK   Check a term in the context of a unit expression.
             %
             %   Default implementation imposes no restrictions. Subclasses
             %   may reject inconsistent terms by raising an exception.
             %   Not yet called by the term constructor.
             arguments
                 obj (1,1) ana.units.governor
-                term (1,1) ana.units.term
+                terms (1,:) ana.units.term
+                index (1,1) double {mustBeInteger,mustBePositive} = 1
             end
         end
 
