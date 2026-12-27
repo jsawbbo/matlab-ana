@@ -1,11 +1,18 @@
 classdef governor
-    %ana.units.governor     Numerical behavior of an elementary unit.
+    %ana.units.governor     Unit-specific behavior of an elementary unit.
+    %
+    %   The governor is intended to encapsulate unit-specific behavior
+    %   for the arithmetic and syntactic handling of units, including
+    %   numerical transformations, consistency checks and restrictions
+    %   on prefixes, exponents and annotations where applicable.
+    %   The full scope of these responsibilities is still under development.
     %
     %   The concrete base governor implements identity transformation.
     %   Subclasses can provide different transformations or indicate that
     %   a recognized unit cannot currently be used in ANA arithmetic.
     %   Transformations concern the unprefixed unit at exponent one;
-    %   prefix and exponent handling belongs to term/unit.
+    %   general prefix and exponent handling belongs to term/unit,
+    %   while unit-specific restrictions may be governed separately.
     %   SI classification is informative and independent of compatibility.
     %
     %   See also ana.units.governors.affine, ana.units.governors.opaque.
