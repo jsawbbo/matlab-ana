@@ -26,7 +26,7 @@ classdef unit
 
     properties (Dependent, SetAccess = private)
         Dimension
-        ScaleLog10
+        ScaleLog10 % Base-10 logarithm of the combined prefix scale.
     end
 
     methods
@@ -39,7 +39,20 @@ classdef unit
         end
 
         function res = get.ScaleLog10(obj)
-            res = []; %FIXME
+            %GET.SCALELOG10   Combine prefix powers, excluding governors.
+            decimal = 0;
+            binary = 0;
+            for term = obj.Terms
+                exponent = term.Prefix.Exponent * double(term.Exponent);
+                if term.Prefix.isbase(2)
+                    binary = binary + exponent;
+                else
+                    decimal = decimal + exponent;
+                end
+            end
+
+            % Combine each base separately before converting to base 10.
+            res = decimal + binary * log10(2);
         end
     end
 
@@ -393,9 +406,17 @@ classdef unit
             res = numerator + "/" + den;
         end
 
-        function [other,scale] = as(obj,varargin)
-            %AS     FIXME
+        function [other,scaleLog10] = as(obj,varargin)
+            %AS   Express a unit using a dimensionally compatible target.
             %
+            %   [OTHER,SCALELOG10] = AS(OBJ,TARGET) accepts a unit object
+            %   or the arguments of the unit constructor. SCALELOG10 is
+            %   the base-10 logarithm of the source-to-target prefix
+            %   multiplier. For prefix-only conversion, multiply values
+            %   by 10^SCALELOG10.
+            %
+            %   This is not yet a complete numerical conversion: governor
+            %   factors, offsets and compatibility are not considered.
             arguments
                 obj (1,1) ana.units.unit
             end
@@ -403,12 +424,22 @@ classdef unit
                 varargin
             end
 
-            other = ana.units.unit(varargin{:});
+            if numel(varargin) == 1 && isa(varargin{1},'ana.units.unit')
+                other = varargin{1};
+                mustBeScalarOrEmpty(other)
+                if isempty(other)
+                    error("ANA:Units:InvalidArgument", "Expected a scalar target unit.")
+                end
+            else
+                other = ana.units.unit(varargin{:});
+            end
             if ~ana.units.unit.compatible(obj,other)
-                error("ANA:Units:IncompatibleUnits")
+                error("ANA:Units:IncompatibleUnits", ...
+                    "Source and target units have different dimensions.")
             end
 
-            scale = other.ScaleLog10 - obj.ScaleLog10;
+            % Source values are scaled by the source/target prefix ratio.
+            scaleLog10 = obj.ScaleLog10 - other.ScaleLog10;
         end
     end
 end

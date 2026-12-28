@@ -71,6 +71,49 @@ classdef testunit < matlab.unittest.TestCase
             tc.verifyEqual(len,5);
         end
 
+        function prefixScale(tc)
+            %PREFIXSCALE   Combine decimal and binary prefix powers only.
+            import ana.units.unit
+            cases = {
+                "", 0
+                "m", 0
+                "kg", 3
+                "um^2/ms", -9
+                "mm^(1/2)", -1.5
+                "km/mm", 6
+                "KiB", 10*log10(2)
+                "MiB/KiB", 10*log10(2)
+                "KiB/kB", 10*log10(2)-3
+                "KiB^(-1/2)", -5*log10(2)
+                "N", 0
+                "min", 0
+                "dB", 0
+            };
+            for k = 1:size(cases,1)
+                u = unit(cases{k,1});
+                tc.verifyEqual(u.ScaleLog10,cases{k,2},'AbsTol',1e-14);
+            end
+        end
+
+        function asPrefix(tc)
+            %ASPREFIX   Return the target and source-to-target log multiplier.
+            import ana.units.unit
+            u = unit("mm");
+            [other,scale] = u.as("m");
+            tc.verifyTrue(other == unit.m);
+            tc.verifyEqual(scale,-3);
+            [other,scale] = unit.m.as(u);
+            tc.verifyTrue(other == u);
+            tc.verifyEqual(scale,3);
+            [~,scale] = unit("mm^2").as("cm^2");
+            tc.verifyEqual(scale,-2);
+            [~,scale] = unit("KiB").as("kB");
+            tc.verifyEqual(10^scale,1.024,'AbsTol',1e-14);
+            [~,scale] = u.as(u);
+            tc.verifyEqual(scale,0);
+            tc.verifyError(@() u.as("s"),"ANA:Units:IncompatibleUnits");
+        end
+
         function operators(tc)
             %OPERATORS   Check reduction, dimension and predefined units.
             import ana.units.unit
