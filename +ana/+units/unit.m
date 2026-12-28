@@ -1,10 +1,10 @@
 classdef unit
-    %ana.units.unit     Compound physical unit (under development).
+    %ana.units.unit     Compound physical unit.
     %
-    %   Intended to represent products, quotients and powers of elementary
-    %   terms independently of numerical values. Parsing, serialization,
-    %   dimensional reduction and arithmetic are not yet implemented.
-    %
+    %   Store an ordered sequence of elementary terms, independently of
+    %   numerical values. Parsing preserves term order and repetitions;
+    %   arithmetic combines like terms. Parentheses and division are
+    %   represented by distributing their powers over the stored terms.
     %   See also ana.units.term, ana.units.quantity.
     %
 
@@ -36,52 +36,35 @@ classdef unit
     %% PARSER
     methods(Static)
         function [terms,len] = parse(str)
-            %PARSE      Parse a string into terms.
+            %PARSE   Parse a complete unit expression into ordered terms.
+            %
+            %   Accept explicit multiplication (*, ·, ⋅, ×), whitespace,
+            %   division, nested parentheses and rational powers of terms
+            %   or groups. Multiplication and division associate left to
+            %   right; use parentheses for a compound denominator.
+            %   A leading square root applies to the following term or group.
+            %   LEN is the number of characters consumed, including leading
+            %   and trailing whitespace. Invalid input returns no terms and
+            %   LEN=0; empty or whitespace-only input denotes an empty unit.
+            %   This method checks syntax, not governor-specific semantics.
             arguments
                 str (1,:) char
             end
 
-            pos = 1;
-            len = numel(str);
-
             terms = ana.units.term.empty(1,0);
-            if len == 0
+            len = 0;
+            spaces = ana.units.unit.whitespace(str);
+            pos = ana.units.unit.skipWhitespace(spaces,1);
+            if pos > numel(str)
+                len = numel(str);
                 return
             end
 
-            exponent = ana.type.rational(1,1);
-            while pos <= len
-                [part,partlen] = ana.units.term.parse(str(pos:end),Exponent=exponent);
-                if partlen == 0
-                    break
-                end
-
-                terms(end+1) = part;
-                pos = pos + partlen;
-
-                if pos > len
-                    break;
-                end
-
-                switch (str(pos))
-                    case {'*','·','⋅','×',...
-                            ' ',ana.unicode.symbol.space.thin,...
-                            ana.unicode.symbol.space.nonbreaking,...
-                            ana.unicode.symbol.space.narrownonbreaking}
-                        pos = pos + 1;
-                    case {'/'}
-                        exponent = ana.type.rational(-1,1);
-                        pos = pos + 1;
-                    case {'('}
-                        FIXME()
-                    case {')'}
-                        FIXME()
-                    otherwise
-                        break;
-                end
+            [parts,pos,valid] = ana.units.unit.parseProduct(str,spaces,pos);
+            if valid && pos > numel(str)
+                terms = parts;
+                len = numel(str);
             end
-
-            len = pos;
         end
     end
 
@@ -145,9 +128,125 @@ classdef unit
     end
 
     methods(Static,Access=private)
+        function res = whitespace(str)
+            %WHITESPACE   Recognize ASCII and common typographic separators.
+            res = isstrprop(str,'wspace') | ...
+                ismember(str,char([160 8192:8202 8239 8287 12288]));
+        end
+
+        function pos = skipWhitespace(spaces,pos)
+            %SKIPWHITESPACE   Advance past consecutive whitespace.
+            while pos <= numel(spaces) && spaces(pos)
+                pos = pos + 1;
+            end
+        end
+
+        function [terms,pos,valid] = parseProduct(str,spaces,pos)
+            %PARSEPRODUCT   Read factors up to a closing parenthesis or end.
+            terms = ana.units.term.empty(1,0);
+            valid = false;
+            exponent = ana.type.rational(1);
+            N = numel(str);
+            while pos <= N
+                [part,pos,ok] = ana.units.unit.parseFactor(str,spaces,pos);
+                if ~ok
+                    return
+                end
+                terms = [terms ana.units.unit.applyPower(part,exponent)];
+
+                next = ana.units.unit.skipWhitespace(spaces,pos);
+                if next > N || str(next) == ')'
+                    pos = next;
+                    valid = true;
+                    return
+                end
+
+                % Explicit operators take precedence over surrounding spaces.
+                exponent = ana.type.rational(1);
+                if str(next) == '/'
+                    exponent = -exponent;
+                    pos = next + 1;
+                elseif ismember(str(next),'*·⋅×')
+                    pos = next + 1;
+                elseif next > pos
+                    pos = next; % Whitespace itself denotes multiplication.
+                else
+                    return
+                end
+                pos = ana.units.unit.skipWhitespace(spaces,pos);
+            end
+        end
+
+        function [terms,pos,valid] = parseFactor(str,spaces,pos)
+            %PARSEFACTOR   Read one term or a parenthesized expression.
+            terms = ana.units.term.empty(1,0);
+            valid = false;
+            N = numel(str);
+            if pos > N
+                return
+            end
+
+            % A radical before a group applies to all of its terms.
+            root = str(pos) == '√' && pos < N && str(pos+1) == '(';
+            if root
+                pos = pos + 1;
+            end
+            if str(pos) ~= '('
+                [term,n] = ana.units.term.parse(str(pos:end));
+                if n > 0
+                    terms = term;
+                    pos = pos + n;
+                    valid = true;
+                end
+                return
+            end
+
+            pos = ana.units.unit.skipWhitespace(spaces,pos+1);
+            [parts,pos,ok] = ana.units.unit.parseProduct(str,spaces,pos);
+            if ~ok || pos > N || str(pos) ~= ')'
+                return
+            end
+            pos = pos + 1;
+            [power,n] = ana.units.term.parseExponent(str(pos:end));
+            if isempty(power)
+                return
+            end
+            if root
+                power = power / 2;
+            end
+            terms = ana.units.unit.applyPower(parts,power);
+            pos = pos + n;
+            valid = true;
+        end
+
+        function terms = applyPower(terms,power)
+            %APPLYPOWER   Scale exponents without collecting or reordering terms.
+            if power == 1
+                return
+            end
+            for k = 1:numel(terms)
+                term = terms(k);
+                terms(k) = ana.units.term(Name=term.Name,Prefix=term.Prefix, ...
+                    Dimension=term.Dimension,Governor=term.Governor, ...
+                    Exponent=term.Exponent*power);
+            end
+        end
+
+        function res = formatProduct(terms,style,mul)
+            %FORMATPRODUCT   Format terms in their stored order.
+            parts = strings(1,numel(terms));
+            for k = 1:numel(terms)
+                parts(k) = string(terms(k),Style=style);
+            end
+            res = join(parts,mul);
+            if isempty(terms)
+                res = "";
+            end
+        end
+
         function res = collect(terms,power)
             %COLLECT   Combine like terms in first-occurrence order.
-            %   Omit the default unit's blank term and zero powers. Preserve
+            %   Omit blank terms, the catalog identity and zero powers. Preserve
             %   distinct prefixes and definitions even for the same symbol.
             arguments
                 terms (1,:) ana.units.term
@@ -157,7 +256,10 @@ classdef unit
             res = ana.units.term.empty(1,0);
             blank = ana.units.term();
             for term = terms
-                if isequal(term,blank)
+                if isequal(term,blank) || (term.Name == "1" && ...
+                        isequal(term.Prefix,ana.units.prefix()) && ...
+                        term.Dimension.isdimensionless() && ...
+                        isequal(term.Governor,ana.units.governor(SI=ana.units.si.type.Derived)))
                     continue
                 end
                 exponent = term.Exponent;
@@ -190,7 +292,8 @@ classdef unit
     %% PUBLIC
     methods
         function obj = unit(varargin)
-            %UNIT   Construct an empty unit placeholder.
+            %UNIT   Construct a unit from text or elementary terms.
+            %   Reject malformed text rather than retain a partial parse.
             %
             % Syntax:
             %   obj = unit()
@@ -203,11 +306,18 @@ classdef unit
             end
 
             if nargin == 0
-                obj.Terms = ana.units.term();
+                obj.Terms = ana.units.term.empty(1,0);
             elseif nargin == 1
                 term = varargin{1};
                 if ischar(term) || isstring(term)
-                    obj.Terms = obj.parse(term);
+                    if isstring(term) && (~isscalar(term) || ismissing(term))
+                        error("ANA:Units:InvalidArgument", "Expected a scalar unit string.")
+                    end
+                    [parts,len] = obj.parse(term);
+                    if len ~= numel(char(term))
+                        error("ANA:Units:InvalidSyntax", "Invalid unit expression: %s", term)
+                    end
+                    obj.Terms = parts;
                 elseif isa(term, 'ana.units.term')
                     obj.Terms = term;
                 else
@@ -219,18 +329,17 @@ classdef unit
         end
 
         function res = string(obj,options)
-            %STRING     Convert a unit term to its string representation.
-            %
-            %   FIXME
+            %STRING   Format a compound unit in Unicode, ASCII or HTML.
+            %   Default output retains the stored sequence and signed powers.
+            %   Fraction=true groups negative powers into a denominator;
+            %   this can change term order. Empty units return empty text.
             %
             arguments
                 obj (1,1) ana.units.unit
                 options.Style (1,1) string {mustBeMember(options.Style, ...
                     ["Unicode","ASCII","HTML"])} = ana.default.UnitStyle
-                options.Fraction (1,1) logical = false %TODO implement
+                options.Fraction (1,1) logical = false
             end
-
-            res = "";
 
             if options.Style == "ASCII"
                 mul = "*";
@@ -238,17 +347,30 @@ classdef unit
                 mul = "·";
             end
 
-            N = numel(obj.Terms);
-            switch (N)
-                case 0
-                case 1
-                    res = string(obj.Terms, Style = options.Style);
-                otherwise
-                    for k = 1:N-1
-                        res = res + string(obj.Terms(k), Style = options.Style) + mul;
-                    end
-                    res = res + string(obj.Terms(N), Style = options.Style);
+            terms = obj.Terms;
+            if ~isempty(terms)
+                terms = terms([terms.Name] ~= "");
             end
+            if ~options.Fraction || isempty(terms)
+                res = ana.units.unit.formatProduct(terms,options.Style,mul);
+                return
+            end
+
+            negative = [terms.Exponent] < 0;
+            numerator = ana.units.unit.formatProduct(terms(~negative),options.Style,mul);
+            if ~any(negative)
+                res = numerator;
+                return
+            end
+            if numerator == ""
+                numerator = "1";
+            end
+            denominator = ana.units.unit.applyPower(terms(negative),ana.type.rational(-1));
+            den = ana.units.unit.formatProduct(denominator,options.Style,mul);
+            if numel(denominator) > 1
+                den = "(" + den + ")";
+            end
+            res = numerator + "/" + den;
         end
     end
 end

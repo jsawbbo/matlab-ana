@@ -18,7 +18,7 @@ classdef testterm < matlab.unittest.TestCase
             term = ana.units.term.parse('um^(2/3)');
             tc.verifyEqual(string(term,Style="Unicode"),"µm^(2/3)");
             tc.verifyEqual(string(term,Style="ASCII"),"um^(2/3)");
-            tc.verifyEqual(string(term,Style="Unicode",NoPrefix_=true),"m^(2/3)");
+            tc.verifyEqual(string(term,Style="Unicode",NoPrefix=true),"m^(2/3)");
         end
 
         function asciiSymbols(tc)

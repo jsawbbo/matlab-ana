@@ -100,7 +100,8 @@ classdef term
             superscripts = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺';
             tail = str(startpos:end);
             stop = find(ismember(tail,[superscripts '^*/·⋅×()']) | ...
-                isstrprop(tail,'wspace'),1);
+                isstrprop(tail,'wspace') | ...
+                ismember(tail,char([160 8192:8202 8239 8287 12288])),1);
             if isempty(stop)
                 endpos = numel(str);
             else
@@ -143,26 +144,30 @@ classdef term
             end
 
             % 4. Optional exponent.
-            if endpos < numel(str)
-                part = str(endpos+1:end);
-                if part(1) == '^'
-                    [value,n] = ana.units.term.parseAsciiExponent(part);
-                elseif ismember(part(1),superscripts)
-                    [value,n] = ana.units.term.parseUnicodeExponent(part);
-                else
-                    value = ana.type.rational(1,1);
-                    n = 0;
-                end
-                if isempty(value)
-                    res = [];
-                    return
-                end
-                exponent = exponent * value;
-                endpos = endpos + n;
+            [value,n] = ana.units.term.parseExponent(str(endpos+1:end));
+            if isempty(value)
+                res = [];
+                return
             end
+            exponent = exponent * value;
+            endpos = endpos + n;
 
             res.Exponent = exponent;
             len = endpos;
+        end
+        function [res,len] = parseExponent(str)
+            %PARSEEXPONENT   Consume an optional ASCII or Unicode power.
+            %   Return one and zero length when no exponent is present;
+            %   return [] and zero length for a malformed exponent.
+            res = ana.type.rational(1);
+            len = 0;
+            if isempty(str)
+                return
+            elseif str(1) == '^'
+                [res,len] = ana.units.term.parseAsciiExponent(str);
+            elseif ismember(str(1),'⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺')
+                [res,len] = ana.units.term.parseUnicodeExponent(str);
+            end
         end
     end
 
@@ -226,8 +231,8 @@ classdef term
             %
             %   Specify Name and Dimension for the underlying unit and an
             %   optional Governor (identity by default). Prefix defaults to
-            %   no prefix, Exponent to one. Construction does not yet invoke
-            %   the governor's consistency check.
+            %   no prefix, Exponent to one. Construction invokes the governor's
+            %   consistency check for the individual term.
             %
             arguments
                 options.Prefix (1,1) ana.units.prefix = ana.units.prefix()
@@ -250,7 +255,7 @@ classdef term
             %STRING     Convert a unit term to its string representation.
             %
             %   Style selects "Unicode", "ASCII", or "HTML" (default:
-            %   ana.default.UnitStyle). NoPrefix_=true omits the prefix.
+            %   ana.default.UnitStyle). NoPrefix=true omits the prefix.
             %   Unicode and ASCII are suitable for serialization; HTML
             %   is intended for display only. Unicode uses superscripts
             %   and square roots where possible, falling back to ASCII

@@ -44,6 +44,10 @@
 % Notation and serialization
 %   Unicode    m², s⁻¹, √Hz, m^(2/3)
 %   ASCII      m^2, s^-1, Hz^(1/2), m^(2/3)
+%   Compound output uses '*' (ASCII) or '·' (Unicode/HTML). Parsing also
+%   accepts ⋅, ×, whitespace, division and parenthesized groups. Operators
+%   associate left to right; group compound denominators explicitly.
+%   Fraction=true optionally formats negative powers as a denominator.
 %
 %   Unicode and ASCII are the serialization formats. The design goal is
 %   lossless round trips of unit semantics, not preservation of the original
@@ -64,11 +68,10 @@
 %   governors.affine - Affine numerical transformation.
 %   governors.opaque - Representation without numerical conversion.
 %   si.type          - Informative classification relative to SI.
-%   unit             - Compound physical unit (under development).
+%   unit             - Compound physical unit and symbolic arithmetic.
 %   quantity         - Numerical value with a unit (under development).
 %
 % TODO:
-%   - Implement compound-unit parsing, serialization and arithmetic.
 %   - Implement quantities and numerical conversion.
 %   - Define annotation syntax (braces) and unit-specific restrictions.
 %   - Integrate governor checks and prefix/exponent-aware conversion.
@@ -78,9 +81,10 @@
 %
 % Status
 %   Elementary term parsing, formatting, dimensional arithmetic and
-%   individual governor transformations are implemented. Compound units,
-%   quantities, annotation parsing and combined numerical transformations
-%   are not yet implemented.
+%   individual governor transformations are implemented, as are compound
+%   unit parsing, formatting and symbolic arithmetic. Quantities,
+%   annotation parsing and combined numerical transformations are not yet
+%   implemented.
 %
 % References:
 %   SI (primary):
