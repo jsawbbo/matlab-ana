@@ -9,9 +9,14 @@ classdef unit
     %
 
     properties(Constant)
-        kg = ana.units.unit("kg")
+        one = ana.units.unit()
         m = ana.units.unit("m")
         s = ana.units.unit("s")
+        kg = ana.units.unit("kg")
+        rad = ana.units.unit("rad")
+        K = ana.units.unit("K")
+        C = ana.units.unit("C")
+        cd = ana.units.unit("cd")
     end
 
     %% PROPERTIES
@@ -21,6 +26,7 @@ classdef unit
 
     properties (Dependent, SetAccess = private)
         Dimension
+        ScaleLog10
     end
 
     methods
@@ -30,6 +36,10 @@ classdef unit
             for term = obj.Terms
                 res = res * (term.Dimension ^ term.Exponent);
             end
+        end
+
+        function res = get.ScaleLog10(obj)
+            res = []; %FIXME
         end
     end
 
@@ -66,6 +76,16 @@ classdef unit
                 len = numel(str);
             end
         end
+
+        function res = compatible(a,b)
+            %COMPATIBLE   Test dimensional compatibility of two units.
+            arguments
+                a (1,1) ana.units.unit
+                b (1,1) ana.units.unit
+            end
+
+            res = (a.Dimension == b.Dimension);
+        end        
     end
 
     %% OPERATORS
@@ -371,6 +391,24 @@ classdef unit
                 den = "(" + den + ")";
             end
             res = numerator + "/" + den;
+        end
+
+        function [other,scale] = as(obj,varargin)
+            %AS     FIXME
+            %
+            arguments
+                obj (1,1) ana.units.unit
+            end
+            arguments(Repeating)
+                varargin
+            end
+
+            other = ana.units.unit(varargin{:});
+            if ~ana.units.unit.compatible(obj,other)
+                error("ANA:Units:IncompatibleUnits")
+            end
+
+            scale = other.ScaleLog10 - obj.ScaleLog10;
         end
     end
 end

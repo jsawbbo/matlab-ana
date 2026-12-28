@@ -10,14 +10,19 @@ classdef quantity
 
     %% PROPERTIES
     properties
-        Property1
+        Value (:,1) double
+        Unit (1,1) ana.units.unit = ana.units.unit();
     end
 
     %% PUBLIC
     methods
-        function obj = quantity()
+        function obj = quantity(value,unit)
             %QUANTITY   Construct an empty quantity placeholder.
             %
+            arguments
+                value 
+                unit = []
+            end
         end
     end
 end
