@@ -123,6 +123,7 @@ classdef unit
                 obj (1,1) ana.units.unit
                 options.Style (1,1) string {mustBeMember(options.Style, ...
                     ["Unicode","ASCII","HTML"])} = ana.default.UnitStyle
+                options.Fraction (1,1) logical = false %TODO implement
             end
 
             res = "";
@@ -138,8 +139,6 @@ classdef unit
                 case 0
                 case 1
                     res = string(obj.Terms, Style = options.Style);
-                % case 2
-                %     FIXME
                 otherwise
                     for k = 1:N-1
                         res = res + string(obj.Terms(k), Style = options.Style) + mul;

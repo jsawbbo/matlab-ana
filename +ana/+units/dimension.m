@@ -39,9 +39,9 @@ classdef dimension
     methods(Hidden)
         function disp(obj)
             fprintf("    [");
-            fprintf("%d ",obj.Dim(:).Numerator);
+            fprintf("%2d ",obj.Dim(:).Numerator);
             fprintf(";\n     ");
-            fprintf("%d ",obj.Dim(:).Denominator);
+            fprintf("%2d ",obj.Dim(:).Denominator);
             fprintf("]\n");
         end
 

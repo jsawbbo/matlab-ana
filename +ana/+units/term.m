@@ -263,7 +263,7 @@ classdef term
                 obj (1,1) ana.units.term
                 options.Style (1,1) string {mustBeMember(options.Style, ...
                     ["Unicode","ASCII","HTML"])} = ana.default.UnitStyle
-                options.NoPrefix_ (1,1) logical = false
+                options.NoPrefix (1,1) logical = false
             end
 
             res = obj.Name;
@@ -276,7 +276,7 @@ classdef term
                     res = aliases(idx);
                 end
             end
-            if ~options.NoPrefix_
+            if ~options.NoPrefix
                 res = string(obj.Prefix,Unicode=options.Style ~= "ASCII") + res;
             end
 
