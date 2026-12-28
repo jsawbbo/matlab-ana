@@ -81,6 +81,104 @@ classdef unit
 
     %% OPERATORS
     methods
+        function res = eq(a,b)
+            %EQ   Compare products independently of term order, without conversion.
+            arguments
+                a (1,1) ana.units.unit
+                b (1,1) ana.units.unit
+            end
+
+            left = ana.units.unit.collect(a.Terms);
+            right = ana.units.unit.collect(b.Terms);
+            res = numel(left) == numel(right);
+            if ~res
+                return
+            end
+            for term = left
+                if ~any(arrayfun(@(other) isequal(term,other),right))
+                    res = false;
+                    return
+                end
+            end
+        end
+
+        function res = ne(a,b)
+            %NE   True when the units have different reduced products.
+            res = ~(a == b);
+        end
+
+        function res = mtimes(a,b)
+            %MTIMES   Multiply units, adding the exponents of like terms.
+            arguments
+                a (1,1) ana.units.unit
+                b (1,1) ana.units.unit
+            end
+
+            res = ana.units.unit(ana.units.unit.collect([a.Terms b.Terms]));
+        end
+
+        function res = mrdivide(a,b)
+            %MRDIVIDE   Multiply by the reciprocal of the divisor.
+            arguments
+                a (1,1) ana.units.unit
+                b (1,1) ana.units.unit
+            end
+
+            res = a * (b ^ -1);
+        end
+
+        function res = mpower(a,b)
+            %MPOWER   Scale the exponents of a unit by a rational power.
+            arguments
+                a (1,1) ana.units.unit
+                b (1,1) ana.type.rational
+            end
+
+            res = ana.units.unit(ana.units.unit.collect(a.Terms,b));
+        end
+    end
+
+    methods(Static,Access=private)
+        function res = collect(terms,power)
+            %COLLECT   Combine like terms in first-occurrence order.
+            %   Omit the default unit's blank term and zero powers. Preserve
+            %   distinct prefixes and definitions even for the same symbol.
+            arguments
+                terms (1,:) ana.units.term
+                power (1,1) ana.type.rational = ana.type.rational(1,1)
+            end
+
+            res = ana.units.term.empty(1,0);
+            blank = ana.units.term();
+            for term = terms
+                if isequal(term,blank)
+                    continue
+                end
+                exponent = term.Exponent;
+                if nargin == 2
+                    exponent = exponent * power;
+                end
+                k = 1;
+                while k <= numel(res)
+                    other = res(k);
+                    if term.Name == other.Name && isequal(term.Prefix,other.Prefix) && ...
+                            term.Dimension == other.Dimension && isequal(term.Governor,other.Governor)
+                        exponent = exponent + other.Exponent;
+                        break
+                    end
+                    k = k + 1;
+                end
+                if exponent == term.Exponent
+                    res(k) = term;
+                else
+                    res(k) = ana.units.term(Name=term.Name,Prefix=term.Prefix, ...
+                        Dimension=term.Dimension,Governor=term.Governor,Exponent=exponent);
+                end
+            end
+            if ~isempty(res)
+                res = res([res.Exponent] ~= 0);
+            end
+        end
     end
     
     %% PUBLIC
