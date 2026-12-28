@@ -20,7 +20,7 @@ classdef dimension
     %   https://ucum.org/ucum#section-Base-Units (informative)
 
     %% PROPERTIES
-    properties(Constant)
+    properties(Constant,Hidden)
         Length = 1          % Length in meter (m).
         Time = 2            % Time in seconds (s).
         Mass = 3            % Mass in grams (g).
@@ -33,6 +33,21 @@ classdef dimension
     properties(SetAccess = protected)
         Dim (1,7) ana.type.rational = ...
             ana.type.rational(zeros(1,7))
+    end
+
+    %% MATLAB
+    methods(Hidden)
+        function disp(obj)
+            fprintf("    [");
+            fprintf("%d ",obj.Dim(:).Numerator);
+            fprintf(";\n     ");
+            fprintf("%d ",obj.Dim(:).Denominator);
+            fprintf("]\n");
+        end
+
+        function display(obj) %#ok<DISPLAY>
+            ana.type.display(obj, inputname(1));
+        end
     end
 
     %% OPERATORS
