@@ -8,6 +8,12 @@ classdef unit
     %   See also ana.units.term, ana.units.quantity.
     %
 
+    properties(Constant)
+        kg = ana.units.unit("kg")
+        m = ana.units.unit("m")
+        s = ana.units.unit("s")
+    end
+
     %% PROPERTIES
     properties (SetAccess = protected)
         Terms (1,:) ana.units.term = ana.units.term.empty(1,0)
