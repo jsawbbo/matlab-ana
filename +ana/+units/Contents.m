@@ -69,10 +69,10 @@
 %   governors.opaque - Representation without numerical conversion.
 %   si.type          - Informative classification relative to SI.
 %   unit             - Compound physical unit and symbolic arithmetic.
-%   quantity         - Numerical value with a unit (under development).
+%   quantity         - Numerical array with one common unit.
 %
 % TODO:
-%   - Implement quantities and numerical conversion.
+%   - Extend numerical conversion to offsets and specialized governors.
 %   - Define annotation syntax (braces) and unit-specific restrictions.
 %   - Integrate governor checks and prefix/exponent-aware conversion.
 %   - Implement specialized conversions where required.
@@ -82,9 +82,9 @@
 % Status
 %   Elementary term parsing, formatting, dimensional arithmetic and
 %   individual governor transformations are implemented, as are compound
-%   unit parsing, formatting and symbolic arithmetic. Quantities,
-%   annotation parsing and combined numerical transformations are not yet
-%   implemented.
+%   unit parsing, formatting and symbolic arithmetic. Quantities support
+%   numeric arrays, scalar/2-D text and multiplicative conversion.
+%   Annotation parsing and combined affine transformations are pending.
 %
 % References:
 %   SI (primary):
