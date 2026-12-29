@@ -7,7 +7,9 @@ classdef term
     %   Governor describe the unprefixed unit at exponent one; Prefix and
     %   Exponent describe the expression, not a modified governor.
     %   The class represents units independently of conversion availability.
-    %   SI classification is available through Governor.SI.
+    %   SI classification is available through Governor.SI. A recognized
+    %   term need not be numerically convertible; unit.iscompatible()
+    %   checks the governor and its use in an entire unit expression.
     %
     %   Term exponents are rational numbers (ana.type.rational), not
     %   restricted to integers. This supports scientific notation such as

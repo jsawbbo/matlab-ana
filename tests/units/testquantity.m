@@ -24,10 +24,13 @@ classdef testquantity < matlab.unittest.TestCase
                 "[NaN Inf -Inf]", [NaN Inf -Inf], ""
                 "[] m", [], "m"
                 "3", 3, ""
+                "[1e8 2×10⁻³; -3 × 10⁺², .4] m", [1e8 2e-3;-300 .4], "m"
+                "1eV", 1, "eV"
             };
             for k = 1:size(cases,1)
                 q = quantity(cases{k,1});
                 tc.verifyTrue(isequaln(q.Value,cases{k,2}));
+                tc.verifyEqual(q.Exponent,0);
                 tc.verifyEqual(string(q.Unit,Style="ASCII"),cases{k,3});
             end
         end
@@ -56,6 +59,150 @@ classdef testquantity < matlab.unittest.TestCase
                     "[1+2] m","[1:3] m","[sin(1)] m","[1 2] bogus"]
                 tc.verifyError(@() quantity(str),"ANA:Units:InvalidSyntax");
             end
+        end
+
+        function scientificNotation(tc)
+            %SCIENTIFICNOTATION   Reject malformed numerical exponents.
+            import ana.units.quantity
+            for str = ["1×10 m","1×10⁻ m","1×10⁸⁻² m","1*10^8 m", ...
+                    "1×10^8 m","[1×10⁸;2×10] m","[1e2×10⁸] m", ...
+                    "[1 2]×10⁻ m","[1 2]e","[1 2]e8e2 m"]
+                tc.verifyError(@() quantity(str),"ANA:Units:InvalidSyntax");
+            end
+            q = quantity("1" + string(char(8239)) + "×" + string(char(8201)) + "10⁸ m");
+            tc.verifyEqual(q.Value,1);
+            tc.verifyEqual(q.Exponent,8);
+            cases = {
+                "1.0×10⁸ m",1,8,"m"
+                "1.0e8 m",1,8,"m"
+                "-1.25 × 10⁻⁶m",-1.25,-6,"m"
+                ".5×10⁺²",.5,2,""
+                "1×10⁰ m²",1,0,"m^2"
+                "[1 2; 3 4]×10⁻⁹ m",[1 2;3 4],-9,"m"
+                "[1e2 2×10⁻³]e8 m",[100 .002],8,"m"
+                "[]e-3 m",[],-3,"m"
+                "1.7×10³⁰⁸",1.7,308,""
+                "1×10⁻³²³",1,-323,""
+            };
+            for k = 1:size(cases,1)
+                [value,unit,exponent] = quantity.parse(cases{k,1});
+                tc.verifyEqual(value,cases{k,2});
+                tc.verifyEqual(exponent,cases{k,3});
+                tc.verifyEqual(string(unit,Style="ASCII"),cases{k,4});
+                q = quantity(cases{k,1});
+                tc.verifyEqual(q.Value,value);
+                tc.verifyEqual(q.Exponent,exponent);
+                tc.verifyEqual(q.Unit,unit);
+            end
+        end
+
+        function exponentFormatting(tc)
+            %EXPONENTFORMATTING   Preserve mantissas and shared exponent.
+            import ana.units.quantity
+            q = quantity(1.5,"m",Exponent=8);
+            tc.verifyEqual(string(q,Style="ASCII"),"1.5e8 m");
+            tc.verifyEqual(string(q,Style="Unicode"),"1.5×10⁸" + string(char(8239)) + "m");
+            tc.verifyEqual(string(q,Style="HTML"),"1.5×10<sup>8</sup>" + string(char(8239)) + "m");
+            q = quantity([1 2],"m",Exponent=-9);
+            tc.verifyEqual(string(q,Style="ASCII"),"[1 2]e-9 m");
+            for val = {1.5,1e-20,realmin,realmax,NaN,Inf,-Inf,[],[1e-20 1e20]}
+                for exponent = [-9 0 8]
+                    q = quantity(val{1},"m",Exponent=exponent);
+                    for style = ["ASCII","Unicode"]
+                        r = quantity(string(q,Style=style));
+                        tc.verifyTrue(isequaln(r.Value,q.Value));
+                        tc.verifyEqual(r.Exponent,q.Exponent);
+                        tc.verifyTrue(r.Unit == q.Unit);
+                    end
+                end
+            end
+        end
+
+        function exponentConversion(tc)
+            %EXPONENTCONVERSION   Combine prefixes, governor scales and exponents.
+            import ana.units.quantity
+            q = quantity("1.5×10⁸ mm");
+            tc.verifyEqual(double(q),1.5e8);
+            r = q.as("m",Exponent=5);
+            tc.verifyEqual(r.Value,1.5);
+            tc.verifyEqual(r.Exponent,5);
+            tc.verifyEqual(double(r),1.5e5);
+            r = q.as("km",Exponent=2);
+            tc.verifyEqual(r.Value,1.5);
+            tc.verifyEqual(r.Exponent,2);
+            tc.verifyEqual(q.as("m").Value,1.5e5);
+            r = quantity(1,"KiB",Exponent=3).as("kB",Exponent=3);
+            tc.verifyEqual(r.Value,1.024,'AbsTol',1e-14);
+            r = quantity("1e2°C").as("K",Exponent=2);
+            tc.verifyEqual(r.Value,3.7315,'AbsTol',1e-14);
+            tc.verifyEqual(r.as("°C",Exponent=2).Value,1,'AbsTol',1e-14);
+            tc.verifyEqual(double(quantity(1e-300,"m",Exponent=400)),1e100,'RelTol',1e-14);
+            tc.verifyEqual(double(quantity(1e300,"m",Exponent=-400)),1e-100,'RelTol',1e-14);
+            tc.verifyEqual(double(quantity(0,"m",Exponent=400)),0);
+            tc.verifyEqual(double(quantity(Inf,"m",Exponent=-400)),Inf);
+            tc.verifyEqual(quantity(1,"m",Exponent=400).as("km",Exponent=397).Value,1);
+        end
+
+        function exponentArithmetic(tc)
+            %EXPONENTARITHMETIC   Preserve and combine shared scales.
+            import ana.units.quantity
+            import ana.units.unit
+            import ana.type.rational
+            a = quantity([1 2],"m",Exponent=3);
+            b = quantity([2 4],"km",Exponent=0);
+            r = a+b;
+            tc.verifyEqual(r.Value,[3 6]);
+            tc.verifyEqual(r.Exponent,3);
+            tc.verifyTrue(r.Unit == unit.m);
+            r = b-a;
+            tc.verifyEqual(r.Value,[1 2]);
+            tc.verifyEqual(r.Exponent,0);
+            tc.verifyTrue(all(b>a));
+            tc.verifyTrue(all(a == quantity([1000 2000],"m")));
+            r = a.*quantity([3 4],"s",Exponent=-2);
+            tc.verifyEqual(r.Value,[3 8]);
+            tc.verifyEqual(r.Exponent,1);
+            tc.verifyTrue(r.Unit == unit("m*s"));
+            r = a./quantity([1 2],"s",Exponent=-2);
+            tc.verifyEqual(r.Value,[1 1]);
+            tc.verifyEqual(r.Exponent,5);
+            r = quantity([1 2],"s",Exponent=-2).\a;
+            tc.verifyEqual(r.Value,[1 1]);
+            tc.verifyEqual(r.Exponent,5);
+            r = quantity([4 9],"m^2",Exponent=3).^rational(1,2);
+            tc.verifyEqual(r.Exponent,1);
+            tc.verifyEqual(r.Value,[2 3]*sqrt(10),'RelTol',1e-14);
+            tc.verifyTrue(r.Unit == unit.m);
+            r = quantity([1 2;0 2],"m",Exponent=2)^2;
+            tc.verifyEqual(r.Value,[1 6;0 4]);
+            tc.verifyEqual(r.Exponent,4);
+            r = quantity([1 2;0 2],"m",Exponent=2)*quantity([2;4],"s",Exponent=-3);
+            tc.verifyEqual(r.Value,[10;8]);
+            tc.verifyEqual(r.Exponent,-1);
+            r = -a;
+            tc.verifyEqual(r.Value,[-1 -2]);
+            tc.verifyEqual(r.Exponent,3);
+            r = quantity("1e2°C") + quantity("2e1K");
+            tc.verifyEqual(r.Exponent,2);
+            tc.verifyEqual(r.Value,1.2,'AbsTol',1e-14);
+            tc.verifyTrue(r.Unit == unit("°C"));
+        end
+
+        function displayArrays(tc)
+            %DISPLAYARRAYS   Display valid quantities without a text serialization.
+            import ana.units.quantity
+            for val = {reshape(1:24,[2 3 4]),zeros(0,2)}
+                q = quantity(val{1},"m",Exponent=7);
+                tc.verifyError(@() string(q),"ANA:Units:InvalidArgument");
+                output = evalc('disp(q)');
+                tc.verifyTrue(contains(output,"Unit: m"));
+                tc.verifyTrue(contains(output,"Exponent: 7"));
+                tc.verifyEqual(q.Value,val{1});
+            end
+            q = quantity(1,"m");
+            output = evalc('disp(q)');
+            tc.verifyTrue(contains(output,"1"));
+            tc.verifyTrue(contains(output,"m"));
         end
 
         function sumsAndComparisons(tc)

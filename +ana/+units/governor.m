@@ -13,7 +13,12 @@ classdef governor
     %   Transformations concern the unprefixed unit at exponent one;
     %   general prefix and exponent handling belongs to term/unit,
     %   while unit-specific restrictions may be governed separately.
-    %   SI classification is informative and independent of compatibility.
+    %   SCALE and OFFSET describe the affine map used by unit.as(): the
+    %   unprefixed value x maps to SCALE*x+OFFSET in the ANA basis.
+    %   FORWARD and INVERSE expose the elementary transformation directly.
+    %   A governor that cannot yet supply this conversion must report false
+    %   from ISCOMPATIBLE. SI classification is informative and independent
+    %   of compatibility.
     %
     %   See also ana.units.governors.affine, ana.units.governors.opaque.
     %
@@ -39,7 +44,7 @@ classdef governor
             %
             %   Default implementation imposes no restrictions. Subclasses
             %   may reject inconsistent terms by raising an exception.
-            %   Not yet called by the term constructor.
+            %   Not yet dispatched by the term or unit constructors.
             arguments
                 obj (1,1) ana.units.governor
                 terms (1,:) ana.units.term
@@ -62,7 +67,8 @@ classdef governor
         end
 
         function res = scale(obj)
-            %SCALE      Scaling factor (one if not applicable).
+            %SCALE   Multiplicative coefficient in the ANA conversion basis.
+            %   The base governor returns one.
             arguments
                 obj (1,1) ana.units.governor
             end

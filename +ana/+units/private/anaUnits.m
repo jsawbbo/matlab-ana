@@ -16,7 +16,8 @@ function cat = anaUnits()
 %
 %   The ANA conversion basis is inspired by UCUM: m, s, g, rad, K, C, cd.
 %   For an ordinary unprefixed unit at exponent one, the value in this
-%   basis is factor * value + offset, as implemented by its governor. In particular, 1 N = 1000 g*m/s^2.
+%   basis is factor * value + offset, as implemented by its governor.
+%   In particular, 1 N = 1000 g*m/s^2.
 %   The mole is a dimensionless count of 6.02214076e23 entities.
 %   The radian is an independent dimension and the steradian is rad^2.
 %
@@ -35,7 +36,8 @@ function cat = anaUnits()
 %   b and B denote bit and byte; dB is a separate, complete unit symbol.
 %   Pixel and information units are dimensionless counts.
 %   Affine conversions of degrees Celsius and Fahrenheit are defined here;
-%   rules for arithmetic on absolute temperatures and temperature differences are separate.
+%   quantity arithmetic resolves offsets using the ANA basis. No separate
+%   temperature difference type is defined.
 %
 %   References:
 %   https://www.bipm.org/en/publications/si-brochure

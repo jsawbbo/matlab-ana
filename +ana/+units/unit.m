@@ -5,6 +5,13 @@ classdef unit
     %   numerical values. Parsing preserves term order and repetitions;
     %   arithmetic combines like terms. Parentheses and division are
     %   represented by distributing their powers over the stored terms.
+    %   Equality compares reduced symbolic products, not dimensions or
+    %   conversion factors. COMPATIBLE compares dimensions; ISCOMPATIBLE
+    %   checks whether numerical conversion is defined for the expression.
+    %   BASIS returns the equivalent product of ANA basis units (without
+    %   converting values). AS computes a source-to-target scale and offset.
+    %   Predefined constants include one, m, s, kg, g, rad, K, C and cd.
+    %
     %   See also ana.units.term, ana.units.quantity.
     %
 
@@ -26,12 +33,13 @@ classdef unit
     end
 
     properties (Dependent, SetAccess = private)
-        Dimension
+        Dimension % Combined dimensional exponents.
         ScaleLog10 % Base-10 logarithm of the combined multiplicative scale.
     end
 
     methods
         function res = get.Dimension(obj)
+            %GET.DIMENSION   Combine the dimensional powers of all terms.
             res = ana.units.dimension();
 
             for term = obj.Terms
@@ -41,6 +49,8 @@ classdef unit
 
         function res = get.ScaleLog10(obj)
             %GET.SCALELOG10   Combine prefix and governor scaling powers.
+            %   The logarithm describes only the multiplicative part.
+            %   Use AS for conversion, including offsets and compatibility.
             decimal = 0;
             binary = 0;
             for term = obj.Terms
@@ -96,6 +106,7 @@ classdef unit
 
         function res = compatible(a,b)
             %COMPATIBLE   Test dimensional compatibility of two units.
+            %   Does not check their governors or numerical convertibility.
             arguments
                 a (1,1) ana.units.unit
                 b (1,1) ana.units.unit
@@ -408,6 +419,25 @@ classdef unit
                 den = "(" + den + ")";
             end
             res = numerator + "/" + den;
+        end
+
+        function res = basis(obj)
+            %BASIS   Express the dimension in the ANA conversion basis.
+            %   Return a product of m, s, g, rad, K, C and cd in that order.
+            %   Dimensionless units return unit.one. This is purely symbolic:
+            %   the original prefix, scale, offset and governor are not applied.
+            %   Even opaque units have a basis; AS checks convertibility.
+            arguments
+                obj (1,1) ana.units.unit
+            end
+
+            import ana.units.unit
+            units = [unit.m unit.s unit.g unit.rad unit.K unit.C unit.cd];
+            powers = obj.Dimension.Dim;
+            res = unit.one;
+            for k = find(powers ~= 0)
+                res = res * (units(k) ^ powers(k));
+            end
         end
 
         function res = iscompatible(obj)

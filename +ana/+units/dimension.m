@@ -11,6 +11,8 @@ classdef dimension
     %   Numeric floating-point exponents are approximated by that type's
     %   constructor; supply rational exponents for exact input.
     %   Equality compares dimensions, not physical quantity kinds.
+    %   Use unit.basis() to obtain a symbolic unit product corresponding
+    %   to the dimensional exponents.
     %
     %   This is an internal representation, not the SI base-unit system
     %   or a claim of UCUM syntax compatibility.

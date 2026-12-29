@@ -6,6 +6,8 @@ classdef affine < ana.units.governor
     %   to unprefixed units at exponent one. B=0 gives pure scaling.
     %   Numerical unit conversion requires a positive finite real scale
     %   and a finite real offset; ISCOMPATIBLE checks this constraint.
+    %   SCALE and OFFSET expose A and B to unit.as(), which accounts for
+    %   prefixes and unit powers and combines source/target conversions.
     %
     %   See also ana.units.governor.
     %
@@ -43,7 +45,7 @@ classdef affine < ana.units.governor
         end
 
         function res = scale(obj)
-            %SCALE      Scaling factor (one if not applicable).
+            %SCALE   Multiplicative coefficient A in the ANA basis.
             arguments
                 obj (1,1) ana.units.governor
             end

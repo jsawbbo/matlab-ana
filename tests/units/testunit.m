@@ -127,6 +127,33 @@ classdef testunit < matlab.unittest.TestCase
             tc.verifyError(@() u.as("s"),"ANA:Units:IncompatibleUnits");
         end
 
+        function basis(tc)
+            %BASIS   Express dimensions in the unscaled ANA basis.
+            import ana.units.unit
+            cases = {
+                "N", "m*s^-2*g"
+                "kg", "g"
+                "°C", "K"
+                "V", "m^2*s^-2*g*C^-1"
+                "sr", "rad^2"
+                "V/√Hz", "m^2*s^(-3/2)*g*C^-1"
+                "B", ""
+                "dB", ""
+                "", ""
+            };
+            for k = 1:size(cases,1)
+                u = unit(cases{k,1});
+                b = u.basis();
+                tc.verifyEqual(string(b,Style="ASCII"),cases{k,2});
+                tc.verifyTrue(unit.compatible(u,b));
+                tc.verifyTrue(b.iscompatible());
+                tc.verifyEqual(b.ScaleLog10,0);
+            end
+            [~,scale,offset] = unit("N").as(unit("N").basis());
+            tc.verifyEqual(scale,3);
+            tc.verifyEqual(offset,0);
+        end
+
         function conversionCompatibility(tc)
             %CONVERSIONCOMPATIBILITY   Distinguish dimensions and computability.
             import ana.units.unit

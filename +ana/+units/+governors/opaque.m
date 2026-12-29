@@ -4,7 +4,9 @@ classdef opaque < ana.units.governor
     %   Opaque units can be recognized and formatted like ordinary terms,
     %   but no numerical conversion is defined. Both transformation
     %   methods raise ANA:Units:IncompatibleUnit. This allows metadata
-    %   representation independently of computational support.
+    %   representation independently of computational support. Inherited
+    %   SCALE and OFFSET are placeholders, not conversion coefficients;
+    %   ISCOMPATIBLE is false and unit.as() rejects the conversion.
     %   A catalog supplement may replace an opaque term with a specialized
     %   governor when its conversion semantics are implemented.
     %

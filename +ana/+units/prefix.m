@@ -8,8 +8,11 @@ classdef prefix
     %
     %   Prefixes are independent of units and quantities.
     %   Decimal prefixes follow SI and use powers of ten; binary prefixes
-    %   are not SI prefixes and use powers of two (Ki = 2^10, Mi = 2^20, etc.). Unicode and ASCII differ in the
-    %   spelling of micro (µ and u). The parser also recognizes selected
+    %   are not SI prefixes and use powers of two (Ki = 2^10, Mi = 2^20,
+    %   etc.). DOUBLE returns the prefix scale; unit.ScaleLog10 combines
+    %   decimal and binary exponents separately for numerical conversion.
+    %   Unicode and ASCII differ in the spelling of micro (µ and u).
+    %   The parser also recognizes selected
     %   UCUM case-insensitive prefix spellings as a fallback; this is not
     %   a separate UCUM case-insensitive parsing mode.
     %
