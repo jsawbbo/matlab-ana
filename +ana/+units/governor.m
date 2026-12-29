@@ -60,6 +60,14 @@ classdef governor
             res = true;
         end
 
+        function res = scale(obj)
+            %SCALE      Scaling factor (one if not applicable).
+            arguments
+                obj (1,1) ana.units.governor
+            end
+            res = 1;
+        end
+
         function value = forward(obj,value)
             %FORWARD   Transform values to the ANA conversion basis.
             %

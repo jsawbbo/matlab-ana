@@ -13,6 +13,7 @@ classdef unit
         m = ana.units.unit("m")
         s = ana.units.unit("s")
         kg = ana.units.unit("kg")
+        g = ana.units.unit("g")
         rad = ana.units.unit("rad")
         K = ana.units.unit("K")
         C = ana.units.unit("C")
@@ -43,7 +44,7 @@ classdef unit
             decimal = 0;
             binary = 0;
             for term = obj.Terms
-                exponent = term.Prefix.Exponent * double(term.Exponent);
+                exponent = double(term.Exponent) * (term.Prefix.Exponent + log10(term.Governor.scale()));
                 if term.Prefix.isbase(2)
                     binary = binary + exponent;
                 else

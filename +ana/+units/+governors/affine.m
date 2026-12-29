@@ -41,6 +41,14 @@ classdef affine < ana.units.governor
             res = true;
         end
 
+        function res = scale(obj)
+            %SCALE      Scaling factor (one if not applicable).
+            arguments
+                obj (1,1) ana.units.governor
+            end
+            res = obj.A;
+        end
+
         function value = forward(obj,value)
             %FORWARD   Apply the affine transformation element-wise.
             arguments
