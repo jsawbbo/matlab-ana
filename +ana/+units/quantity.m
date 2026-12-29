@@ -82,6 +82,157 @@ classdef quantity
 
     %% OPERATORS
     methods
+        function res = uplus(a)
+            %UPLUS   Preserve the quantity and its unit.
+            res = a;
+        end
+
+        function res = uminus(a)
+            %UMINUS   Negate values in a multiplicative unit.
+            res = ana.units.quantity.linear(a);
+            res.Value = -res.Value;
+        end
+
+        function res = plus(a,b)
+            %PLUS   Add values in the left operand's unit.
+            [res,b] = ana.units.quantity.common( ...
+                ana.units.quantity.linear(a),ana.units.quantity.linear(b));
+            res.Value = res.Value + b.Value;
+        end
+
+        function res = minus(a,b)
+            %MINUS   Subtract values in the left operand's unit.
+            [res,b] = ana.units.quantity.common( ...
+                ana.units.quantity.linear(a),ana.units.quantity.linear(b));
+            res.Value = res.Value - b.Value;
+        end
+
+        function res = times(a,b)
+            %TIMES   Multiply values element-wise.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            res = ana.units.quantity(a.Value .* b.Value,a.Unit * b.Unit);
+        end
+
+        function res = mtimes(a,b)
+            %MTIMES   Multiply matrices or scale an array.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            res = ana.units.quantity(a.Value * b.Value,a.Unit * b.Unit);
+        end
+
+        function res = rdivide(a,b)
+            %RDIVIDE   Divide values element-wise.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            res = ana.units.quantity(a.Value ./ b.Value,a.Unit / b.Unit);
+        end
+
+        function res = mrdivide(a,b)
+            %MRDIVIDE   Apply matrix right division.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            res = ana.units.quantity(a.Value / b.Value,a.Unit / b.Unit);
+        end
+
+        function res = ldivide(a,b)
+            %LDIVIDE   Divide right by left element-wise.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            res = ana.units.quantity(a.Value .\ b.Value,b.Unit / a.Unit);
+        end
+
+        function res = mldivide(a,b)
+            %MLDIVIDE   Solve a*x = b with unit b/a.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            res = ana.units.quantity(a.Value \ b.Value,b.Unit / a.Unit);
+        end
+
+        function res = power(a,b)
+            %POWER   Raise each value and its unit to one rational power.
+            arguments
+                a (1,1) ana.units.quantity
+                b (1,1) ana.type.rational
+            end
+            a = ana.units.quantity.linear(a);
+            res = ana.units.quantity(a.Value .^ double(b),a.Unit ^ b);
+        end
+
+        function res = mpower(a,b)
+            %MPOWER   Raise a scalar or matrix and its unit to one rational power.
+            arguments
+                a (1,1) ana.units.quantity
+                b (1,1) ana.type.rational
+            end
+            a = ana.units.quantity.linear(a);
+            res = ana.units.quantity(a.Value ^ double(b),a.Unit ^ b);
+        end
+
+        function res = eq(a,b)
+            %EQ   Compare values (==) in a common unit.
+            [a,b] = ana.units.quantity.common(a,b);
+            res = a.Value == b.Value;
+        end
+
+        function res = ne(a,b)
+            %NE   Compare values (~=) in a common unit.
+            [a,b] = ana.units.quantity.common(a,b);
+            res = a.Value ~= b.Value;
+        end
+
+        function res = lt(a,b)
+            %LT   Compare values (<) in a common unit.
+            [a,b] = ana.units.quantity.common(a,b);
+            res = a.Value < b.Value;
+        end
+
+        function res = le(a,b)
+            %LE   Compare values (<=) in a common unit.
+            [a,b] = ana.units.quantity.common(a,b);
+            res = a.Value <= b.Value;
+        end
+
+        function res = gt(a,b)
+            %GT   Compare values (>) in a common unit.
+            [a,b] = ana.units.quantity.common(a,b);
+            res = a.Value > b.Value;
+        end
+
+        function res = ge(a,b)
+            %GE   Compare values (>=) in a common unit.
+            [a,b] = ana.units.quantity.common(a,b);
+            res = a.Value >= b.Value;
+        end
+    end
+
+    methods(Static,Access=private)
+        function res = linear(res)
+            %LINEAR   Treat numbers as unitless and require a multiplicative scale.
+            %   Offset units describe absolute readings. Convert them to an
+            %   absolute scale before arithmetic, e.g. Celsius to kelvin.
+            arguments
+                res (1,1) ana.units.quantity
+            end
+            for term = res.Unit.Terms
+                if ~term.Governor.iscompatible() || term.Governor.offset() ~= 0
+                    error("ANA:Units:IncompatibleUnit", ...
+                        "Arithmetic requires a multiplicative unit.")
+                end
+            end
+        end
+
+        function [a,b] = common(a,b)
+            %COMMON   Require matching units. Use AS explicitly to change scale.
+            arguments
+                a (1,1) ana.units.quantity
+                b (1,1) ana.units.quantity
+            end
+            if a.Unit ~= b.Unit
+                error("ANA:Units:IncompatibleUnits", ...
+                    "Units must match. Use as() to convert compatible units.")
+            end
+        end
     end
 
     %% PUBLIC

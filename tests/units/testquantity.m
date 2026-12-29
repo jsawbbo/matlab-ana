@@ -58,6 +58,70 @@ classdef testquantity < matlab.unittest.TestCase
             end
         end
 
+        function sumsAndComparisons(tc)
+            %SUMSANDCOMPARISONS   Expand arrays in a common unit.
+            import ana.units.quantity
+            a = quantity([1;2],"m");
+            b = quantity([1 3],"m");
+            r = a+b;
+            tc.verifyEqual(r.Value,[2 4;3 5]);
+            tc.verifyTrue(r.Unit == a.Unit);
+            tc.verifyEqual(double(a-b),[0 -2;1 -1]);
+            tc.verifyEqual(double(-a),[-1;-2]);
+            tc.verifyEqual(double(+a),[1;2]);
+            tc.verifyEqual(a == b,logical([1 0;0 0]));
+            tc.verifyEqual(a ~= b,logical([0 1;1 1]));
+            tc.verifyEqual(a < b,logical([0 1;0 1]));
+            tc.verifyEqual(a >= b,logical([1 0;1 0]));
+            tc.verifyFalse(quantity(NaN) <= 1);
+            tc.verifyTrue(2 > quantity(1));
+            tc.verifyEqual(double(3-quantity([1 2])),[2 1]);
+        end
+
+        function productsAndRatios(tc)
+            %PRODUCTSANDRATIOS   Combine units and respect operand order.
+            import ana.units.quantity
+            import ana.units.unit
+            d = quantity([6 12],"m");
+            t = quantity([2 3],"s");
+            v = d./t;
+            tc.verifyEqual(v.Value,[3 4]);
+            tc.verifyTrue(v.Unit == unit("m/s"));
+            tc.verifyEqual(t.\d,v);
+            tc.verifyEqual(v.*t,d);
+            tc.verifyEqual(2*d,quantity([12 24],"m"));
+            tc.verifyEqual(d/2,quantity([3 6],"m"));
+            tc.verifyEqual(1./t,quantity([1/2 1/3],"s^-1"));
+            ratio = d./d;
+            tc.verifyTrue(ratio.Unit == unit.one);
+        end
+
+        function matricesAndPowers(tc)
+            %MATRICESANDPOWERS   Distinguish array operations from matrix algebra.
+            import ana.units.quantity
+            import ana.type.rational
+            a = quantity([1 2;0 2],"m");
+            b = quantity([2;4],"s");
+            tc.verifyEqual(a*b,quantity([10;8],"m*s"));
+            tc.verifyEqual(a\b,quantity([-2;2],"s/m"));
+            tc.verifyEqual(a^2,quantity([1 6;0 4],"m^2"));
+            tc.verifyEqual(a.^2,quantity([1 4;0 4],"m^2"));
+            tc.verifyEqual(quantity([4 9],"m^2").^rational(1,2),quantity([2 3],"m"));
+        end
+
+        function arithmeticRestrictions(tc)
+            %ARITHMETICRESTRICTIONS   Require explicit conversion and linear scales.
+            import ana.units.quantity
+            a = quantity(1,"m");
+            b = quantity(20,"cm");
+            tc.verifyError(@() a+b,"ANA:Units:IncompatibleUnits");
+            tc.verifyEqual(double(a+b.as("m")),1.2,'AbsTol',1e-14);
+            tc.verifyError(@() a < quantity(1,"s"),"ANA:Units:IncompatibleUnits");
+            tc.verifyError(@() a+1,"ANA:Units:IncompatibleUnits");
+            tc.verifyError(@() quantity(2,"°C")*3,"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() quantity(1,"dB")^2,"ANA:Units:IncompatibleUnit");
+        end
+
         function conversion(tc)
             %CONVERSION   Apply a common scale without changing the source.
             import ana.units.quantity
