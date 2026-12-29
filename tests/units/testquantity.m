@@ -109,16 +109,49 @@ classdef testquantity < matlab.unittest.TestCase
             tc.verifyEqual(quantity([4 9],"m^2").^rational(1,2),quantity([2 3],"m"));
         end
 
-        function arithmeticRestrictions(tc)
-            %ARITHMETICRESTRICTIONS   Require explicit conversion and linear scales.
+        function mixedScales(tc)
+            %MIXEDSCALES   Add, subtract and compare across compatible scales.
             import ana.units.quantity
             a = quantity(1,"m");
             b = quantity(20,"cm");
-            tc.verifyError(@() a+b,"ANA:Units:IncompatibleUnits");
-            tc.verifyEqual(double(a+b.as("m")),1.2,'AbsTol',1e-14);
+            tc.verifyEqual(double(a+b),1.2,'AbsTol',1e-14);
+            tc.verifyEqual(b-a,quantity(-80,"cm"));
+            tc.verifyTrue(a > b);
+            tc.verifyTrue(a == quantity(100,"cm"));
+        end
+
+        function affineArithmetic(tc)
+            %AFFINEARITHMETIC   Apply offsets once, before combining readings.
+            import ana.units.quantity
+            import ana.units.unit
+            c = quantity("10°C");
+            k = quantity("10K");
+            r = c+k;
+            tc.verifyTrue(r.Unit == c.Unit);
+            tc.verifyEqual(r.Value,20,'AbsTol',1e-12);
+            tc.verifyEqual(double(k+c),293.15,'AbsTol',1e-12);
+            tc.verifyEqual(c-c,quantity(0,"K"));
+            tc.verifyTrue(c == quantity(283.15,"K"));
+            tc.verifyTrue(c > k);
+            r = quantity([0 1000],"m°C") .* 2;
+            tc.verifyTrue(r.Unit == unit.K);
+            tc.verifyEqual(r.Value,[546.3 548.3],'AbsTol',1e-12);
+            r = quantity("32°F") / quantity("273.15K");
+            tc.verifyTrue(r.Unit == unit.one);
+            tc.verifyEqual(r.Value,1,'AbsTol',1e-12);
+            r = c^2;
+            tc.verifyTrue(r.Unit == unit("K^2"));
+            tc.verifyEqual(r.Value,283.15^2,'RelTol',1e-14);
+        end
+
+        function arithmeticRestrictions(tc)
+            %ARITHMETICRESTRICTIONS   Reject incompatible dimensions and governors.
+            import ana.units.quantity
+            a = quantity(1,"m");
             tc.verifyError(@() a < quantity(1,"s"),"ANA:Units:IncompatibleUnits");
             tc.verifyError(@() a+1,"ANA:Units:IncompatibleUnits");
-            tc.verifyError(@() quantity(2,"°C")*3,"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() quantity(2,"°C/s")*3,"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() quantity(1,"dB") == quantity(1,"dB"),"ANA:Units:IncompatibleUnit");
             tc.verifyError(@() quantity(1,"dB")^2,"ANA:Units:IncompatibleUnit");
         end
 

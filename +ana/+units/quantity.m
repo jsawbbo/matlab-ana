@@ -88,22 +88,27 @@ classdef quantity
         end
 
         function res = uminus(a)
-            %UMINUS   Negate values in a multiplicative unit.
+            %UMINUS   Negate values after resolving any offset.
             res = ana.units.quantity.linear(a);
             res.Value = -res.Value;
         end
 
         function res = plus(a,b)
-            %PLUS   Add values in the left operand's unit.
-            [res,b] = ana.units.quantity.common( ...
-                ana.units.quantity.linear(a),ana.units.quantity.linear(b));
+            %PLUS   Add absolute values and express the sum in the left unit.
+            arguments
+                a (1,1) ana.units.quantity
+                b (1,1) ana.units.quantity
+            end
+            [res,b] = ana.units.quantity.common(a,b);
             res.Value = res.Value + b.Value;
+            if res.Unit ~= a.Unit
+                res = res.as(a.Unit);
+            end
         end
 
         function res = minus(a,b)
-            %MINUS   Subtract values in the left operand's unit.
-            [res,b] = ana.units.quantity.common( ...
-                ana.units.quantity.linear(a),ana.units.quantity.linear(b));
+            %MINUS   Express differences on a scale without an offset.
+            [res,b] = ana.units.quantity.common(a,b);
             res.Value = res.Value - b.Value;
         end
 
@@ -208,29 +213,37 @@ classdef quantity
 
     methods(Static,Access=private)
         function res = linear(res)
-            %LINEAR   Treat numbers as unitless and require a multiplicative scale.
-            %   Offset units describe absolute readings. Convert them to an
-            %   absolute scale before arithmetic, e.g. Celsius to kelvin.
+            %LINEAR   Express offset readings in the ANA conversion basis.
+            %   ISCOMPATIBLE permits an offset only on a single term of
+            %   power one. Apply its prefix before the governor transformation.
             arguments
                 res (1,1) ana.units.quantity
             end
-            for term = res.Unit.Terms
-                if ~term.Governor.iscompatible() || term.Governor.offset() ~= 0
-                    error("ANA:Units:IncompatibleUnit", ...
-                        "Arithmetic requires a multiplicative unit.")
+            if ~res.Unit.iscompatible()
+                error("ANA:Units:IncompatibleUnit", ...
+                    "Unit does not support numerical arithmetic.")
+            end
+            term = res.Unit.Terms;
+            if isscalar(term) && term.Governor.offset() ~= 0
+                res.Value = term.Governor.forward(res.Value .* double(term.Prefix));
+
+                % Match the order of ana.units.dimension.Dim.
+                import ana.units.unit
+                basis = [unit.m unit.s unit.g unit.rad unit.K unit.C unit.cd];
+                powers = term.Dimension.Dim;
+                res.Unit = unit.one;
+                for k = find(powers ~= 0)
+                    res.Unit = res.Unit * (basis(k) ^ powers(k));
                 end
             end
         end
 
         function [a,b] = common(a,b)
-            %COMMON   Require matching units. Use AS explicitly to change scale.
-            arguments
-                a (1,1) ana.units.quantity
-                b (1,1) ana.units.quantity
-            end
-            if a.Unit ~= b.Unit
-                error("ANA:Units:IncompatibleUnits", ...
-                    "Units must match. Use as() to convert compatible units.")
+            %COMMON   Convert both operands to the left unit's linear scale.
+            a = ana.units.quantity.linear(a);
+            b = ana.units.quantity.linear(b);
+            if b.Unit ~= a.Unit
+                b = b.as(a.Unit);
             end
         end
     end
