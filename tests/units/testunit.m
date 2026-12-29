@@ -127,6 +127,44 @@ classdef testunit < matlab.unittest.TestCase
             tc.verifyError(@() u.as("s"),"ANA:Units:IncompatibleUnits");
         end
 
+        function conversionCompatibility(tc)
+            %CONVERSIONCOMPATIBILITY   Distinguish dimensions and computability.
+            import ana.units.unit
+            for str = ["","1","m/s","KiB","K^2","°C","°F","m°C","Cel"]
+                u = unit(str);
+                tc.verifyTrue(u.iscompatible());
+            end
+            for str = ["dB","Np","°C/s","°C^2","°C*°F","°C^-1"]
+                u = unit(str);
+                tc.verifyFalse(u.iscompatible());
+            end
+            tc.verifyTrue(unit.compatible(unit("°C/s"),unit("K/s")));
+            tc.verifyError(@() unit("°C/s").as("K/s"),"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() unit("K/s").as("°C/s"),"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() unit("dB").as("1"),"ANA:Units:IncompatibleUnit");
+        end
+
+        function asAffine(tc)
+            %ASAFFINE   Determine the composed multiplicative and additive terms.
+            import ana.units.unit
+            [other,scale,offset] = unit("°C").as("K");
+            tc.verifyTrue(other == unit.K);
+            tc.verifyEqual(scale,0);
+            tc.verifyEqual(offset,273.15);
+            [~,scale,offset] = unit("°C").as("°F");
+            tc.verifyEqual(10^scale,9/5,'RelTol',1e-14);
+            tc.verifyEqual(offset,32,'AbsTol',1e-12);
+            [~,scale,offset] = unit("K").as("m°C");
+            tc.verifyEqual(scale,3);
+            tc.verifyEqual(offset,-273150,'AbsTol',1e-9);
+            [~,scale,offset] = unit("°F").as("°F");
+            tc.verifyEqual(scale,0);
+            tc.verifyEqual(offset,0);
+            [~,scale,offset] = unit("mm").as("m");
+            tc.verifyEqual(scale,-3);
+            tc.verifyEqual(offset,0);
+        end
+
         function operators(tc)
             %OPERATORS   Check reduction, dimension and predefined units.
             import ana.units.unit

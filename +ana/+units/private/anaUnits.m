@@ -34,8 +34,8 @@ function cat = anaUnits()
 %   supplement supplies their conversion semantics. For information units,
 %   b and B denote bit and byte; dB is a separate, complete unit symbol.
 %   Pixel and information units are dimensionless counts.
-%   The affine conversion of deg C is defined here; rules for arithmetic
-%   on absolute temperatures and temperature differences are separate.
+%   Affine conversions of degrees Celsius and Fahrenheit are defined here;
+%   rules for arithmetic on absolute temperatures and temperature differences are separate.
 %
 %   References:
 %   https://www.bipm.org/en/publications/si-brochure
@@ -158,6 +158,8 @@ function cat = anaUnits()
         entry("var", power,            type.Other, kg)            % reactive power
 
         % Selected laboratory, optics and engineering units.
+        entry("°F",  K,                type.Other, 5/9, 273.15-32*5/9) % degree Fahrenheit
+        entry("degF",K,                type.Other, 5/9, 273.15-32*5/9) % ASCII alias
         entry("in",  L,                type.Other, 0.0254)        % international inch
         entry("ft",  L,                type.Other, 0.3048)        % international foot
         entry("atm", pressure,         type.Other, 101325*kg)     % standard atmosphere

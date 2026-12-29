@@ -70,8 +70,30 @@ classdef testquantity < matlab.unittest.TestCase
             r = quantity(1000,"KiB").as("kB");
             tc.verifyEqual(r.Value,1024,'RelTol',1e-14);
             tc.verifyError(@() q.as("s"),"ANA:Units:IncompatibleUnits");
-            tc.verifyError(@() quantity(1,"Cel").as("K"),"ANA:Units:IncompatibleUnit");
             tc.verifyError(@() quantity(1,"dB").as("1"),"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() quantity(1,"°C/s").as("K/s"),"ANA:Units:IncompatibleUnit");
+            tc.verifyError(@() quantity(1,"K^2").as("°C^2"),"ANA:Units:IncompatibleUnit");
+        end
+
+        function affineConversion(tc)
+            %AFFINECONVERSION   Convert absolute temperatures in both directions.
+            import ana.units.quantity
+            q = quantity("1°C");
+            tc.verifyEqual(double(q),1);
+            k = q.as("K");
+            tc.verifyEqual(k.Value,274.15,'AbsTol',1e-12);
+            f = q.as("K").as("°F");
+            tc.verifyEqual(f.Value,33.8,'AbsTol',1e-12);
+            tc.verifyEqual(double(f.as("°C")),1,'AbsTol',1e-12);
+            tc.verifyEqual(double(quantity("10°F").as("K")),260.9277777777778,'AbsTol',1e-12);
+            tc.verifyEqual(double(quantity(0,"Cel").as("K")),273.15,'AbsTol',1e-12);
+            tc.verifyEqual(double(quantity(1000,"m°C").as("K")),274.15,'AbsTol',1e-12);
+            tc.verifyEqual(double(quantity(274.15,"K").as("m°C")),1000,'AbsTol',1e-10);
+            q = quantity([0 100;-40 20],"°C");
+            f = q.as("degF");
+            tc.verifyEqual(f.Value,[32 212;-40 68],'AbsTol',1e-12);
+            tc.verifyEqual(q.Value,[0 100;-40 20]);
+            tc.verifyEqual(double(f.as("°C")),q.Value,'AbsTol',1e-12);
         end
     end
 end

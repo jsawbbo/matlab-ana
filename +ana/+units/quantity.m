@@ -101,7 +101,7 @@ classdef quantity
 
         function res = as(obj,varargin)
             %AS   Convert the entire array to a compatible target unit.
-            %   Only multiplicative conversions are currently supported.
+            %   Multiplicative and affine conversions preserve array shape.
             arguments
                 obj (1,1) ana.units.quantity
             end
@@ -109,30 +109,12 @@ classdef quantity
                 varargin
             end
 
-            % Resolve the target without converting any stored values.
-            if isscalar(varargin) && isa(varargin{1},'ana.units.unit')
-                target = varargin{1};
-            else
-                target = ana.units.unit(varargin{:});
+            [target,scaleLog10,offset] = obj.Unit.as(varargin{:});
+            value = obj.Value .* 10^scaleLog10;
+            if offset ~= 0
+                value = value + offset;
             end
-            if ~isscalar(target)
-                error("ANA:Units:InvalidArgument", "Expected a scalar target unit.")
-            end
-            if isequal(obj.Unit.Terms,target.Terms)
-                res = ana.units.quantity(obj.Value,target);
-                return
-            end
-            % Reject transformations that the current unit.as cannot perform.
-            for term = [obj.Unit.Terms target.Terms]
-                gov = term.Governor;
-                if ~gov.iscompatible() || ...
-                        (isa(gov,'ana.units.governors.affine') && gov.B ~= 0)
-                    error("ANA:Units:IncompatibleUnit", ...
-                        "Only multiplicative unit conversions are currently supported.")
-                end
-            end
-            [target,scaleLog10] = obj.Unit.as(target);
-            res = ana.units.quantity(obj.Value .* 10^scaleLog10,target);
+            res = ana.units.quantity(value,target);
         end
 
         function res = double(obj)

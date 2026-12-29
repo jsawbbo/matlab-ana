@@ -410,17 +410,39 @@ classdef unit
             res = numerator + "/" + den;
         end
 
-        function [other,scaleLog10] = as(obj,varargin)
-            %AS   Express a unit using a dimensionally compatible target.
+        function res = iscompatible(obj)
+            %ISCOMPATIBLE   Test whether numerical conversion is defined.
+            %   All term governors must support conversion. A nonzero
+            %   offset is allowed only for a standalone term at exponent one.
+            %   Prefix scaling precedes the governor's affine transformation.
+            %   See COMPATIBLE for dimensional compatibility with a target.
+            arguments
+                obj (1,1) ana.units.unit
+            end
+
+            res = false;
+            for term = obj.Terms
+                governor = term.Governor;
+                if ~governor.iscompatible()
+                    return
+                end
+                if governor.offset() ~= 0 && ...
+                        (numel(obj.Terms) ~= 1 || term.Exponent ~= 1)
+                    return
+                end
+            end
+            res = true;
+        end
+
+        function [other,scaleLog10,offset] = as(obj,varargin)
+            %AS   Determine the conversion to a compatible target unit.
             %
-            %   [OTHER,SCALELOG10] = AS(OBJ,TARGET) accepts a unit object
-            %   or the arguments of the unit constructor. SCALELOG10 is
-            %   the base-10 logarithm of the source-to-target multiplicative
-            %   factor, including governor scales. Multiply values
-            %   by 10^SCALELOG10.
-            %
-            %   This is not yet a complete numerical conversion: governor
-            %   offsets and compatibility are not considered.
+            %   [OTHER,SCALELOG10,OFFSET] = AS(OBJ,TARGET) accepts a unit
+            %   object or the arguments of the unit constructor. Convert
+            %   values using value .* 10^SCALELOG10 + OFFSET.
+            %   OFFSET is expressed in target units and is zero for purely
+            %   multiplicative conversions. Both units must support numerical
+            %   conversion and have equal dimensions.
             arguments
                 obj (1,1) ana.units.unit
             end
@@ -442,8 +464,28 @@ classdef unit
                     "Source and target units have different dimensions.")
             end
 
-            % Source values are scaled by the source/target scale ratio.
-            scaleLog10 = obj.ScaleLog10 - other.ScaleLog10;
+            if ~obj.iscompatible() || ~other.iscompatible()
+                error("ANA:Units:IncompatibleUnit", ...
+                    "Source or target unit does not support numerical conversion.")
+            end
+
+            % Combine the two affine transformations before applying them.
+            targetScaleLog10 = other.ScaleLog10;
+            scaleLog10 = obj.ScaleLog10 - targetScaleLog10;
+            offset = obj.offset() - other.offset();
+            if offset ~= 0
+                offset = offset * 10^(-targetScaleLog10);
+            end
+        end
+    end
+
+    methods(Access=private)
+        function res = offset(obj)
+            %OFFSET   Displacement in the ANA basis for a compatible unit.
+            res = 0;
+            if isscalar(obj.Terms)
+                res = obj.Terms.Governor.offset();
+            end
         end
     end
 end

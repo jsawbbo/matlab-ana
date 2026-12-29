@@ -51,8 +51,9 @@ classdef governor
             %ISCOMPATIBLE   Indicate compatibility with ANA arithmetic.
             %
             %   This predicate is independent of SI membership. The base
-            %   governor returns true. Compound-unit restrictions and
-            %   arithmetic dispatch are not yet implemented.
+            %   governor returns true. Compatible governors supply a
+            %   positive finite scale and finite real offset.
+            %   See also ana.units.unit.iscompatible.
             %
             arguments
                 obj (1,1) ana.units.governor
@@ -66,6 +67,14 @@ classdef governor
                 obj (1,1) ana.units.governor
             end
             res = 1;
+        end
+
+        function res = offset(obj)
+            %OFFSET   Additive displacement in the ANA conversion basis.
+            arguments
+                obj (1,1) ana.units.governor
+            end
+            res = 0;
         end
 
         function value = forward(obj,value)

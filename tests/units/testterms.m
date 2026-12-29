@@ -34,6 +34,19 @@ classdef testterms < matlab.unittest.TestCase
             end
         end
 
+        function affineCompatibility(tc)
+            %AFFINECOMPATIBILITY   Reject coefficients outside the conversion model.
+            import ana.units.governors.affine
+            for A = [0 -1 NaN Inf 1i]
+                governor = affine(A);
+                tc.verifyFalse(governor.iscompatible());
+            end
+            for B = [NaN Inf 1i]
+                governor = affine(1,B);
+                tc.verifyFalse(governor.iscompatible());
+            end
+        end
+
         function informationUnits(tc)
             %INFORMATIONUNITS   Distinguish bit and byte from barn.
             terms = ana.units.term.catalog();
@@ -65,6 +78,8 @@ classdef testterms < matlab.unittest.TestCase
             tc.verifyTerm(terms,"ft",[1 0 0 0 0 0 0],0.3048);
             tc.verifyTerm(terms,"°",[0 0 0 1 0 0 0],pi/180);
             tc.verifyTerm(terms,"°C",[0 0 0 0 1 0 0],1,273.15);
+            tc.verifyTerm(terms,"°F",[0 0 0 0 1 0 0],5/9,273.15-32*5/9);
+            tc.verifyTerm(terms,"degF",[0 0 0 0 1 0 0],5/9,273.15-32*5/9);
             tc.verifyTerm(terms,"eV",[2 -2 1 0 0 0 0],1.602176634e-16);
             tc.verifyTerm(terms,"M",[-3 0 0 0 0 0 0],6.02214076e26);
         end
@@ -85,6 +100,8 @@ classdef testterms < matlab.unittest.TestCase
             tc.assertNumElements(term,1);
             tc.verifyTrue(all(term.Dimension.Dim == ana.type.rational(dim)));
             governor = term.Governor;
+            tc.verifyEqual(governor.offset(),offset);
+            tc.verifyEqual(governor.scale(),factor,'RelTol',1e-14);
             tc.verifyEqual(governor.forward(0),offset);
             tc.verifyEqual(governor.forward(1),factor+offset,'RelTol',1e-14);
             tc.verifyEqual(governor.inverse(governor.forward(1)),1,'AbsTol',1e-12);

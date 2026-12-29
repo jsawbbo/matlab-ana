@@ -4,8 +4,8 @@ classdef affine < ana.units.governor
     %   FORWARD maps x to A*x+B in the ANA conversion basis; INVERSE
     %   maps y to (y-B)/A. Transformations are element-wise and apply
     %   to unprefixed units at exponent one. B=0 gives pure scaling.
-    %   A must be nonzero for an inverse to exist; the constructor
-    %   does not currently enforce this constraint.
+    %   Numerical unit conversion requires a positive finite real scale
+    %   and a finite real offset; ISCOMPATIBLE checks this constraint.
     %
     %   See also ana.units.governor.
     %
@@ -34,11 +34,12 @@ classdef affine < ana.units.governor
         end
 
         function res = iscompatible(obj)
-            %ISCOMPATIBLE   Return true for the affine governor.
+            %ISCOMPATIBLE   Test whether the affine coefficients support unit conversion.
             arguments
                 obj (1,1) ana.units.governors.affine
             end
-            res = true;
+            res = isreal(obj.A) && isfinite(obj.A) && obj.A > 0 && ...
+                isreal(obj.B) && isfinite(obj.B);
         end
 
         function res = scale(obj)
@@ -47,6 +48,14 @@ classdef affine < ana.units.governor
                 obj (1,1) ana.units.governor
             end
             res = obj.A;
+        end
+
+        function res = offset(obj)
+            %OFFSET   Additive displacement in the ANA conversion basis.
+            arguments
+                obj (1,1) ana.units.governors.affine
+            end
+            res = obj.B;
         end
 
         function value = forward(obj,value)

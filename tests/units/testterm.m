@@ -26,6 +26,7 @@ classdef testterm < matlab.unittest.TestCase
             cases = {
                 'Ω', "Ohm"
                 '°C', "Cel"
+                '°F', "degF"
                 '°', "deg"
                 '′', "arcmin"
                 '″', "arcsec"

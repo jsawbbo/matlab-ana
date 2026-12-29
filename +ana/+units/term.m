@@ -274,8 +274,8 @@ classdef term
             res = obj.Name;
             if options.Style == "ASCII"
                 % Use catalog aliases for non-ASCII unit symbols.
-                symbols = ["Ω","°C","°","′","″","Å","‰"];
-                aliases = ["Ohm","Cel","deg","arcmin","arcsec","Angstrom","permille"];
+                symbols = ["Ω","°C","°F","°","′","″","Å","‰"];
+                aliases = ["Ohm","Cel","degF","deg","arcmin","arcsec","Angstrom","permille"];
                 idx = find(symbols == res,1);
                 if ~isempty(idx)
                     res = aliases(idx);

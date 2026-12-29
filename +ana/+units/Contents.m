@@ -34,7 +34,10 @@
 %   ANA arithmetic is a separate concern.
 %   The default governor implements identity, affine implements scaling
 %   and displacement, and opaque represents units whose conversion is
-%   unavailable (e.g. dB and Np).
+%   unavailable (e.g. dB and Np). UNIT.ISCOMPATIBLE checks numerical
+%   convertibility independently of UNIT.COMPATIBLE (equal dimensions).
+%   UNIT.AS combines governor and prefix scales and offsets before applying
+%   the conversion in QUANTITY.AS.
 %
 %   TERM.CATALOG initializes and caches the unit vocabulary defined in
 %   private/anaUnits.m. The private/anaSupplement.m hook can replace
@@ -72,9 +75,9 @@
 %   quantity         - Numerical array with one common unit.
 %
 % TODO:
-%   - Extend numerical conversion to offsets and specialized governors.
+%   - Extend numerical conversion to specialized governors.
 %   - Define annotation syntax (braces) and unit-specific restrictions.
-%   - Integrate governor checks and prefix/exponent-aware conversion.
+%   - Integrate governor-specific syntactic checks.
 %   - Implement specialized conversions where required.
 %   - Decide whether separate UCUM interchange support is useful.
 %   - Extend unit tests as functionality is added.
@@ -83,8 +86,9 @@
 %   Elementary term parsing, formatting, dimensional arithmetic and
 %   individual governor transformations are implemented, as are compound
 %   unit parsing, formatting and symbolic arithmetic. Quantities support
-%   numeric arrays, scalar/2-D text and multiplicative conversion.
-%   Annotation parsing and combined affine transformations are pending.
+%   numeric arrays, scalar/2-D text and multiplicative and affine conversion.
+%   Nonzero offsets are permitted only on standalone terms at exponent one
+%   for numerical conversion. Annotation parsing is pending.
 %
 % References:
 %   SI (primary):
