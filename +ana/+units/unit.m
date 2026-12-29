@@ -388,6 +388,8 @@ classdef unit
                     ["Unicode","ASCII","HTML"])} = ana.default.UnitStyle
                 options.Fraction (1,1) logical = false
             end
+            %TODO: When "LaTeX" is implemented, the Exponent in quantity should move here, so that 
+            %      the unit can be used for figures.
 
             if options.Style == "ASCII"
                 mul = "*";
