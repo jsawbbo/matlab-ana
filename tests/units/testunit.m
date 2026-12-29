@@ -71,8 +71,8 @@ classdef testunit < matlab.unittest.TestCase
             tc.verifyEqual(len,5);
         end
 
-        function prefixScale(tc)
-            %PREFIXSCALE   Combine decimal and binary prefix powers only.
+        function scaleLog10(tc)
+            %SCALELOG10   Combine prefix powers and intrinsic governor scales.
             import ana.units.unit
             cases = {
                 "", 0
@@ -81,13 +81,18 @@ classdef testunit < matlab.unittest.TestCase
                 "um^2/ms", -9
                 "mm^(1/2)", -1.5
                 "km/mm", 6
-                "KiB", 10*log10(2)
+                "b", 0
+                "B", log10(8)
+                "kB", log10(8000)
+                "KiB", log10(8192)
                 "MiB/KiB", 10*log10(2)
                 "KiB/kB", 10*log10(2)-3
-                "KiB^(-1/2)", -5*log10(2)
-                "N", 0
-                "min", 0
-                "dB", 0
+                "KiB^(-1/2)", -0.5*log10(8192)
+                "N", 3
+                "N^2", 6
+                "mN", 0
+                "min", log10(60)
+                "min^-1", -log10(60)
             };
             for k = 1:size(cases,1)
                 u = unit(cases{k,1});
@@ -95,7 +100,7 @@ classdef testunit < matlab.unittest.TestCase
             end
         end
 
-        function asPrefix(tc)
+        function asScale(tc)
             %ASPREFIX   Return the target and source-to-target log multiplier.
             import ana.units.unit
             u = unit("mm");
@@ -109,6 +114,14 @@ classdef testunit < matlab.unittest.TestCase
             tc.verifyEqual(scale,-2);
             [~,scale] = unit("KiB").as("kB");
             tc.verifyEqual(10^scale,1.024,'AbsTol',1e-14);
+            [~,scale] = unit("B").as("b");
+            tc.verifyEqual(10^scale,8,'AbsTol',1e-14);
+            [~,scale] = unit("KiB").as("b");
+            tc.verifyEqual(10^scale,8192,'RelTol',1e-14);
+            [~,scale] = unit("min").as("s");
+            tc.verifyEqual(10^scale,60,'RelTol',1e-14);
+            [~,scale] = unit("N").as("kg*m/s^2");
+            tc.verifyEqual(scale,0,'AbsTol',1e-14);
             [~,scale] = u.as(u);
             tc.verifyEqual(scale,0);
             tc.verifyError(@() u.as("s"),"ANA:Units:IncompatibleUnits");

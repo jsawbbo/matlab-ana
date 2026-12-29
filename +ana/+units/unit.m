@@ -27,7 +27,7 @@ classdef unit
 
     properties (Dependent, SetAccess = private)
         Dimension
-        ScaleLog10 % Base-10 logarithm of the combined prefix scale.
+        ScaleLog10 % Base-10 logarithm of the combined multiplicative scale.
     end
 
     methods
@@ -40,11 +40,14 @@ classdef unit
         end
 
         function res = get.ScaleLog10(obj)
-            %GET.SCALELOG10   Combine prefix powers, excluding governors.
+            %GET.SCALELOG10   Combine prefix and governor scaling powers.
             decimal = 0;
             binary = 0;
             for term = obj.Terms
-                exponent = double(term.Exponent) * (term.Prefix.Exponent + log10(term.Governor.scale()));
+                power = double(term.Exponent);
+                exponent = power * term.Prefix.Exponent;
+                % Governor scales are always expressed in base 10 here.
+                decimal = decimal + power * log10(term.Governor.scale());
                 if term.Prefix.isbase(2)
                     binary = binary + exponent;
                 else
@@ -412,12 +415,12 @@ classdef unit
             %
             %   [OTHER,SCALELOG10] = AS(OBJ,TARGET) accepts a unit object
             %   or the arguments of the unit constructor. SCALELOG10 is
-            %   the base-10 logarithm of the source-to-target prefix
-            %   multiplier. For prefix-only conversion, multiply values
+            %   the base-10 logarithm of the source-to-target multiplicative
+            %   factor, including governor scales. Multiply values
             %   by 10^SCALELOG10.
             %
             %   This is not yet a complete numerical conversion: governor
-            %   factors, offsets and compatibility are not considered.
+            %   offsets and compatibility are not considered.
             arguments
                 obj (1,1) ana.units.unit
             end
@@ -439,7 +442,7 @@ classdef unit
                     "Source and target units have different dimensions.")
             end
 
-            % Source values are scaled by the source/target prefix ratio.
+            % Source values are scaled by the source/target scale ratio.
             scaleLog10 = obj.ScaleLog10 - other.ScaleLog10;
         end
     end
