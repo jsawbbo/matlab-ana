@@ -12,6 +12,17 @@ classdef quantity
         Unit (1,1) ana.units.unit = ana.units.unit()
     end
 
+    %% MATLAB
+    methods(Hidden)
+        function disp(obj)
+            fprintf("    %s\n", string(obj));
+        end
+
+        function display(obj) %#ok<DISPLAY>
+            ana.type.display(obj, inputname(1));
+        end
+    end
+
     %% PARSER
     methods(Static)
         function [value,unit] = parse(str)
