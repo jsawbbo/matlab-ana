@@ -146,11 +146,8 @@ classdef leaf < ana.config.node.base
                 case "string"
                     valid = isscalar(value) || ...
                         (ischar(value) && (isrow(value) || isempty(value)));
-                case {"url","urn","datetime","uuid","unit"}
+                case {"url","urn","datetime","uuid","unit","quantity"}
                     valid = isscalar(value);
-                case "quantity" 
-                    valid = isscalar(value) && isscalar(value.Value);
-                % case "numeric"
                 otherwise
                     valid = true;
             end

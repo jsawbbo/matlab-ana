@@ -1,6 +1,7 @@
 % String handling.
 %
 % Functions
+%   paren2double     - Read a scalar or a parenthesized real array.
 %   sprintf          - Format text with additional exception conversion.
 %   exception2string - Format an exception and its causes.
 %   hastext   - Test whether any string in an array contains characters.
