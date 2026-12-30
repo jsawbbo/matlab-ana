@@ -1,0 +1,7 @@
+scheme: urn:ana:scheme:1.0
+version: "1.0"
+
+index: /resources
+meta:
+    label: Resources
+    available: ana.resources.available()

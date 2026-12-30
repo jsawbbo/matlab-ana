@@ -27,7 +27,7 @@ content:
     meta:
         label: Supplemental databases
         description: >
-            This is the primary resources database.
+            List of supplemental resource databases.
     content:
     -   key: enabled
         type: logical
