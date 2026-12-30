@@ -48,9 +48,9 @@ classdef testquantity < matlab.unittest.TestCase
             %FORMATTING   Preserve array shape and double precision in text.
             import ana.units.quantity
             q = quantity([1 2;3 4],"mm");
-            tc.verifyEqual(string(q,Style="ASCII"),"(1 2; 3 4) mm");
+            tc.verifyEqual(string(q,Style="ASCII"),"(1, 2; 3, 4) mm");
             tc.verifyEqual(string(q,Style="Unicode"), ...
-                "(1 2; 3 4)" + string(char(8239)) + "mm");
+                "(1, 2; 3, 4)" + string(char(8239)) + "mm");
             for value = {pi,[pi eps realmin realmax],[1;2],[],[NaN Inf -Inf]}
                 q = quantity(value{1},"m/s");
                 for style = ["ASCII","Unicode"]
@@ -119,7 +119,7 @@ classdef testquantity < matlab.unittest.TestCase
             tc.verifyEqual(string(q,Style="Unicode"),"1.5×10⁸" + string(char(8239)) + "m");
             tc.verifyEqual(string(q,Style="HTML"),"1.5×10<sup>8</sup>" + string(char(8239)) + "m");
             q = quantity([1 2],"m",Exponent=-9);
-            tc.verifyEqual(string(q,Style="ASCII"),"(1 2)e-9 m");
+            tc.verifyEqual(string(q,Style="ASCII"),"(1, 2)e-9 m");
             for val = {1.5,1e-20,realmin,realmax,NaN,Inf,-Inf,[],[1e-20 1e20]}
                 for exponent = [-9 0 8]
                     q = quantity(val{1},"m",Exponent=exponent);
