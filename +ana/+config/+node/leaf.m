@@ -79,7 +79,7 @@ classdef leaf < ana.config.node.base
                             end
                         case "unit"
                             if ~isa(value,'ana.units.unit')
-                                value = ana.units.quantity(value);
+                                value = ana.units.unit(value);
                             end
                         case "uuid"
                             if isempty(value)

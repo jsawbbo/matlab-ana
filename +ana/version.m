@@ -5,7 +5,7 @@ function res = version(what)
         what (1,1) string = '';
     end
 
-    RELEASE = '0.0.0';
+    RELEASE = '0.1.0';
 
     switch(what)
         case 'string'
