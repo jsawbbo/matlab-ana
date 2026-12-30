@@ -16,17 +16,25 @@ function [valid, reason] = validate(value, type, rules)
     % 
     % The validation rules depend on type:
     %
-    % · integral,numeric:
+    % - integral,numeric:
+    %
+    %   FIXME
     %
     %           limits:
     %               min: <minimum-value>
     %               max: <maximum-value>
     %
     %
-    % · strings
+    % - string
     %
     %
-    % · category:
+    % - quantity
+    %
+    %   
+    %           unit: <unit-of-the-quantity> 
+    %
+    %
+    % - category:
     %
     %           - value: <matlab-value>
     %             label: <dispay-label>
@@ -66,6 +74,7 @@ function [valid, reason] = validate(value, type, rules)
 
             valid = false;
             reason = sprintf("Invalid category '%s'.", string(value));
+
         otherwise
             % ignored
     end

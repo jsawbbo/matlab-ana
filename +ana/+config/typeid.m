@@ -38,6 +38,10 @@ function id = typeid(value)
         id = "url";
     elseif isa(value,"ana.type.urn")
         id = "urn";
+    elseif isa(value,"ana.units.quantity")
+        id = "quantity";
+    elseif isa(value,"ana.units.unit")
+        id = "unit";
     elseif isa(value,"datetime") || isa(value,"ana.type.datetime")
         id = "datetime";
     elseif isa(value,"ana.type.uuid")
