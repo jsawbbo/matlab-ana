@@ -437,18 +437,18 @@ classdef quantity
                 error("ANA:Units:InvalidArgument", "Array shape cannot be represented as quantity text.")
             end
             if isempty(value)
-                res = "[]";
+                res = "()";
             elseif isscalar(value)
                 res = string(sprintf('%.17g',value));
                 if contains(res,"e",IgnoreCase=true) || (obj.Exponent ~= 0 && ~isfinite(value))
-                    res = "[" + res + "]";
+                    res = "(" + res + ")";
                 end
             else
                 rows = strings(size(value,1),1);
                 for k = 1:size(value,1)
                     rows(k) = strjoin(compose("%.17g",value(k,:))," ");
                 end
-                res = "[" + strjoin(rows,"; ") + "]";
+                res = "(" + strjoin(rows,"; ") + ")";
             end
             if obj.Exponent ~= 0
                 exponent = string(sprintf('%.0f',obj.Exponent));
