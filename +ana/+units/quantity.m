@@ -6,11 +6,12 @@ classdef quantity
     %   DOUBLE returns Value scaled by 10^Exponent in the stated unit.
     %   AS explicitly converts to a target unit and exponent (default zero).
     %
-    %   Text accepts scalar numbers and bracketed 2-D arrays with a common
+    %   Text accepts scalar numbers and parenthesized 2-D arrays with a common
     %   optional unit, including e notation and Unicode scientific notation
     %   (1.0×10⁸). A scalar exponent or an exponent after the closing
-    %   bracket is stored separately; exponents inside brackets belong
-    %   to individual elements. No MATLAB expressions are evaluated.
+    %   parenthesis is stored separately; exponents inside parentheses belong
+    %   to individual elements. Square brackets are accepted on input for
+    %   compatibility. No MATLAB expressions are evaluated.
     %
     %   Addition, subtraction and comparisons implicitly convert compatible
     %   units to a common scale. Products, divisions and rational powers
@@ -26,8 +27,8 @@ classdef quantity
     %
     %   Examples:
     %       quantity("1.0×10⁸ m").as("km",Exponent=5)
-    %       quantity("[1 2; 3 4]×10⁻⁹ m")
-    %       quantity("[1 2; 3 4] cm").as("mm")
+    %       quantity("(1 2; 3 4)×10⁻⁹ m")
+    %       quantity("(1 2; 3 4) cm").as("mm")
     %       quantity("1°C").as("K").as("°F")
     %
     %   See also ana.units.unit, ana.units.unit.basis.
@@ -76,8 +77,9 @@ classdef quantity
             %   Unicode ×10 followed by a signed superscript integer.
             %   Whitespace around × is optional; e.g. 1.0 × 10⁻⁸ m.
             %   Return the mantissa array, unit and common base-10 exponent.
-            %   An exponent after a scalar or the closing bracket is common;
-            %   individual array entries may also use scientific notation.
+            %   An exponent after a scalar or the closing parenthesis is
+            %   common; individual entries may also use scientific notation.
+            %   Square brackets are accepted as an alternative on input.
             %   Invalid syntax raises ANA:Units:InvalidSyntax.
             arguments
                 str (1,1) string
@@ -97,33 +99,26 @@ classdef quantity
             power = '(?:[eE][+-]?[0-9]+|\s*×\s*10[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)';
             number = ['[+-]?(?:' decimal power '?|Inf|NaN)'];
             exponent = 0;
-            if str(1) == '['
-                last = find(str == ']',1);
+            if ismember(str(1),'([')
+                if str(1) == '('
+                    closing = ')';
+                else
+                    closing = ']';
+                end
+                last = find(str == closing,1);
                 if isempty(last)
                     error("ANA:Units:InvalidSyntax", "Unclosed numerical array.")
                 end
-                body = strtrim(str(2:last-1));
-                value = [];
-                if ~isempty(body)
-                    rows = regexp(body,';','split');
-                    rowPattern = ['^' number '(?:(?:\s*,\s*|\s+)' number ')*$'];
-                    for k = 1:numel(rows)
-                        row = strtrim(rows{k});
-                        if isempty(regexp(row,rowPattern,'once'))
-                            error("ANA:Units:InvalidSyntax", "Invalid numerical array row.")
-                        end
-                        tokens = ana.units.quantity.normalizeNumbers(regexp(row,number,'match'));
-                        values = str2double(tokens);
-                        if k == 1
-                            value = zeros(numel(rows),numel(values));
-                        elseif numel(values) ~= size(value,2)
-                            error("ANA:Units:InvalidSyntax", "Numerical array must be rectangular.")
-                        end
-                        value(k,:) = values;
-                    end
+
+                % Delegate array syntax and numeric conversion to paren2double.
+                text = ['(' str(2:last-1) ')'];
+                [value,valid] = ana.string.paren2double( ...
+                    ana.units.quantity.normalizeNumbers(text));
+                if ~valid
+                    error("ANA:Units:InvalidSyntax", "Invalid numerical array.")
                 end
 
-                % Optional shared exponent after the closing bracket.
+                % Optional shared exponent after the closing delimiter.
                 [~,n] = regexp(str(last+1:end),['^\s*' power],'once');
                 if ~isempty(n)
                     exponent = ana.units.quantity.parseExponent(str(last+1:last+n));
@@ -291,12 +286,19 @@ classdef quantity
     end
 
     methods(Static,Access=private)
-        function tokens = normalizeNumbers(tokens)
-            %NORMALIZENUMBERS   Translate validated Unicode exponents to e notation.
-            tokens = regexprep(string(tokens),'\s*×\s*10','e');
-            tokens = replace(tokens, ...
-                ["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹","⁺","⁻"], ...
-                ["0","1","2","3","4","5","6","7","8","9","+","-"]);
+        function text = normalizeNumbers(text)
+            %NORMALIZENUMBERS   Translate complete Unicode powers to e notation.
+            %   Preserve malformed superscript sequences for syntax validation.
+            text = char(text);
+            [first,last] = regexp(text, ...
+                '\s*×\s*10[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+(?![0-9⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])');
+            for k = numel(first):-1:1
+                token = regexprep(string(text(first(k):last(k))),'\s*×\s*10','e');
+                token = replace(token, ...
+                    ["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹","⁺","⁻"], ...
+                    ["0","1","2","3","4","5","6","7","8","9","+","-"]);
+                text = [text(1:first(k)-1) char(token) text(last(k)+1:end)];
+            end
         end
 
         function res = parseExponent(token)
@@ -421,7 +423,7 @@ classdef quantity
             %   ASCII uses an ordinary space; Unicode/HTML use U+202F.
             %   A shared exponent is emitted as e (ASCII), ×10 with superscript
             %   (Unicode), or ×10 with HTML superscript. A scalar mantissa
-            %   needing its own e notation is bracketed to preserve the
+            %   needing its own e notation is parenthesized to preserve the
             %   distinction between its value and the shared exponent.
             %   N-D arrays and noncanonical empty shapes have no text syntax;
             %   DISP can nevertheless display those shapes.

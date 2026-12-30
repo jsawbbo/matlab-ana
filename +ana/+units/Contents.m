@@ -55,17 +55,18 @@
 %   associate left to right; group compound denominators explicitly.
 %   Fraction=true optionally formats negative powers as a denominator.
 %
-%   Quantity input accepts a scalar or bracketed rectangular numeric array
+%   Quantity input accepts a scalar or parenthesized rectangular numeric array
 %   with an optional shared base-10 exponent and unit. For example:
 %       1.5×10⁸ m                 1.5e8 m
-%       [1 2; 3 4]×10⁻⁹ m         [1 2; 3 4]e-9 m
+%       (1 2; 3 4)×10⁻⁹ m         (1 2; 3 4)e-9 m
 %   Both forms store the mantissa(s) and the shared exponent separately.
-%   Individual entries inside brackets may also use scientific notation;
+%   Individual entries inside parentheses may also use scientific notation;
 %   those exponents are incorporated into their double mantissas.
 %   ASCII output uses e notation, Unicode uses ×10 with superscript digits,
 %   and HTML uses ×10 with an HTML superscript for the shared exponent.
-%   A scalar needing e notation within its mantissa is bracketed so the
-%   mantissa and shared exponent round-trip independently. Unicode output
+%   A scalar needing e notation within its mantissa is parenthesized so the
+%   mantissa and shared exponent round-trip independently. Square brackets
+%   are accepted on input but not emitted on output. Unicode output
 %   separates the number and unit by U+202F, ASCII uses an ordinary space.
 %   No MATLAB expressions are evaluated. N-D numerical arrays can be stored,
 %   converted, operated on and displayed but have no quantity text syntax.
@@ -119,7 +120,7 @@
 %   q = quantity("1.5×10⁸ mm");
 %   q.as("m",Exponent=5)  % Value=1.5, Exponent=5
 %   double(q.as("m"))     % 150000
-%   quantity("[1 2; 3 4]e-9 m")
+%   quantity("(1 2; 3 4)e-9 m")
 %   quantity("1°C").as("K").as("°F")
 %   quantity(1,"m") + quantity(20,"cm")
 %   unit("N").basis()

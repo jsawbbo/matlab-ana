@@ -14,6 +14,17 @@ classdef testparen2double < matlab.unittest.TestCase
             tc.verifyEqual(ana.string.paren2double("( )"),[]);
         end
 
+        function validity(tc)
+            % Distinguish valid NaN and empty arrays from invalid text.
+            for s = ["NaN","(NaN)","(1 NaN)","()"]
+                [~,valid] = ana.string.paren2double(s);
+                tc.verifyTrue(valid);
+            end
+            [value,valid] = ana.string.paren2double("(1;bad)");
+            tc.verifyEqual(value,NaN);
+            tc.verifyFalse(valid);
+        end
+
         function invalidText(tc)
             % Reject the whole input when any row is invalid.
             for s = ["", missing, "[1 2]", "1 2", "(1", "2)", "(1,,2)", ...

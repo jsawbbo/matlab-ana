@@ -17,6 +17,15 @@ classdef testquantity < matlab.unittest.TestCase
             import ana.units.quantity
             cases = {
                 "1.5cm", 1.5, "cm"
+                "(0.1 1.0 2.0) cm", [0.1 1 2], "cm"
+                "(0.1; 1.0; 2.0) cm", [0.1;1;2], "cm"
+                "(1, 2; 3 4) mm", [1 2;3 4], "mm"
+                "(-1e-3 +2E3 .5) V", [-1e-3 2e3 .5], "V"
+                "(NaN)", NaN, ""
+                "(NaN Inf -Inf)", [NaN Inf -Inf], ""
+                "() m", [], "m"
+                "(1e8 2×10⁻³; -3 × 10⁺², .4) m", [1e8 2e-3;-300 .4], "m"
+                "(1 2) (m/s)", [1 2], "m*s^-1"
                 "[0.1 1.0 2.0] cm", [0.1 1 2], "cm"
                 "[0.1; 1.0; 2.0] cm", [0.1;1;2], "cm"
                 "[1, 2; 3 4] mm", [1 2;3 4], "mm"
@@ -39,9 +48,9 @@ classdef testquantity < matlab.unittest.TestCase
             %FORMATTING   Preserve array shape and double precision in text.
             import ana.units.quantity
             q = quantity([1 2;3 4],"mm");
-            tc.verifyEqual(string(q,Style="ASCII"),"[1 2; 3 4] mm");
+            tc.verifyEqual(string(q,Style="ASCII"),"(1 2; 3 4) mm");
             tc.verifyEqual(string(q,Style="Unicode"), ...
-                "[1 2; 3 4]" + string(char(8239)) + "mm");
+                "(1 2; 3 4)" + string(char(8239)) + "mm");
             for value = {pi,[pi eps realmin realmax],[1;2],[],[NaN Inf -Inf]}
                 q = quantity(value{1},"m/s");
                 for style = ["ASCII","Unicode"]
@@ -56,7 +65,10 @@ classdef testquantity < matlab.unittest.TestCase
             %INVALID   Reject malformed arrays and executable expressions.
             import ana.units.quantity
             for str = ["","[1 2","[1;2 3]","[1,,2]","[1;]", ...
-                    "[1+2] m","[1:3] m","[sin(1)] m","[1 2] bogus"]
+                    "[1+2] m","[1:3] m","[sin(1)] m","[1 2] bogus", ...
+                    "(1 2","(1;2 3)","(1,,2)","(1;)","(1 2]", ...
+                    "(1+2) m","(1:3) m","(sin(1)) m","(1 2) bogus", ...
+                    "(1²) m","(1×10⁸2) m","(1×10⁸⁻²) m","(1e2×10⁸) m"]
                 tc.verifyError(@() quantity(str),"ANA:Units:InvalidSyntax");
             end
         end
@@ -78,6 +90,9 @@ classdef testquantity < matlab.unittest.TestCase
                 "-1.25 × 10⁻⁶m",-1.25,-6,"m"
                 ".5×10⁺²",.5,2,""
                 "1×10⁰ m²",1,0,"m^2"
+                "(1 2; 3 4)×10⁻⁹ m",[1 2;3 4],-9,"m"
+                "(1e2 2×10⁻³)e8 m",[100 .002],8,"m"
+                "()e-3 m",[],-3,"m"
                 "[1 2; 3 4]×10⁻⁹ m",[1 2;3 4],-9,"m"
                 "[1e2 2×10⁻³]e8 m",[100 .002],8,"m"
                 "[]e-3 m",[],-3,"m"
@@ -104,7 +119,7 @@ classdef testquantity < matlab.unittest.TestCase
             tc.verifyEqual(string(q,Style="Unicode"),"1.5×10⁸" + string(char(8239)) + "m");
             tc.verifyEqual(string(q,Style="HTML"),"1.5×10<sup>8</sup>" + string(char(8239)) + "m");
             q = quantity([1 2],"m",Exponent=-9);
-            tc.verifyEqual(string(q,Style="ASCII"),"[1 2]e-9 m");
+            tc.verifyEqual(string(q,Style="ASCII"),"(1 2)e-9 m");
             for val = {1.5,1e-20,realmin,realmax,NaN,Inf,-Inf,[],[1e-20 1e20]}
                 for exponent = [-9 0 8]
                     q = quantity(val{1},"m",Exponent=exponent);
