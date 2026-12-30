@@ -15,11 +15,13 @@ function [valid, reason] = validate(value, type, rules)
     %           <validation rules>
     % 
     % The validation rules depend on type:
+    % - logical
+    %
+    %           shape: <matrix-shape>
     %
     % - integral,numeric:
     %
-    %   FIXME
-    %
+    %           shape: <matrix-shape>
     %           limits:
     %               min: <minimum-value>
     %               max: <maximum-value>
@@ -27,12 +29,12 @@ function [valid, reason] = validate(value, type, rules)
     %
     % - string
     %
+    %   TBD
     %
     % - quantity
     %
-    %   
+    %           shape: <matrix-shape>
     %           unit: <unit-of-the-quantity> 
-    %
     %
     % - category:
     %
@@ -49,7 +51,22 @@ function [valid, reason] = validate(value, type, rules)
     end
 
     switch (type)
+        case "logical"
+            if isfield(rules,"shape")
+                [valid,reason] = checkshape(value,rules.shape);
+                if ~valid
+                    return
+                end
+            end
+
         case {"integral","numeric"}
+            if isfield(rules,"shape")
+                [valid,reason] = checkshape(value,rules.shape);
+                if ~valid
+                    return
+                end
+            end
+
             if isfield(rules, "limits")
                 if isfield(rules.limits, "min") && any(value < rules.limits.min, "all")
                     valid = false;
@@ -59,6 +76,23 @@ function [valid, reason] = validate(value, type, rules)
                 if isfield(rules.limits, "max") && any(value > rules.limits.max, "all")
                     valid = false;
                     reason = "Value exceeds the maximum.";
+                    return
+                end
+            end
+
+        case "string"
+
+        case "quantity"
+            if isfield(rules,"unit")
+                valid = (value.Unit.basis() == ana.units.unit(rules.unit).basis());
+                if ~valid
+                    reason = sprintf("Unit '%s' does not match '%s'.", string(value.Unit), rules.unit);
+                    return
+                end
+            end
+            if isfield(rules,"shape")
+                [valid,reason] = checkshape(value,rules.shape);
+                if ~valid
                     return
                 end
             end
@@ -78,4 +112,9 @@ function [valid, reason] = validate(value, type, rules)
         otherwise
             % ignored
     end
+end
+
+function [valid,reason] = checkshape(value,shape)
+    valid = true; %FIXME
+    reason = [];
 end

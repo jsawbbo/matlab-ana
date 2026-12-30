@@ -35,7 +35,7 @@ classdef leaf < ana.config.node.base
                 value = obj.PrivateData_;
             end
 
-            s = ana.file.yaml.dump(value);
+            s = ana.file.yaml.dump(value,Style="auto");
             if startsWith(s,["|",">"])
                 % SnakeYAML already indents the block body one level.
                 % Preserve its whitespace, including trailing line breaks.

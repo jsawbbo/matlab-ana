@@ -448,7 +448,7 @@ classdef quantity
             else
                 rows = strings(size(value,1),1);
                 for k = 1:size(value,1)
-                    rows(k) = strjoin(compose("%.17g",value(k,:))," ");
+                    rows(k) = strjoin(compose("%.17g",value(k,:)),", ");
                 end
                 res = "(" + strjoin(rows,"; ") + ")";
             end
