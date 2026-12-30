@@ -233,6 +233,88 @@ classdef testleaf < matlab.unittest.TestCase
             testCase.verifyEqual(node.get(), [2 4]);
         end
 
+        function scalarShapeAppliesToNumericLikeTypes(testCase)
+            for entry = {"numeric",3,[3 4]; ...
+                         "integral",int32(3),int32([3 4]); ...
+                         "logical",true,[true false]}'
+                sch = struct('type',entry{1}, ...
+                    'meta',struct('rules',struct('shape','scalar')));
+                node = ana.config.node.leaf(entry{2}, Scheme=sch);
+                testCase.verifyTrue(node.validate(entry{2}));
+                testCase.verifyFalse(node.validate(entry{3}));
+            end
+        end
+
+        function vectorShapeIgnoresOrientation(testCase)
+            sch = struct('type','numeric', ...
+                'meta',struct('rules',struct('shape',3)));
+            node = ana.config.node.leaf([1 2 3], Scheme=sch);
+            testCase.verifyTrue(node.validate([1;2;3]));
+            testCase.verifyFalse(node.validate([1 2]));
+            testCase.verifyFalse(node.validate(ones(3,3)));
+        end
+
+        function matrixShapeChecksBothExtents(testCase)
+            sch = struct('type','numeric', ...
+                'meta',struct('rules',struct('shape',[2 3])));
+            node = ana.config.node.leaf(ones(2,3), Scheme=sch);
+            testCase.verifyFalse(node.validate(ones(3,2)));
+            testCase.verifyFalse(node.validate(ones(2,3,2)));
+            testCase.verifyTrue(node.validate(zeros(2,3)));
+        end
+
+        function wildcardShapeExtents(testCase)
+            rules = ana.file.yaml.parse("shape: [3]");
+            testCase.verifyTrue(ana.config.node.validate([1;2;3],"numeric",rules));
+            testCase.verifyFalse(ana.config.node.validate([1 2],"numeric",rules));
+            rules = ana.file.yaml.parse("shape: [2, null]");
+            testCase.verifyTrue(ana.config.node.validate(ones(2,4),"numeric",rules));
+            testCase.verifyTrue(ana.config.node.validate(ones(2,1),"numeric",rules));
+            testCase.verifyFalse(ana.config.node.validate(ones(3,4),"numeric",rules));
+            rules = ana.file.yaml.parse("shape: [null]");
+            testCase.verifyTrue(ana.config.node.validate([1 2 3],"numeric",rules));
+            testCase.verifyFalse(ana.config.node.validate(eye(2),"numeric",rules));
+        end
+
+        function malformedShapeRules(testCase)
+            for shape = {"unknown", [], -1, 1.5, Inf, [1 2 3], {2,"?"}}
+                rules = struct();
+                rules.shape = shape{1};
+                [valid,reason] = ana.config.node.validate(1,"numeric",rules);
+                testCase.verifyFalse(valid);
+                testCase.verifyNotEmpty(reason);
+            end
+        end
+
+        function quantityShapeAndUnitAreIndependent(testCase)
+            sch = struct('type','quantity', ...
+                'meta',struct('rules',struct('shape',[2 2],'unit','m')));
+            node = ana.config.node.leaf(ana.units.quantity(ones(2,2),"mm"), Scheme=sch);
+            testCase.verifyTrue(node.validate(ana.units.quantity(ones(2,2),"cm")));
+            testCase.verifyFalse(node.validate(ana.units.quantity(ones(2,1),"m")));
+            testCase.verifyFalse(node.validate(ana.units.quantity(ones(2,2),"s")));
+            stored = node.get();
+            testCase.verifyTrue(stored.Unit == ana.units.unit("mm"));
+        end
+
+        function emptyQuantityHasShape(testCase)
+            value = ana.units.quantity([],"m");
+            testCase.verifyTrue(ana.config.node.validate(value,"quantity",struct('shape',0)));
+            testCase.verifyFalse(ana.config.node.validate(value,"quantity",struct('shape','scalar')));
+        end
+
+        function requiredShapeAllowsUnsetLeaf(testCase)
+            sch = struct('type','quantity', ...
+                'meta',struct('rules',struct('shape','scalar','unit','m','required',true)));
+            node = ana.config.node.leaf([], Scheme=sch);
+            testCase.verifyTrue(node.validate([]));
+            testCase.verifyFalse(node.iscomplete());
+            node.set("1 mm");
+            testCase.verifyTrue(node.iscomplete());
+            node.set([]);
+            testCase.verifyFalse(node.iscomplete());
+        end
+
         function categorySchemeAcceptsListedValues(testCase)
             sch = testleaf.categoryScheme();
             node = ana.config.node.leaf("local", Scheme=sch);

@@ -7,6 +7,9 @@
 %   table      - An ordered sequence of dictionary nodes (records).
 %   catalog    - A string-keyed mapping of records.
 %
+% Validation
+%   validate   - Evaluate type-dependent scheme rules.
+%
 % Abstract base classes
 %   base       - Common interface of configuration nodes.
 %   sequence   - Common implementation of sequential container nodes.
@@ -61,6 +64,10 @@
 %
 % Validation and completeness are distinct: a node may accept valid
 % values and still lack required configuration entries.
+% Shape rules constrain scalar, vector or matrix values of logical,
+% integral, numeric and quantity leaves. A quantity's shape refers to
+% its numerical contents; its unit rule checks dimensional equivalence.
+% See scheme/README.md and ana.config.node.validate.
 %
 % Indexing and assignment
 % =======================

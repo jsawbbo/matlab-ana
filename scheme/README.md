@@ -38,10 +38,9 @@ imply placement. Matching the index to the scheme identity is recommended,
 not required. Type schemes do not participate in the navigation hierarchy.
 
 The physical configuration filename is a third, independent concept.
-Use `ana.config.scheme.load(identity)` to load a definition and
-`[tf, identity] = ana.config.scheme.has(index)` to resolve a navigation index.
-`ana.config.scheme.scan()` generates the internal scheme catalog
-(`internal/schemes.yml`) and hierarchical index (`internal/index.yml`).
+The internal scheme catalog (`internal/schemes.yml`) and hierarchical index
+(`internal/index.yml`) link scheme identities to their definitions and navigation
+indices. See `ana.config.scheme`.
 
 It is followed by the body that depends on the kind of the scheme, which is either a
 1. ``configuration scheme`` - defining a persistent configuration based on a particular structure,
@@ -92,7 +91,7 @@ contains the ``config`` entry:
         <content-definition>
 
 The ``config.file`` entry sets the filename. By default it is created from the declared index under the default
-configuration save path (see ``ana.os.paths()``). Project configurations may instead use a settings path within
+configuration save path (see ``ana.os.paths``). Project configurations may instead use a settings path within
 the project tree, for example "{project}/settings/config.yml".
 
 The optional `config.ui` names a configuration page component, for example
@@ -112,13 +111,13 @@ must match the scheme definition. Configuration values appear directly at the
 top level, without a wrapper named after the navigation key. The header keys
 `scheme` and `version` are reserved in configuration schemes.
 
-Open a configuration by scheme identity using `ana.config.file(identity)` or
-`ana.config.file(Scheme=identity)`. Alternatively, `ana.config.file(File=filename)`
-discovers the scheme from the header, if present, or opens an untyped mapping.
-Direct file discovery creates an independent object, even for an indexed scheme.
-An explicit File and Scheme combination is permitted only for a scheme without
-a declared index. Anonymous mappings without a scheme header are stored directly.
-Use `save()` to write the file and `dump()` to serialize only its contents.
+A configuration can be identified by its scheme identity or physical filename.
+When identified by filename, the scheme is determined from the header, if present;
+otherwise the file represents an untyped mapping. Direct file discovery creates an
+independent configuration, even for an indexed scheme. An explicit combination of
+filename and scheme is permitted only for a scheme without a declared index.
+Anonymous mappings without a scheme header are stored directly.
+See `ana.config.file`.
 
 ### Node format
 
@@ -161,8 +160,7 @@ For leaf nodes, the ``type`` field specifies the value type directly.
 
 In the absence of a scheme or an explicitly declared type, leaves may hold any supported
 configuration value, and the value type may change upon assignment. Lists likewise
-default to an unrestricted element type (``*``). A type can be specified programmatically
-using the ``Type`` constructor option; an associated scheme takes precedence.
+default to an unrestricted element type (``*``). An associated scheme takes precedence over a programmatically declared type.
 The declared type is a constraint on the contents, independent of the current value,
 and is retained when the contents are cleared or reset.
 
@@ -209,10 +207,8 @@ are not supported as list entries. The values of the leaves may themselves be ar
 where permitted by their value type.
 
 Unlike an array-valued leaf, a list allows its individual entries to be accessed,
-assigned and removed independently. When assigning list contents programmatically,
-a numeric, logical or string vector represents a sequence of individual values.
-A cell array can also be used and permits array-valued entries, e.g.
-``{[1,2], [3,4]}``.
+assigned and removed independently. See `ana.config.node.list` for the
+programmatic representation of lists.
 
 For example, a list of file extensions may be defined as:
 
@@ -249,33 +245,39 @@ Supported leaf types include:
 - **datetime** (see ``ana.type.datetime``),
 - **path** (see ``ana.fs.path``),
 - **url** (see ``ana.type.url``),
-- **urn** (see ``ana.type.urn``), and
-- **uuid** (see ``ana.type.uuid``).
+- **urn** (``ana.type.urn``),
+- **uuid** (``ana.type.uuid``),
+- **unit** (a physical unit, see ``ana.units.unit``), and
+- **quantity** (a scalar, vector or matrix of numerical values with a common unit,
+  see ``ana.units.quantity``).
 
 See ``ana.config.typeid`` for the identification of MATLAB value types.
 In particular, MATLAB integer classes are distinguished from other numeric classes.
 
-For declared types ``datetime``, ``path``, ``url``, ``urn`` and ``uuid``, validation
-normalizes compatible external representations to the corresponding MATLAB classes.
-This applies to individual leaves and entries of typed lists, including leaves in
-table records. The third output of ``validate()`` is the normalized value;
-``set()`` stores that value and ``get()`` returns it. Validation alone does not
-modify the node. Object-valued leaves are serialized as text in YAML.
-An unset value (``[]``) is not converted into a typed value, in particular not
-into a Nil UUID.
+For declared types ``datetime``, ``path``, ``url``, ``urn``, ``uuid``
+and ``quantity``, compatible textual representations are interpreted according
+to the declared type. This applies to individual leaves and entries of typed lists,
+including leaves in table records. Object-valued leaves are serialized as text in
+YAML. Without a declared type, text is not automatically interpreted as a typed
+value. A null value denotes unset contents and is not converted into a typed value,
+in particular not into a Nil UUID. See ``ana.config.node.leaf``.
 
-Only numeric, integral and logical values may be array-valued. Other types represent
-single values. A leaf need not be a MATLAB scalar: a numeric vector or matrix may
-represent a single meaningful configuration value, such as image dimensions or
-a transformation matrix.
+Numeric, integral, logical and quantity values may be array-valued. A vector
+or matrix may represent a single meaningful configuration value, such as image
+dimensions or a transformation matrix. A quantity has one shared unit and
+base-10 exponent for its numerical contents.
 
 For example, the following configuration entry may be represented by a numeric leaf:
 
     transform:
-    -   -   1.0
-        -   0.0
-    -   -   0.0
-        -   1.0
+    - [1.0, 0.0]
+    - [0.0, 1.0]
+
+Array-valued quantities use parentheses, commas between values in a row,
+and semicolons between rows, so that they remain single YAML scalars:
+
+    pixelpitch: (3.0, 3.0) um
+    displacement: (1.0, 2.0; 3.0, 4.0) mm
 
 The YAML parser (``ana.file.yaml.parse``) already consolidates suitable numeric
 sequences into MATLAB arrays or matrices. Consequently, a YAML sequence does not
@@ -284,13 +286,10 @@ interpretation where the serialized representation alone is ambiguous.
 
 #### Assignment and empty contents
 
-The programmatic configuration API distinguishes between three operations:
-
-- ``set()`` assigns contents, subject to the constraints of the receiving node.
-- ``clear()`` removes contents without restoring defaults. For container nodes,
-  individual entries may also be removed.
-- ``reset()`` restores contents according to the associated scheme. Without a
-  scheme, it is equivalent to ``clear()``.
+Assignment is subject to the constraints of the receiving node. Removing contents
+does not restore defaults, whereas restoring the initial contents uses the defaults
+defined by the scheme, if any. Container nodes also allow individual entries to be
+removed. See ``ana.config.node`` for the programmatic interface.
 
 Assignment to an existing dictionary key does not change the kind of its subordinate
 node. Validation of the key is the responsibility of the dictionary; validation
@@ -306,15 +305,15 @@ YAML distinguishes between null values, empty mappings and empty sequences:
     emptydict: {}
     emptylist: []
 
-A null value (also written as ``null``) is represented by ``[]`` in MATLAB.
-For a dictionary or list, ``set([])`` is interpreted as the absence of an assignment
-and leaves the current contents unchanged. This allows an empty entry in a handwritten
-configuration file to be accepted without explicitly replacing the contents of an
-already constructed node.
+A null value (also written as ``null``) denotes unset contents in a leaf.
+For a dictionary or list, it is interpreted as the absence of an assignment
+and leaves the current contents unchanged. This allows an empty entry in a
+handwritten configuration file to be accepted without explicitly replacing
+the contents of an already constructed node.
 
-By contrast, assigning an empty mapping (``struct()`` or an empty ``ana.type.dict``)
-or an empty sequence (``{}`` in MATLAB) replaces the corresponding contents with an
-empty collection. Empty values assigned to leaves are subject to validation.
+By contrast, an explicit empty mapping or empty sequence replaces the
+corresponding contents with an empty collection. Empty values assigned to
+leaves are subject to validation.
 
 When serializing empty containers, use an explicit YAML empty mapping (``{}``) or
 empty sequence (``[]``) rather than a null value, so that their kind is not lost
@@ -367,7 +366,7 @@ or
 The absence of a default definition is distinct from an explicitly defined empty
 default or a dynamic default that evaluates to an empty value. A defined default
 is an assignment and must satisfy the applicable validation rules. In the absence
-of a default, a leaf is cleared on reset.
+of a default, restoration of the initial contents leaves a leaf unset.
 
 TODO:
 - Distinguish an absent default from an empty default in the programmatic scheme
@@ -430,15 +429,15 @@ The general format for validation rules is:
 
 The ``required`` entry is optional and ``false`` by default.
 
-Validation and completeness are distinct concepts. ``validate()`` checks a prospective
-assignment without modifying the node; ``iscomplete()`` checks whether the required
-contents are present according to the associated scheme. A node without a scheme
-has no scheme-defined requirements of its own. For container nodes, completeness
-also depends on the subordinate nodes.
+**Validation** determines whether a value satisfies the applicable type and value
+constraints. **Completeness** determines whether all required contents are present.
+A node without a scheme has no scheme-defined requirements of its own. For
+container nodes, completeness also depends on the subordinate nodes.
 
-For a required leaf, the unset value ``[]`` indicates missing contents. Other empty
-values, such as an empty string, are not considered missing merely because they are
-empty; their admissibility is governed by the validation rules.
+For a required leaf, an unset value (YAML null, represented by ``[]`` in MATLAB)
+indicates missing contents. Other empty values, such as an empty string, are not
+considered missing merely because they are empty; their admissibility is governed
+by the validation rules.
 
 A required list must contain at least one entry. Individual entries may have their
 own requirements as specified in the element definition.
@@ -450,7 +449,74 @@ TODO:
 - Include required but absent scheme-defined dictionary entries in completeness
   checking.
 
-For type-dependent rules, see ``ana.config.node.validate`` for further information.
+##### Shape
+
+The optional ``shape`` rule is supported by logical, integral, numeric and quantity
+leaves. It constrains the shape of the numerical or logical contents independently
+of their values. If omitted, no shape constraint applies.
+
+| Rule | Accepted shape |
+| --- | --- |
+| `shape: scalar` | A single value |
+| `shape: [3]` | A vector of three values |
+| `shape: [2, 3]` | A matrix with two rows and three columns |
+| `shape: [null]` | A vector of arbitrary length |
+| `shape: [2, null]` | A matrix with two rows and an arbitrary number of columns |
+
+An extent is a nonnegative integer or ``null`` (unrestricted). One extent describes
+a vector independently of its row or column orientation in MATLAB. Two extents
+describe a matrix in YAML nesting order: the first is the number of outer entries
+(rows), the second is the number of values within each entry (columns). A scalar
+also satisfies a one-element vector constraint in MATLAB. Shape rules do not
+transpose or reshape supplied values.
+
+For quantities, the rule applies to the numerical contents, not the unit or the
+common base-10 exponent. For example:
+
+    -   key: pixelpitch
+        type: quantity
+        meta:
+            label: Pixel pitch
+            rules:
+                shape: [2]
+                unit: m
+                required: true
+
+The configuration value ``(3.0, 3.0) um`` satisfies both shape and unit constraints.
+Unset numeric-like leaves are permitted independently of their shape or unit
+constraints; the ``required`` rule governs their completeness.
+
+##### Numerical limits
+
+Integral and numeric leaves may specify inclusive bounds on all elements:
+
+    rules:
+        limits:
+            min: 0
+            max: 1
+
+Either bound may be omitted. This rule does not currently apply to quantities.
+
+##### Unit
+
+A quantity may specify a reference unit under ``rules.unit``. The supplied unit
+must be dimensionally equivalent to that reference unit. Prefixes and scaling
+factors do not affect this test; the rule does not require the same kind of
+quantity or the same unit representation and does not convert the supplied value.
+For example, ``mm`` satisfies a rule specifying ``m``, while ``s`` does not.
+
+##### Category
+
+A category restricts contents to a predefined set of textual values. The rules
+are a sequence of values with optional presentation labels:
+
+    rules:
+    -   value: local
+        label: Local
+    -   value: network
+        label: Network
+
+See ``ana.config.node.validate`` for implementation details.
 
 #### Visibility
 

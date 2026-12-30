@@ -15,6 +15,8 @@ function id = typeid(value)
     %       urn         ana.type.urn instances.
     %       datetime    MATLAB datetime and ana.type.datetime instances.
     %       uuid        ana.type.uuid instances.
+    %       unit        ana.units.unit instances.
+    %       quantity    ana.units.quantity instances.
     %       *           Empty numeric arrays (unspecified type).
     %
     %   Returns an empty array ([]) if the value is of an unsupported type.
