@@ -21,7 +21,7 @@ function html = markdown(text, options)
     %   h.HTMLSource = ana.ui.markdown("Hello **world**!",Target=h);
     %   h.HTMLSource = ana.ui.markdown(text,CSS=["base.css","theme.css"]);
     %
-    % See also: uihtml, ana.external, webread
+    % See also: uihtml, ana.file.markdown.html, webread
 
     arguments
         text (1,1) string
@@ -29,14 +29,7 @@ function html = markdown(text, options)
         options.Target matlab.ui.control.HTML {mustBeScalarOrEmpty} = matlab.ui.control.HTML.empty
     end
 
-    persistent parser renderer
-    if isempty(parser)
-        ana.external("commonmark");
-        parser = org.commonmark.parser.Parser.builder().build();
-        renderer = org.commonmark.renderer.html.HtmlRenderer.builder().build();
-    end
-
-    body = string(renderer.render(parser.parse(char(text))));
+    body = ana.file.markdown.html(text);
     html = "<head>" + stylesheets(options.CSS) + ...
         "</head><body>" + body + "</body></html>";
     h = options.Target;

@@ -12,6 +12,9 @@
 %   svg      - Extract layers from SVG files.
 %   xml      - Read XML documents into MATLAB structures.
 %
+% Rendering
+%   markdown - Convert Markdown to HTML fragments or plain text.
+%
 % Naming conventions
 %   load     - Read and decode file contents.
 %   save     - Encode and write file contents.
@@ -28,4 +31,4 @@
 % ana.file.yaml.parse(text) parses a string.
 %
 % See also ana.file.ini.load, ana.file.yaml.load, ana.file.svg.load,
-%          ana.file.xml.load
+%          ana.file.xml.load, ana.file.markdown.html, ana.file.markdown.text
