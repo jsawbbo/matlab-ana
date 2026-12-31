@@ -18,7 +18,7 @@ function external(what)
     end
 
     if isempty(what)
-        known = ["snakeyaml"];
+        known = ["snakeyaml","commonmark"];
         for dep = known
             ana.external(dep)
         end
@@ -28,6 +28,11 @@ function external(what)
                 snakeyaml = fullfile(externaldir, 'snakeyaml-1.30.jar');
                 if ~ismember(snakeyaml, javaclasspath('-dynamic'))
                     javaaddpath(snakeyaml);
+                end
+            case "commonmark"
+                commonmark = fullfile(externaldir, 'commonmark-0.33.0.jar');
+                if ~ismember(commonmark, javaclasspath('-dynamic'))
+                    javaaddpath(commonmark);
                 end
         end
     end
