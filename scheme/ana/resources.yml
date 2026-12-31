@@ -5,8 +5,20 @@ index: /ana/resources
 type: dict
 meta:
     label: Resources
-    description: >
-        Settings for resource management.
+    brief: Configure the resource databases used to store and find reusable scientific resources.
+    detail: >-
+        A resource is a persistent object that can be referenced by experiments
+        and analysis workflows, such as a calibration, a device description,
+        or information about people and their roles. Storing these descriptions
+        separately from experimental data allows them to be reused across projects.
+
+
+        Resource database locations may be personal, shared within a group, or
+        supplied by another project or organization. The configuration identifies
+        their sources; local availability and synchronization are separate concerns.
+
+
+        Resource discovery and synchronization are under development.
 config:
     ui: ana.config.component.resources
     file: "{config}/resources/config.yml"
@@ -15,34 +27,65 @@ content:
     type: dict
     meta:
         label: Primary database
-        description: >
-            This is the primary resources database.
+        brief: The main resource database for the user or research group.
+        detail: >-
+            Choose the repository in which you intend to maintain your own or
+            your group's shared resource definitions. The database may be kept
+            in a local directory, a directory synchronized by an external
+            service, or a Git repository.
+
+
+            For purely personal use, the configuration editor offers a local
+            option that places the database under ANA's configuration directory.
     content:
     -   key: location
         type: url
         meta:
             label: Location
-            description: >
-                The primary database can be a local directory (e.g. a Seafile path) or a 
-                URL of a github repository. It contains the users or the groups resource
-                data base of roles, users, devices etc.
+            brief: Filesystem path or repository URL of the primary resource database.
+            detail: |-
+                For a directory, select a folder or enter its path. For a Git
+                repository, enter its remote URL, for example:
+
+                - `https://github.com/organization/resources.git`
+                - `git@github.com:organization/resources.git`
+
+                SCP-style Git addresses are represented internally as SSH URLs.
+                For the second example, the canonical representation is
+                `ssh://git@github.com/organization/resources.git`.
+
+                Entering a location does not itself make the database available.
+                The database must also be set up locally.
 -   key: supplemental
     type: table
     meta:
         label: Supplemental databases
-        description: >
-            List of supplemental resource databases.
+        brief: Additional resource databases to be considered when finding resources.
+        detail: >-
+            Supplemental databases are intended to make resources maintained
+            elsewhere available without merging their definitions into the
+            primary database. For example, another laboratory may publish
+            shared device specifications and calibrations.
+
+
+            A database can remain configured while being excluded from resource
+            discovery. The table records the configured sources, not their local
+            availability.
     content:
     -   key: enabled
         type: logical
         meta:
             label: Enabled
-            description: >
-                The supplemental database can be disabled when needed without removing the location.
+            brief: Include this database in resource discovery.
+            detail: >-
+                Disabling an entry is intended to exclude the database from
+                discovery without removing its configured location.
     -   key: location
         type: url
         meta:
             label: Location
-            description: >
-                As with the primary database, this can be file-system path or a URL of a github repository.
-
+            brief: Filesystem path or repository URL of the supplemental resource database.
+            detail: >-
+                The location uses the same conventions as the primary database.
+                It identifies the source, which may differ from the directory
+                in which ANA accesses its local contents.

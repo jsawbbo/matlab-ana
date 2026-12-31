@@ -4,23 +4,23 @@ version: "1.0"
 type: category
 meta:
     label: Filesystem category
-    description: >
-        Local storage means storage that is permanently connected to the computing device.
-    
+    brief: Classifies storage by how it is connected to and accessed from the host.
+    detail: |-
+        - **Local:** Storage permanently connected to the host, such as an internal
+          SSD or hard disk.
+        - **Network:** Storage accessible through the host's filesystem over a
+          network, such as a mounted NFS or SMB share or a mapped network drive.
+        - **External:** Removable storage, such as USB drives or SD cards.
+          Use a consistent mount point or drive letter so that ANA can recognize
+          the location when it is reconnected.
+        - **Remote:** A remote resource, such as cloud storage, that is not
+          necessarily exposed through the host's filesystem.
 
-        Network storage refers to mounted data volumes permanently attached (such as mapped 
-        network drives, NFS, etc.).
-    
+        The category describes the expected access and availability of a location.
+        Selecting a category does not mount a volume, establish a network connection,
+        or enable a remote access protocol.
 
-        External storage refers to removable media, such has USB hard disks, SD cards, etc.
-        (mind that this requires a consistent mount point [Linux/Unix] or drive letter 
-        [Windows]).
-    
-
-        Remote storage may refer to any remotely accessible source, which is supported by ANA.
-    
-
-        See: ana.fs.category
+        See also: `ana.fs.category`.
     rules:
     -   value: "local"
         label: "Local"

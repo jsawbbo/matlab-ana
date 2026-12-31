@@ -4,9 +4,17 @@ version: "1.0"
 index: /ana/resources/role
 type: dict
 meta:
-    label: Resources
-    description: >
-        Settings for resource management.
+    label: Roles
+    brief: Definitions of roles used to describe responsibilities or contributions in scientific work.
+    detail: >-
+        A role describes a person's function or responsibility in a given
+        context, rather than identifying a particular person. Reusable role
+        definitions are intended to support consistent descriptions across
+        projects.
+
+
+        This scheme is a placeholder; the structure of role definitions
+        has not yet been specified.
 config:
     ui: ana.config.component.resources
     file: "{resources}/role/config.yml"

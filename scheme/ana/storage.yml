@@ -5,8 +5,17 @@ index: /ana/storage
 type: dict
 meta:
     label: Storage
-    description: >
-        Data storage locations.
+    brief: Configure data search paths, temporary storage, and the local file cache.
+    detail: >-
+        ANA uses logical filesystem aliases to help keep scientific data
+        references independent of the computer on which the data are accessed.
+        The configured storage locations describe how to find the data in
+        the current environment, rather than imposing a directory layout.
+
+
+        Scratch storage and the cache serve different purposes: scratch space
+        holds temporary working data, whereas the cache is intended to hold
+        local copies of data for subsequent access.
 config:
     ui: ana.config.component.storage
     file: "{config}/storage.yml"
@@ -16,22 +25,23 @@ content:
     type: table
     meta:
         label: Search paths
-        description: >
-            File storage search path.
-
-
-            Depending on the computing environment, files may be stored in locations with
-            a different root (for example when moving from a Microsoft Windows to a
-            Linux workstation). This allows files to be represented as, for example
-
+        brief: Ordered list of filesystem roots used to resolve the storage alias.
+        detail: |-
+            The search path defines the candidate locations for the `{storage}`
+            alias. For example, a dataset may be referenced as
 
                 {storage}/rawdata/datafile-01.data
 
+            regardless of whether its root directory is on an internal disk,
+            a network share, or removable media. The same reference can be used
+            on Windows and Linux even if the configured roots differ.
 
-            so that configuration files do not need to be edited for different environments.
+            ANA checks candidate locations in the specified order and returns
+            the first existing match. Place preferred locations before alternatives.
+            The same relative path may exist at more than one root; search order
+            determines which copy is found, not which copy is newest.
 
-
-            See 'ana.fs.alias' for further information.
+            See also: `ana.fs.alias` and `ana.fs.path.resolve`.
         rules:
             required: true
     content:
@@ -39,24 +49,39 @@ content:
         type: path
         meta:
             label: Location
-            description: >
-                Local path or remote URL.
+            brief: Filesystem directory to search for paths beginning with the storage alias.
+            detail: |-
+                Use a directory that is accessible through the host's filesystem,
+                for example:
 
+                - Linux or Unix path: `/data/experiments`
+                - Windows path: `D:\data\experiments`
+                - UNC network share: `\\server\share` or `//server/share`
 
-                Supported schemes:
-                - file system path (/path/to/data, C:\path\to\data, or file:/path/to/data)
-                - UNC paths (\\server\share or //server/share)
-                - URLs (e.g. https://server/path)
+                Paths may also begin with an ANA alias. ANA stores paths in a
+                canonical form with forward slashes.
+
+                A web address such as an HTTPS URL is not a filesystem path.
+                Remote storage must be made accessible through the filesystem
+                before it can be used here.
     -   key: category
         import: /ana/fs/category
         meta:
             label: Storage category
+            brief: Type of storage backing this search path, indicating its expected availability.
 -   key: scratch
     type: path
     meta:
         label: Scratch directory
-        description: >
-            Local, fast storage for temporary data.
+        brief: Directory for temporary working data generated during acquisition or analysis.
+        detail: >-
+            Prefer fast local storage with sufficient free space for temporary
+            files, intermediate results, and other working data. Do not rely on
+            scratch storage for the only copy of an experiment or a final
+            analysis result.
+
+
+            The default is ANA's subdirectory of the system temporary directory.
         default: 
             matlab: >
                 ana.os.paths('tmpdir')
@@ -64,18 +89,25 @@ content:
     type: dict
     meta:
         label: Cache
-        description: >
-            The "cache" is used to store data for offline use. 
+        brief: Settings for local copies of data that may be reused or accessed offline.
+        detail: >-
+            The cache is intended to reduce repeated access to remote, slow,
+            or temporarily unavailable storage. Cached copies do not replace
+            the original scientific data and should not be treated as an archive
+            or backup.
 
 
-            See 'ana.fs.cache' for further information.
+            Cache management is under development. See also: `ana.fs.cache`.
     content:
     -   key: path
         type: path
         meta:
             label: Path
-            description: >
-                Local cache directory.
+            brief: Local directory intended for cached data.
+            detail: >-
+                Choose a directory on storage with sufficient capacity for
+                local copies. The default is ANA's cache directory in the
+                user's operating-system environment.
             default: 
                 matlab: >
                     ana.os.paths('cachedir')
@@ -83,8 +115,11 @@ content:
         type: numeric
         meta:
             label: Size
-            description: >
-                Maximum size of the cache directory (GiB).
+            brief: Intended maximum cache size in gibibytes (GiB).
+            detail: >-
+                One GiB equals 2^30 bytes. This setting specifies a target
+                upper bound for cache storage; enforcement of the limit
+                is not yet implemented.
             default: 256
             rules:
                 limits:

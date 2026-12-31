@@ -5,8 +5,12 @@ index: /project/settings
 type: dict
 meta:
     label: Settings
-    description: >
-        FIXME
+    brief: General settings describing the current project.
+    detail: >-
+        These settings are stored in the project's own configuration file.
+        They describe the project independently of its location on a
+        particular computer and are intended to accompany it when it is
+        shared or relocated.
 config:
     ui: ana.project.ui.settings
     file: "{project}/settings.yml"
@@ -15,3 +19,8 @@ content:
     type: string
     meta:
         label: Project name
+        brief: Human-readable name of the project.
+        detail: >-
+            Use a name that helps collaborators recognize the project.
+            The name is descriptive, not a persistent identifier, and
+            need not match the project directory name.

@@ -3,25 +3,42 @@ version: "1.0"
 
 type: dict
 meta:
-    description: >
-        This declares the structure of the internal resources database configuration. 
-        See usage in ana.resources.setup etal for more information.
+    label: Internal resource configuration
+    brief: Records resource database setup information and local storage locations.
+    detail: >-
+        This internal data structure is intended to be maintained by resource
+        management rather than edited by the user. It distinguishes configured
+        sources from the locations where their contents are available on the
+        current computer.
+
+
+        See also: `ana.resources.setup` (under development).
 content:
 -   key: primary
     type: url
     meta:
-        description: >
-            Currently active primary database.
+        label: Active primary database
+        brief: Source location of the primary database currently selected by resource setup.
+        detail: >-
+            Records the active primary source independently of the location
+            requested in the user configuration. A change to the requested
+            source does not in itself establish local availability.
 -   key: locations
     type: catalog
     meta:
-        description: >
-            List of known resource database locations.
+        label: Database locations
+        brief: Catalog of known resource database locations and their local storage.
+        detail: >-
+            Each named record associates a known database with its local
+            filesystem location. This is setup information, not an inventory
+            of the persistent objects contained in the database.
     content:
     -   key: storage
         type: path
         meta:
-            description: >
-                Local storage location.
-
-
+            label: Local storage
+            brief: Filesystem directory where the database contents are stored locally.
+            detail: >-
+                This can be the original directory of a filesystem-based
+                database or a local copy of one maintained elsewhere.
+                It is a filesystem path, not the remote repository URL.

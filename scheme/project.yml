@@ -4,4 +4,14 @@ version: "1.0"
 index: /project
 meta:
     label: Project
+    brief: Settings associated with the currently selected ANA project.
+    detail: >-
+        Project-specific settings belong to the project rather than to the
+        user's general ANA configuration. The project directory provides the
+        intended root of the `{project}` alias, so data and configuration can
+        be referenced relative to it and remain portable when the project
+        is moved.
+
+
+        Project management is under development.
     available: ana.project.available()

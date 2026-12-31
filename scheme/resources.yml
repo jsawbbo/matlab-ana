@@ -4,4 +4,13 @@ version: "1.0"
 index: /resources
 meta:
     label: Resources
+    brief: Manage the contents of the configured resource databases.
+    detail: >-
+        This branch is intended to provide access to resource definitions,
+        as distinct from the general ANA settings that specify database
+        locations. Resource definitions describe reusable scientific
+        entities independently of any particular experimental dataset.
+
+
+        Resource management is under development.
     available: ana.resources.available()

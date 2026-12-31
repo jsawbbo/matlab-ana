@@ -4,3 +4,8 @@ version: "1.0"
 index: /ana
 meta:
     label: ANA
+    brief: General settings for the ANA toolbox.
+    detail: >-
+        These settings apply to the user's ANA environment, independently of
+        the project currently in use. They include data storage locations,
+        resource database settings, and remembered responses to optional dialogs.
