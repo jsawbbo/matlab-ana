@@ -224,8 +224,9 @@ Configuration is intended to be schema-driven, verifiable and documented.
 
 ## Testing
 
-**Temporary workspace limitation.** MATLAB currently fails to start because of
-licensing errors, so MATLAB tests cannot be run here.
+**Temporary workspace limitation.** MATLAB is installed but currently cannot
+start inside the bubblewrap environment. MATLAB tests cannot run here, but
+the standalone MATLAB Code Analyzer (`mlint`) is available for static checks.
 
 - Inspect existing MATLAB unit tests and follow their organization and style.
 - Add focused regression tests for bug fixes and behavior changes.
