@@ -1,0 +1,12 @@
+scheme: urn:ana:scheme:1.0
+version: "1.0"
+
+index: /ana/resources/role
+type: dict
+meta:
+    label: Resources
+    description: >
+        Settings for resource management.
+config:
+    ui: ana.config.component.resources
+    file: "{resources}/role/config.yml"

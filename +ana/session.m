@@ -16,7 +16,8 @@ classdef (Sealed) session < ana.concept.singleton
     %   alternatively through indexing. Example:
     %
     %       s = ana.session();
-    %       s('MY_VAR') = 'My Value';
+    %       s.set('MY_VAR',"value");
+    %       myvar = s.get('MY_VAR');
     %
     %   Default variables:
     %       s('USER') = getenv('USER');
@@ -111,7 +112,7 @@ classdef (Sealed) session < ana.concept.singleton
                     ana.bootstrap();
                     obj.Config = ana.config.branch("/", Hierarchy=false);
     
-                    % load essential config
+                    % load essential config, setup aliases
                     try
                         storage = ana.config.file("/ana/storage", Hierarchy=false);
     
@@ -130,12 +131,20 @@ classdef (Sealed) session < ana.concept.singleton
                     end
     
                     obj.Aliases.("project") = [];
+                    obj.Aliases.("resources") = [];
                     obj.Aliases.("config") = ana.os.paths('configdir');
                     obj.Aliases.("home") = ana.os.paths('homedir');
     
                     % fill standard variables
                     obj.set("USER", getenv("USER"));
                     obj.set(Interactive=true);
+
+                    % check settings
+                    if isempty(obj.Aliases.storage)
+                        answer = ana.ui.dialog(...
+                            "It appears that ANA is run for the first time.");
+                    end
+
                 catch me
                     ana.log.error("Exception: %!", me)
 

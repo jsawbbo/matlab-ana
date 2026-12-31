@@ -22,6 +22,10 @@ content:
         type: url
         meta:
             label: Location
+            description: >
+                The primary database can be a local directory (e.g. a Seafile path) or a 
+                URL of a github repository. It contains the users or the groups resource
+                data base of roles, users, devices etc.
 -   key: supplemental
     type: table
     meta:
@@ -33,16 +37,12 @@ content:
         type: logical
         meta:
             label: Enabled
+            description: >
+                The supplemental database can be disabled when needed without removing the location.
     -   key: location
         type: url
         meta:
             label: Location
--   key: searchpath
-    type: list
-    meta:
-        label: Searchpath
-        description: >
-            File-system searchpath (auto-generated from primary and supplemental locations).
-    content:
-        type: url
+            description: >
+                As with the primary database, this can be file-system path or a URL of a github repository.
 
