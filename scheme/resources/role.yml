@@ -10,3 +10,4 @@ meta:
 config:
     ui: ana.config.component.resources
     file: "{resources}/role/config.yml"
+content:

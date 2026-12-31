@@ -1,5 +1,6 @@
 function result = html(markdown)
     %ana.file.markdown.html    Render Markdown as an HTML fragment.
+    %
     %   Returns a scalar string without document tags or stylesheets.
     %   Embedded HTML passes through without sanitization.
     %

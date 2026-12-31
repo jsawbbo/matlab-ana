@@ -745,7 +745,7 @@ classdef scheme
         function [lines,follow] = description(obj, indent, options)
             %DESCRIPTION    Generate comment lines from scheme descriptions.
             %
-            % Descriptions should preferably use Markdown.
+            %   Descriptions should preferably use Markdown.
             %
             arguments
                 obj (1,1) ana.config.scheme
@@ -753,7 +753,6 @@ classdef scheme
                 options.Full (1,1) logical = false;
                 options.UseLabel (1,1) logical = false;
             end
-
             assert(~isempty(obj.Scheme));
 
             lines = string([]);
