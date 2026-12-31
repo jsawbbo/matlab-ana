@@ -40,7 +40,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
 
                 % comment
                 if options.Comment && node.hasscheme()
-                    [lines,follow_comments] = node.PrivateScheme_.comment();
+                    [lines,follow_comments] = node.PrivateScheme_.description();
                     for line = lines
                         wr.putln("# %s", line);
                     end

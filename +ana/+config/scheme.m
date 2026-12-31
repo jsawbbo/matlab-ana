@@ -742,13 +742,16 @@ classdef scheme
             end
         end
 
-        function [lines,follow] = comment(obj, indent)
-            %COMMENT    Generate comment lines from scheme descriptions.
+        function [lines,follow] = description(obj, indent, options)
+            %DESCRIPTION    Generate comment lines from scheme descriptions.
+            %
             % Descriptions should preferably use Markdown.
             %
             arguments
                 obj (1,1) ana.config.scheme
                 indent = 0 
+                options.Full (1,1) logical = false;
+                options.UseLabel (1,1) logical = false;
             end
 
             assert(~isempty(obj.Scheme));
@@ -792,18 +795,58 @@ classdef scheme
                             end
 
                             node = ana.config.scheme(obj.Scheme.content{k});
-                            [childLines,~] = node.comment(indent+1);
+                            [childLines,~] = node.description(indent+1,Full=options.Full,UseLabel=options.UseLabel);
                             if ~isempty(childLines)
+                                if options.UseLabel
+                                    label = node.meta.label;
+                                else
+                                    label = string(node.key());
+                                end
+
                                 lines = [lines, ...
-                                    indent_s + string(node.key()) + ":", ...
+                                    indent_s + label + ":", ...
                                     childLines]; %#ok<AGROW>
                             end
                         end
 
-                        follow = false;
+                        follow = options.Full;
+
+                    otherwise
+                        if options.Full && isfield(obj.Scheme,'content')
+                            for k = 1:numel(obj.Scheme.content) % FIXME: duplicated code from above
+                                if k > 1 
+                                    lines = [lines, ""]; %#ok<AGROW>
+                                end
+
+                                node = ana.config.scheme(obj.Scheme.content{k});
+                                [childLines,~] = node.description(indent+1,Full=options.Full,UseLabel=options.UseLabel);
+                                if ~isempty(childLines)
+                                    if options.UseLabel
+                                        label = node.meta.label;
+                                    else
+                                        label = string(node.key());
+                                    end
+
+                                    lines = [lines, ...
+                                        indent_s + label + ":", ...
+                                        childLines]; %#ok<AGROW>
+                                end
+                            end
+                        end
                 end
             end
         end
+
+        function res = help(obj)
+            %HELP       Generate full help text of the scheme.
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
+            res = obj.description(Full = true, UseLabel = true);
+            res = strjoin(res,'\n');
+        end 
     end
 end
 % Copyright (C) 2026-2027 MPI f. Neurobiol. of Behavior — caesar
