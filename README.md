@@ -4,11 +4,13 @@ Analysis tool box for Matlab® with a focus on imaging.
 
 ## License
 
-*matlab-ana* is licensed under GPLv3 or any later version (see accompanying LICENSE) file.
-Additional licenses may apply to bundled, external software and code.
+*matlab-ana* is licensed under the GNU General Public License,
+version 3 or later (see [LICENSE](LICENSE)).
 
-*matlab-ana* ships with external code and libraries with in the ``external`` folder. The 
-respective licenses can be found there.
+Bundled third-party software and artwork remain subject to their
+respective licenses. Copyright and license notices are provided
+alongside the corresponding components and in the
+[external](external) directory.
 
 Development assistance:
 - ChatGPT (OpenAI, GPT-5.5 and later versions)

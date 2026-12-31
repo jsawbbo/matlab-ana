@@ -3,6 +3,7 @@
 % Functions
 %   dialog      - Display an optional dialog and return the response.
 %   icon        - Locate a theme-specific or generic resource icon.
+%   markdown    - Render Markdown as HTML for a uihtml component.
 %
 % Classes
 %   input       - Figure-level mouse and keyboard input dispatcher.
