@@ -8,9 +8,33 @@ classdef testmarkdown < matlab.unittest.TestCase
             tc.verifySize(html, [1 1]);
             tc.verifyEqual(html, ana.ui.markdown(text,CSS=true));
             tc.verifyTrue(contains(html, "font-size: 14px"));
+            tc.verifyTrue(contains(html, "color-scheme: light dark"));
             tc.verifyTrue(contains(html, "<h1>Übersicht</h1>"));
             tc.verifyTrue(contains(html, "<strong>Hello</strong>"));
             tc.verifyTrue(endsWith(html, "</body></html>"));
+        end
+
+        function figureTheme(tc)
+            % Follow both theme transitions while preserving newer content.
+            fig = uifigure(Visible="off",Theme="dark");
+            tc.addTeardown(@delete,fig);
+            h = uihtml(fig);
+            h.HTMLSource = ana.ui.markdown("First",Target=h);
+            tc.verifyTrue(contains(h.HTMLSource, 'color-scheme: dark"'));
+            h.HTMLSource = ana.ui.markdown("**Second**",Target=h);
+            fig.Theme = "light";
+            drawnow
+            tc.verifyTrue(contains(h.HTMLSource, 'color-scheme: light"'));
+            tc.verifyTrue(contains(h.HTMLSource, "<strong>Second</strong>"));
+            fig.Theme = "dark";
+            drawnow
+            tc.verifyTrue(contains(h.HTMLSource, 'color-scheme: dark"'));
+
+            other = ana.ui.markdown("Other",CSS=false);
+            h.HTMLSource = other;
+            fig.Theme = "light";
+            drawnow
+            tc.verifyEqual(string(h.HTMLSource), other);
         end
 
         function noStyle(tc)
