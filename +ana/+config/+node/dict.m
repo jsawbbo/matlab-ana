@@ -40,12 +40,12 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
 
                 % comment
                 if options.Comment && node.hasscheme()
-                    [lines,follow_comments] = node.PrivateScheme_.description();
-                    for line = lines
-                        wr.putln("# %s", line);
-                    end
-                else
-                    follow_comments = options.Comment;
+                    sch = node.getscheme();
+                    recursive = ismember(sch.type(), ["table","catalog"]);
+
+                    sch.describe(wr,Format="text",Recursive=recursive,Prefix="# ");
+
+                    options.Comment = ~recursive;
                 end
 
                 % key
@@ -53,7 +53,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
 
                 % value
                 wr.indent(+1);
-                serialize_(node,wr,Comment=follow_comments);
+                serialize_(node,wr,Comment=options.Comment);
                 wr.indent(-1);
             end
         end

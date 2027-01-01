@@ -41,13 +41,21 @@ classdef file < ana.config.node.dict & ana.config.hierarchy
                 options.Comment (1,1) logical = true
             end
 
-            if ~isempty(obj.PrivateScheme_) && ~isempty(obj.PrivateScheme_.Identity)
+            sch = obj.PrivateScheme_;
+            if ~isempty(sch) && ~isempty(sch.Identity)
                 header = struct(...
-                    scheme = "urn:ana:scheme#" + obj.PrivateScheme_.Identity, ...
-                    version = obj.PrivateScheme_.version);
+                    scheme = "urn:ana:scheme#" + sch.Identity, ...
+                    version = sch.version);
                 wr.put("%s", ana.file.yaml.dump(header,Style="block"));
                 wr.ensureln();
                 wr.put("\n");
+
+                % comment
+                if options.Comment
+                    sch.describe(wr,Format="text",Detail=true,Prefix="# ");
+                    wr.ensureln();
+                end
+
                 if isempty(fieldnames(obj))
                     return
                 end

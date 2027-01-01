@@ -5,7 +5,7 @@ index: /ana/storage
 type: dict
 meta:
     label: Storage
-    brief: Configure data search paths, temporary storage, and the local file cache.
+    brief: Data search paths, temporary storage, and the local file cache.
     detail: >-
         ANA uses logical filesystem aliases to help keep scientific data
         references independent of the computer on which the data are accessed.

@@ -580,12 +580,20 @@ classdef scheme
         function res = isempty(obj)
             %ISEMPTY    Check if scheme is empty.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             res = isempty(obj.Scheme);
         end
 
         function res = version(obj)
             %VERSION    Get scheme version.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             if isempty(obj.Scheme)
                 res = [];
             else
@@ -601,6 +609,10 @@ classdef scheme
         function id = type(obj)
             %TYPE   Get current node type.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             if isempty(obj.Scheme)
                 id = '*';
             else
@@ -611,6 +623,10 @@ classdef scheme
         function res = key(obj)
             %KEY    Get key of current node.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             assert(~isempty(obj.Scheme));
             res = obj.Scheme.key;
         end
@@ -618,6 +634,10 @@ classdef scheme
         function res = meta(obj)
             %META    Get meta table of current node.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             assert(~isempty(obj.Scheme));
             res = obj.Scheme.meta;
         end
@@ -646,6 +666,10 @@ classdef scheme
             % Returns an ana.fs.path instance representing the explicitly
             % declared navigation index, or an empty path if none is defined.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             if isfield(obj.Scheme, 'index')
                 res = ana.fs.path(obj.Scheme.index);
             else
@@ -661,6 +685,10 @@ classdef scheme
             % Future versions may support other execution languages, e.g.
             % system (external executables) or python. These are not supported yet.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             assert(~isempty(obj.Scheme));
             value = [];
             defined = false;
@@ -678,6 +706,10 @@ classdef scheme
         function res = config(obj)
             %CONFIG     Get config (if applicable).
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             assert(~isempty(obj.Scheme));
 
             if isfield(obj.Scheme,'config')
@@ -690,6 +722,10 @@ classdef scheme
         function res = content(obj)
             %CONTENT    Get content (ie. children).
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             assert(~isempty(obj.Scheme));
 
             if ~isfield(obj.Scheme, 'content')
@@ -710,6 +746,10 @@ classdef scheme
         function sch = get(obj,key)
             %GET        Get child content by key.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+                key (1,1) string
+            end
 
             sch = [];
 
@@ -734,6 +774,10 @@ classdef scheme
         function [avail,alt] = available(obj)
             %AVAILABLE      Check if configuration node is available.
             %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
             if isfield(obj.Scheme.meta, 'available')
                 [avail,alt] = eval(obj.Scheme.meta.available);
             else
@@ -836,16 +880,80 @@ classdef scheme
             end
         end
 
-        function res = help(obj)
-            %HELP       Generate full help text of the scheme.
+        function res = label(obj)
+            %LABEL      Get label.
             %
             arguments
                 obj (1,1) ana.config.scheme
             end
 
-            res = obj.description(Full = true, UseLabel = true);
-            res = strjoin(res,'\n');
-        end 
+            meta = obj.meta();
+
+            if isfield(meta,'label')
+                res = meta.label;
+            else
+                res = ana.string.title(obj.key());
+            end
+        end
+
+        function res = brief(obj)
+            %BRIEF      Get brief description.
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+            end
+
+            meta = obj.meta();
+
+            if isfield(meta,'brief')
+                res = meta.brief;
+            else
+                res = "";
+            end
+        end
+
+        function describe(obj,wr,options)
+            %DESCRIBE   Get node description.
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+                wr (1,1) ana.io.writer
+                options.Format (1,1) string {mustBeMember(options.Format, ...
+                    ["text","html","markdown"])} = "text"
+                options.Recursive (1,1) logical = false
+                options.Detail (1,1) logical = false
+                options.Prefix (1,1) string = ""
+            end
+
+            % assemble text 
+            meta = obj.meta();
+
+            text = newline;
+            brief = meta.label;
+            if isfield(meta,'brief')
+                brief = meta.brief;
+            end
+            text = text + brief;
+
+            if options.Detail && isfield(meta,'detail')
+                text = text + newline + newline;
+
+                text = text + meta.detail;
+            end
+
+            % convert and emit
+            switch (options.Format)
+                case 'text'
+                    text = ana.file.markdown.text(text);
+                case 'html'
+                    text = ana.file.markdown.html(text);
+                case 'markdown'
+                    % nothing to do
+            end
+            text = strsplit(text,newline);
+
+
+        end
     end
 end
 % Copyright (C) 2026-2027 MPI f. Neurobiol. of Behavior — caesar

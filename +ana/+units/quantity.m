@@ -420,6 +420,7 @@ classdef quantity
 
         function res = string(obj,options)
             %STRING   Format scalar or 2-D values with round-trip precision.
+            %
             %   ASCII uses an ordinary space; Unicode/HTML use U+202F.
             %   A shared exponent is emitted as e (ASCII), ×10 with superscript
             %   (Unicode), or ×10 with HTML superscript. A scalar mantissa
@@ -427,6 +428,7 @@ classdef quantity
             %   distinction between its value and the shared exponent.
             %   N-D arrays and noncanonical empty shapes have no text syntax;
             %   DISP can nevertheless display those shapes.
+            %
             arguments
                 obj (1,1) ana.units.quantity
                 options.Style (1,1) string {mustBeMember(options.Style, ...
