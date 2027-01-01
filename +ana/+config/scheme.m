@@ -241,11 +241,11 @@ classdef scheme
                             sch.meta = struct();
                         end
 
-                        if ~isfield(sch.meta,'label')
+                        if ~isfield(sch.meta,'title')
                             p = ana.fs.path(identity);
                             p = string(p(end));
 
-                            sch.meta.label = ana.string.title(p);
+                            sch.meta.title = ana.string.title(p);
                         end
 
                         % catalog
@@ -503,7 +503,7 @@ classdef scheme
             if level > 6
                 text = "**" + obj.title() + "**" + newline;
             else
-                text = repmat('#', 1, level+1) + " " + obj.title() + newline;
+                text = repmat('#', 1, level) + " " + obj.title() + newline;
             end
 
             % brief
@@ -519,7 +519,7 @@ classdef scheme
             end
 
             % contents
-            if toplevel
+            if toplevel && options.Recursive
                 text = text + newline + "## Contents";
                 level = 2;
             end
@@ -868,101 +868,6 @@ classdef scheme
             else
                 avail = true;
                 alt = [];
-            end
-        end
-
-        function [lines,follow] = description(obj, indent, options)
-            %DESCRIPTION    Legacy renderer for meta.description.
-            %
-            %   This interface does not render the new title, brief and detail
-            %   metadata. Use describe() for generated documentation.
-            %
-            arguments
-                obj (1,1) ana.config.scheme
-                indent = 0 
-                options.Full (1,1) logical = false;
-                options.UseLabel (1,1) logical = false;
-            end
-            assert(~isempty(obj.Scheme));
-
-            lines = string([]);
-            follow = true;
-
-            meta = obj.Scheme.meta;
-            if isfield(meta,'description')
-                indent_s = pad("",indent*ana.default.Indentation);
-
-                description = strrep(meta.description, sprintf('\r'), '');
-                lines = strsplit(description, '\n', CollapseDelimiters=false);
-
-                if ~ana.string.hastext(lines(end))
-                    lines = lines(1:end-1);
-                end
-
-                switch (obj.Scheme.type)
-                    case "category"
-                        cats = obj.Scheme.meta.rules;
-                        lines = ["Categories: " + strjoin([cats.value], ", "), "", lines(:)'];
-                end
-
-                % indent 
-                for k = 1:numel(lines)
-                    lines(k) = indent_s + lines(k);
-                end
-
-                switch (obj.Scheme.type)
-                    case {"table","catalog"}
-                        if obj.Scheme.type == "catalog"
-                            lines = [lines, "", indent_s + "Record fields"];
-                        else
-                            lines = [lines, "", indent_s + "Table columns"];
-                        end
-
-                        for k = 1:numel(obj.Scheme.content)
-                            if k > 1 
-                                lines = [lines, ""]; %#ok<AGROW>
-                            end
-
-                            node = ana.config.scheme(obj.Scheme.content{k});
-                            [childLines,~] = node.description(indent+1,Full=options.Full,UseLabel=options.UseLabel);
-                            if ~isempty(childLines)
-                                if options.UseLabel
-                                    label = node.meta.label;
-                                else
-                                    label = string(node.key());
-                                end
-
-                                lines = [lines, ...
-                                    indent_s + label + ":", ...
-                                    childLines]; %#ok<AGROW>
-                            end
-                        end
-
-                        follow = options.Full;
-
-                    otherwise
-                        if options.Full && isfield(obj.Scheme,'content')
-                            for k = 1:numel(obj.Scheme.content) % FIXME: duplicated code from above
-                                if k > 1 
-                                    lines = [lines, ""]; %#ok<AGROW>
-                                end
-
-                                node = ana.config.scheme(obj.Scheme.content{k});
-                                [childLines,~] = node.description(indent+1,Full=options.Full,UseLabel=options.UseLabel);
-                                if ~isempty(childLines)
-                                    if options.UseLabel
-                                        label = node.meta.label;
-                                    else
-                                        label = string(node.key());
-                                    end
-
-                                    lines = [lines, ...
-                                        indent_s + label + ":", ...
-                                        childLines]; %#ok<AGROW>
-                                end
-                            end
-                        end
-                end
             end
         end
 

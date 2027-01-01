@@ -219,14 +219,14 @@ classdef catalog < ana.config.node.table
             sch = [];
             if obj.hasscheme()
                 doc = obj.PrivateScheme_.Scheme;
-                label = "Record";
-                if isfield(doc.meta,'label')
-                    label = doc.meta.label;
+                title = "Record";
+                if isfield(doc.meta,'title')
+                    title = doc.meta.title;
                 end
                 if ~isfield(doc,'content')
                     error("ANA:Config:MissingContent","Scheme definition for catalog lacks content.")
                 end
-                record = struct(type="dict",meta=struct(label=label));
+                record = struct(type="dict",meta=struct(title=title));
                 record.content = doc.content;
                 sch = ana.config.scheme(record);
             end

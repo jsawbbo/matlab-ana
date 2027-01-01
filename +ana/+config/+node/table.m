@@ -35,15 +35,15 @@ classdef table < ana.config.node.sequence
             if obj.hasscheme()
                 tableDoc = obj.PrivateScheme_.Scheme;
 
-                if isfield(tableDoc.meta,'label')
-                    label = tableDoc.meta.label;
+                if isfield(tableDoc.meta,'title')
+                    title = tableDoc.meta.title;
                 else
-                    label = "Record";
+                    title = "Record";
                 end
 
                 recordDoc = struct(type="dict",...
                     meta=struct(...
-                        label=label));
+                        title=title));
 
                 if isfield(tableDoc, 'content')
                     recordDoc.content = tableDoc.content;
