@@ -44,6 +44,7 @@ classdef dict < ana.config.node.base & ana.concept.dot & matlab.mixin.Scalar
                     recursive = ismember(sch.type(), ["table","catalog"]);
 
                     sch.describe(wr,Format="text",Recursive=recursive,Prefix="# ");
+                    wr.ensureln();
 
                     options.Comment = ~recursive;
                 end

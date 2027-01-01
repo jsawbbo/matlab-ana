@@ -9,9 +9,30 @@ classdef testrender < matlab.unittest.TestCase
         function plainText(tc)
             % Preserve Unicode and paragraph boundaries without markup.
             md = "# Übersicht" + newline + newline + "**10 µm**";
-            tc.verifyEqual(ana.file.markdown.text(md), "Übersicht" + newline + "10 µm");
+            tc.verifyEqual(ana.file.markdown.text(md), "Übersicht" + newline + newline + "10 µm");
             tc.verifyEqual(ana.file.markdown.text("[ANA](https://example.org)"), ...
                 """ANA"" (https://example.org)");
+        end
+
+        function paragraphSpacing(tc)
+            % Separate paragraphs while keeping ordinary line breaks and tight lists.
+            md = join(["First"; "continued"; ""; "Second"; ""; "- one"; "- two"],newline);
+            tc.verifyEqual(ana.file.markdown.text(md), md);
+        end
+
+        function defaultWidth(tc)
+            % Keep exactly 80 characters on the first line unless wrapping is disabled.
+            first = string(repmat('a',1,78)) + " b";
+            md = first + " c";
+            tc.verifyEqual(ana.file.markdown.text(md), first + newline + "c");
+            tc.verifyEqual(ana.file.markdown.text(md,Wordwrap=0), md);
+        end
+
+        function customWidth(tc)
+            % Wrap rendered words independently on both sides of a blank line.
+            md = "**one** two   three" + newline + newline + "longword four five";
+            expected = join(["one two"; "three"; ""; "longword"; "four"; "five"],newline);
+            tc.verifyEqual(ana.file.markdown.text(md,Wordwrap=7), expected);
         end
 
         function emptyDocument(tc)

@@ -101,6 +101,7 @@ classdef scheme
         end
     end
 
+    %% MANAGEMENT
     methods(Static,Hidden)
         function stack = lint_(s,stack)
             %LINT_  Check node structure.
@@ -465,6 +466,64 @@ classdef scheme
             else
                 res = cellstr(string({branches.key}).');
             end
+        end
+    end
+
+    %% INTERNAL
+    methods(Access = protected)
+        function describe_(obj,wr,level,options)
+            %DESCRIBE   Get node description.
+            %
+            arguments
+                obj (1,1) ana.config.scheme
+                wr (1,1) ana.io.writer
+                level (1,1) double = 0
+                options.Format (1,1) string {mustBeMember(options.Format, ...
+                    ["text","html","markdown"])}
+                options.Recursive (1,1) logical
+                options.Detail (1,1) logical
+                options.Prefix (1,1) string 
+            end
+   
+            %- assemble text 
+            meta = obj.meta();
+
+            % title
+            if level >= 5
+                text = "**" + obj.title() + "**" + newline;
+            else
+                text = repmat('#', 1, level+1) + " " + obj.title() + newline;
+            end
+
+            % brief
+            if isfield(meta,'brief')
+                text = text + newline + meta.brief + newline;
+            end
+
+            % detail
+            if options.Detail && isfield(meta,'detail')
+                text = text + newline;
+
+                text = text + meta.detail + newline;
+            end
+
+            %- convert and emit
+            switch (options.Format)
+                case 'text'
+                    text = ana.file.markdown.text(text);
+                case 'html'
+                    text = ana.file.markdown.html(text);
+                case 'markdown'
+                    % nothing to do
+            end
+            text = splitlines(text);
+
+            wr.putln("%s", options.Prefix);
+            for k = 1:numel(text)
+                wr.putln("%s%s", options.Prefix, text(k));
+            end
+
+            %- recursion
         end
     end
 
@@ -880,8 +939,8 @@ classdef scheme
             end
         end
 
-        function res = label(obj)
-            %LABEL      Get label.
+        function res = title(obj)
+            %TITLE      Get title.
             %
             arguments
                 obj (1,1) ana.config.scheme
@@ -889,7 +948,7 @@ classdef scheme
 
             meta = obj.meta();
 
-            if isfield(meta,'label')
+            if isfield(meta,'title')
                 res = meta.label;
             else
                 res = ana.string.title(obj.key());
@@ -919,40 +978,13 @@ classdef scheme
                 obj (1,1) ana.config.scheme
                 wr (1,1) ana.io.writer
                 options.Format (1,1) string {mustBeMember(options.Format, ...
-                    ["text","html","markdown"])} = "text"
+                    ["text","html","markdown"])} = "markdown"
                 options.Recursive (1,1) logical = false
                 options.Detail (1,1) logical = false
                 options.Prefix (1,1) string = ""
             end
 
-            % assemble text 
-            meta = obj.meta();
-
-            text = newline;
-            brief = meta.label;
-            if isfield(meta,'brief')
-                brief = meta.brief;
-            end
-            text = text + brief;
-
-            if options.Detail && isfield(meta,'detail')
-                text = text + newline + newline;
-
-                text = text + meta.detail;
-            end
-
-            % convert and emit
-            switch (options.Format)
-                case 'text'
-                    text = ana.file.markdown.text(text);
-                case 'html'
-                    text = ana.file.markdown.html(text);
-                case 'markdown'
-                    % nothing to do
-            end
-            text = strsplit(text,newline);
-
-
+            obj.describe_(wr,0,Format=options.Format,Recursive=options.Recursive,Detail=options.Detail,Prefix=options.Prefix);
         end
     end
 end

@@ -4,7 +4,7 @@ version: "1.0"
 index: /ana/storage
 type: dict
 meta:
-    label: Storage
+    title: Storage
     brief: Data search paths, temporary storage, and the local file cache.
     detail: >-
         ANA uses logical filesystem aliases to help keep scientific data
@@ -24,7 +24,7 @@ content:
     aliases: [storage]
     type: table
     meta:
-        label: Search paths
+        titel: Search paths
         brief: Ordered list of filesystem roots used to resolve the storage alias.
         detail: |-
             The search path defines the candidate locations for the `{storage}`
@@ -48,7 +48,7 @@ content:
     -   key: location
         type: path
         meta:
-            label: Location
+            titel: Location
             brief: Filesystem directory to search for paths beginning with the storage alias.
             detail: |-
                 Use a directory that is accessible through the host's filesystem,
@@ -67,12 +67,12 @@ content:
     -   key: category
         import: /ana/fs/category
         meta:
-            label: Storage category
+            titel: Storage category
             brief: Type of storage backing this search path, indicating its expected availability.
 -   key: scratch
     type: path
     meta:
-        label: Scratch directory
+        titel: Scratch directory
         brief: Directory for temporary working data generated during acquisition or analysis.
         detail: >-
             Prefer fast local storage with sufficient free space for temporary
@@ -88,7 +88,7 @@ content:
 -   key: cache
     type: dict
     meta:
-        label: Cache
+        titel: Cache
         brief: Settings for local copies of data that may be reused or accessed offline.
         detail: >-
             The cache is intended to reduce repeated access to remote, slow,
@@ -102,7 +102,7 @@ content:
     -   key: path
         type: path
         meta:
-            label: Path
+            titel: Path
             brief: Local directory intended for cached data.
             detail: >-
                 Choose a directory on storage with sufficient capacity for
@@ -114,7 +114,7 @@ content:
     -   key: size
         type: numeric
         meta:
-            label: Size
+            titel: Size
             brief: Intended maximum cache size in gibibytes (GiB).
             detail: >-
                 One GiB equals 2^30 bytes. This setting specifies a target
