@@ -3,7 +3,7 @@ version: "1.0"
 
 index: /project
 meta:
-    label: Project
+    title: Project
     brief: Settings associated with the currently selected ANA project.
     detail: >-
         Project-specific settings belong to the project rather than to the

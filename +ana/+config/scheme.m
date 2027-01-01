@@ -484,12 +484,17 @@ classdef scheme
                 options.Detail (1,1) logical
                 options.Prefix (1,1) string 
             end
+
+            toplevel = (level == 0);
+            if toplevel
+                level = 1;
+            end
    
             %- assemble text 
             meta = obj.meta();
 
             % title
-            if level >= 5
+            if level > 6
                 text = "**" + obj.title() + "**" + newline;
             else
                 text = repmat('#', 1, level+1) + " " + obj.title() + newline;
@@ -507,7 +512,13 @@ classdef scheme
                 text = text + meta.detail + newline;
             end
 
-            %- convert and emit
+            % contents
+            if toplevel
+                text = text + newline + "## Contents";
+                level = 2;
+            end
+
+            %- convert
             switch (options.Format)
                 case 'text'
                     text = ana.file.markdown.text(text);
@@ -518,12 +529,21 @@ classdef scheme
             end
             text = splitlines(text);
 
-            wr.putln("%s", options.Prefix);
+            if level > 1
+                wr.putln("%s", options.Prefix);
+            end
+            
             for k = 1:numel(text)
                 wr.putln("%s%s", options.Prefix, text(k));
             end
 
             %- recursion
+            if options.Recursive 
+                content = obj.content();
+                for k = 1:numel(content)
+                    content{k}.describe_(wr,level+1,Detail=options.Detail,Format=options.Format,Prefix=options.Prefix,Recursive=options.Recursive)
+                end
+            end
         end
     end
 
@@ -612,15 +632,15 @@ classdef scheme
                 obj.Kind_ = 'branch';
             end
 
-            % default label
-            if ~isfield(doc.meta, 'label')
+            % default title
+            if ~isfield(doc.meta, 'title')
                 if isfield(doc, 'index')
                     p = ana.fs.path(doc.index);
                     p = string(p(end));
 
-                    doc.meta.label = ana.string.title(p);
+                    doc.meta.title = ana.string.title(p);
                 elseif isfield(doc, 'key')
-                    doc.meta.label = ana.string.title(doc.key);
+                    doc.meta.title = ana.string.title(doc.key);
                 end
             end
 
@@ -949,9 +969,9 @@ classdef scheme
             meta = obj.meta();
 
             if isfield(meta,'title')
-                res = meta.label;
+                res = meta.title;
             else
-                res = ana.string.title(obj.key());
+                res = "Documentation";
             end
         end
 
@@ -984,7 +1004,13 @@ classdef scheme
                 options.Prefix (1,1) string = ""
             end
 
-            obj.describe_(wr,0,Format=options.Format,Recursive=options.Recursive,Detail=options.Detail,Prefix=options.Prefix);
+            if isfield(obj.Scheme, 'version')
+                level = 0;
+            else
+                level = 1;
+            end
+
+            obj.describe_(wr,level,Format=options.Format,Recursive=options.Recursive,Detail=options.Detail,Prefix=options.Prefix);
         end
     end
 end

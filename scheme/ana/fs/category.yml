@@ -3,7 +3,7 @@ version: "1.0"
 
 type: category
 meta:
-    label: Filesystem category
+    title: Filesystem category
     brief: Classifies storage by how it is connected to and accessed from the host.
     detail: |-
         - **Local:** Storage permanently connected to the host, such as an internal

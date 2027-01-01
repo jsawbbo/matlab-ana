@@ -50,7 +50,7 @@ classdef testfile < matlab.unittest.TestCase
             filename = testfile.temporaryFilename(testCase);
             doc = testfile.scheme();
             doc.config.file = filename;
-            doc.content{1}.content{1}.meta.description = "Counter documentation.";
+            doc.content{1}.content{1}.meta.detail = "Counter documentation.";
             identity = "/testfile/definition";
             testfile.register(testCase,identity,doc);
             cfg = ana.config.file(identity);
@@ -214,7 +214,7 @@ classdef testfile < matlab.unittest.TestCase
             doc.type = 'table';
             testCase.verifyError(@() ana.config.file(Scheme=doc), ...
                 'ANA:Scheme:InvalidConfigType');
-            typeScheme = struct('type', 'dict', 'meta', struct('label', "Dictionary"));
+            typeScheme = struct('type', 'dict', 'meta', struct('title', "Dictionary"));
             testCase.verifyError(@() ana.config.file(Scheme=typeScheme), ...
                 'ANA:Config:InvalidFileScheme');
             doc = testfile.scheme();

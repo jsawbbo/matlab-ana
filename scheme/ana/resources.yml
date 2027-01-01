@@ -4,7 +4,7 @@ version: "1.0"
 index: /ana/resources
 type: dict
 meta:
-    label: Resources
+    title: Resources
     brief: Configure the resource databases used to store and find reusable scientific resources.
     detail: >-
         A resource is a persistent object that can be referenced by experiments
@@ -26,7 +26,7 @@ content:
 -   key: primary
     type: dict
     meta:
-        label: Primary database
+        title: Primary database
         brief: The main resource database for the user or research group.
         detail: >-
             Choose the repository in which you intend to maintain your own or
@@ -41,7 +41,7 @@ content:
     -   key: location
         type: url
         meta:
-            label: Location
+            title: Location
             brief: Filesystem path or repository URL of the primary resource database.
             detail: |-
                 For a directory, select a folder or enter its path. For a Git
@@ -59,7 +59,7 @@ content:
 -   key: supplemental
     type: table
     meta:
-        label: Supplemental databases
+        title: Supplemental databases
         brief: Additional resource databases to be considered when finding resources.
         detail: >-
             Supplemental databases are intended to make resources maintained
@@ -75,7 +75,7 @@ content:
     -   key: enabled
         type: logical
         meta:
-            label: Enabled
+            title: Enabled
             brief: Include this database in resource discovery.
             detail: >-
                 Disabling an entry is intended to exclude the database from
@@ -83,7 +83,7 @@ content:
     -   key: location
         type: url
         meta:
-            label: Location
+            title: Location
             brief: Filesystem path or repository URL of the supplemental resource database.
             detail: >-
                 The location uses the same conventions as the primary database.

@@ -4,7 +4,7 @@ version: "1.0"
 index: /project/settings
 type: dict
 meta:
-    label: Settings
+    title: Settings
     brief: General settings describing the current project.
     detail: >-
         These settings are stored in the project's own configuration file.
@@ -18,7 +18,7 @@ content:
 -   key: name
     type: string
     meta:
-        label: Project name
+        title: Project name
         brief: Human-readable name of the project.
         detail: >-
             Use a name that helps collaborators recognize the project.

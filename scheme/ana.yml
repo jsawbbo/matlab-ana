@@ -3,7 +3,7 @@ version: "1.0"
 
 index: /ana
 meta:
-    label: ANA
+    title: ANA
     brief: General settings for the ANA toolbox.
     detail: >-
         These settings apply to the user's ANA environment, independently of

@@ -4,7 +4,7 @@ version: "1.0"
 index: /ana/dialogs
 type: dict
 meta:
-    label: Dialogs
+    title: Dialogs
     brief: Review and re-enable optional dialogs whose responses have been remembered.
     detail: >-
         Some ANA dialogs offer a "Never show this dialog again" option.
@@ -24,7 +24,7 @@ content:
 -   key: disabled
     type: table
     meta:
-        label: Disabled dialogs
+        title: Disabled dialogs
         brief: Dialogs that are currently suppressed, together with their remembered responses.
         detail: >-
             Each record represents one suppressed dialog. Remove a record
@@ -34,7 +34,7 @@ content:
     -   key: id
         type: string
         meta:
-            label: Dialog ID
+            title: Dialog ID
             brief: Unique identifier used to recognize the dialog on subsequent calls.
             detail: >-
                 The ID is supplied by the code invoking the dialog. It must
@@ -42,7 +42,7 @@ content:
     -   key: result
         type: string
         meta:
-            label: Result
+            title: Result
             brief: Remembered response returned instead of showing the dialog.
             detail: >-
                 The response is the selected button's label in lowercase.
@@ -50,10 +50,10 @@ content:
     -   key: title
         type: string
         meta:
-            label: Title
+            title: Title
             brief: Title of the dialog when the response was remembered.
     -   key: message
         type: string
         meta:
-            label: Message
+            title: Message
             brief: Message displayed when the response was remembered.

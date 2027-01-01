@@ -4,7 +4,7 @@ version: "1.0"
 index: /resources/role
 type: dict
 meta:
-    label: Roles
+    title: Roles
     brief: Definitions of roles used to describe responsibilities or contributions in scientific work.
     detail: >-
         A role describes a person's function or responsibility in a given

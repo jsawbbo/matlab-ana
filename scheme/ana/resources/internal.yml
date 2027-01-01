@@ -3,7 +3,7 @@ version: "1.0"
 
 type: dict
 meta:
-    label: Internal resource configuration
+    title: Internal resource configuration
     brief: Records resource database setup information and local storage locations.
     detail: >-
         This internal data structure is intended to be maintained by resource
@@ -17,7 +17,7 @@ content:
 -   key: primary
     type: url
     meta:
-        label: Active primary database
+        title: Active primary database
         brief: Source location of the primary database currently selected by resource setup.
         detail: >-
             Records the active primary source independently of the location
@@ -26,7 +26,7 @@ content:
 -   key: locations
     type: catalog
     meta:
-        label: Database locations
+        title: Database locations
         brief: Catalog of known resource database locations and their local storage.
         detail: >-
             Each named record associates a known database with its local
@@ -36,7 +36,7 @@ content:
     -   key: storage
         type: path
         meta:
-            label: Local storage
+            title: Local storage
             brief: Filesystem directory where the database contents are stored locally.
             detail: >-
                 This can be the original directory of a filesystem-based
