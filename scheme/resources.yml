@@ -3,7 +3,7 @@ version: "1.0"
 
 index: /resources
 meta:
-    label: Resources
+    title: Resources
     brief: Manage the contents of the configured resource databases.
     detail: >-
         This branch is intended to provide access to resource definitions,

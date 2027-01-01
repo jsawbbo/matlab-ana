@@ -52,13 +52,15 @@ It is followed by the body that depends on the kind of the scheme, which is eith
 The minimal body of a branch scheme is
 
     meta:
-        label: <label>
-        [description]: |
-            <long description>
+        [title]: <title>
+        [brief]: <brief description>
+        [detail]: |
+            <supplementary documentation>
         [order]: <integer>
         [available]: <availability-function>
 
-The ``meta`` information — as with any node in the scheme — is used for display purposes.
+The ``meta`` information describes the branch and supplies presentation metadata.
+See [Meta-information](#meta-information) below.
 
 Note: A branch scheme may not describe configuration data. The ``type`` field, present in the other scheme
 formats, must not be used.
@@ -215,7 +217,8 @@ For example, a list of file extensions may be defined as:
     -   key: extensions
         type: list
         meta:
-            label: File extensions
+            title: File extensions
+            brief: File extensions accepted by the application.
         content:
             type: string
 
@@ -330,7 +333,9 @@ Common node types may also be defined in "type schemes" (see above). They can be
 
 Note:
 - type, content, and meta.rules cannot be overridden.
-- meta.label, meta.description, meta.order, and meta.default can be overridden.
+- `meta.title`, `meta.brief`, `meta.detail`, `meta.order`, and `meta.default`
+  can be overridden individually. Metadata not supplied locally is inherited
+  from the imported scheme.
 - Imported schemes never cause configuration files to be loaded.
 
 ### Meta-information
@@ -340,18 +345,107 @@ Note:
 The ``meta`` field has the following format:
 
         meta:
-            label: <short-label>
-            description: >
-                <long-description>
+            [title]: <short-title>
+            [brief]: <concise-description>
+            [detail]: >
+                <supplementary-documentation>
             [order]: <integer>
             ...
 
-The label and description are used for presentation and documentation. Descriptions
-may contain Markdown. Use YAML folded scalars (`>`) for prose and literal scalars
-(`|`) where line breaks matter. In folded prose, two empty source lines preserve
-one empty line between paragraphs. Configuration
-file comments are generated from the associated scheme during serialization.
-The scheme is optional; the node contents do not depend on these comments.
+The documentation fields describe what the scheme, branch or node represents,
+independently of the configuration values or the way they are presented.
+
+- `title`: A short, human-readable name. It is also intended to serve as a label in graphical
+  user interfaces. Where possible, a missing title is derived from the navigation
+  index or node key. A title is not a key or scheme identity.
+- `brief`: A concise, standalone description of the subject, preferably one
+  sentence. It is suitable for a tooltip, a small help panel, or an introduction
+  to the full documentation.
+- `detail`: Supplementary documentation in Markdown. Explain concepts,
+  constraints, practical usage and examples as appropriate. Do not repeat the
+  brief merely to make the detail self-contained; the full documentation
+  includes both. Omit the detail if the brief is sufficient.
+
+All three fields are optional, but documenting each node is recommended.
+The title and brief should be usable as plain text in a GUI. Use YAML folded
+scalars (`>-`) for prose and literal scalars (`|-`) where line breaks matter,
+such as Markdown lists and code blocks. Two empty source lines between
+paragraphs of a folded scalar produce a blank line in the resulting Markdown.
+Category rule entries still use `label` for the display name of a particular
+value; this is distinct from a node's `meta.title`.
+
+For example:
+
+    -   key: scratch
+        type: path
+        meta:
+            title: Scratch directory
+            brief: Directory for temporary working data.
+            detail: >-
+                Prefer fast local storage with sufficient free space.
+                Do not use scratch storage for the only copy of a dataset.
+
+#### Generated documentation
+
+The scheme class provides access to the individual metadata fields through
+`title()` and `brief()`. The former returns the effective title (or
+"Documentation" if no title is available); the latter returns the brief, or
+an empty string if none is defined.
+
+Use `describe(writer, ...)` to generate documentation for a scheme or node.
+The destination is an `ana.io.writer`, which controls output and indentation.
+For example:
+
+    sch = ana.config.scheme.load("/ana/storage");
+    wr = ana.io.writer();
+    sch.describe(wr, Recursive=true, Detail=true);
+    markdown = string(wr);
+
+The following name-value arguments are supported:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `Format` | `"markdown"` | Output format: `"markdown"`, `"text"` (Unicode plain text), or `"html"` (an HTML fragment). |
+| `Recursive` | `false` | Include the documentation of subordinate data definitions recursively. Does not traverse the separate navigation hierarchy. |
+| `Detail` | `false` | Include supplementary detail in addition to the brief. |
+| `Prefix` | `""` | Prefix each output line, e.g. `"# "` for YAML comments. |
+
+The renderer generates Markdown from the title, brief and optional detail,
+and uses `ana.file.markdown.text` or `ana.file.markdown.html` for conversion
+when requested. The generated document uses headings to express hierarchy;
+at deeper levels the renderer falls back to bold titles. The current renderer
+adds a Contents heading for versioned scheme documents, even when recursion
+is disabled.
+
+For complete documentation in HTML, use a fresh writer:
+
+    wr = ana.io.writer();
+    sch.describe(wr, Format="html", Recursive=true, Detail=true);
+    html = string(wr);
+
+The scheme renderer does not supply GUI stylesheets or theme information.
+These belong to the presentation layer (see `ana.ui.markdown`). Integrating
+the new metadata accessors and generated help into the configuration GUI
+is separate from implementing the documentation API.
+
+Configuration file comments are generated from the associated scheme during
+serialization. Saving a configuration with a registered scheme writes the
+scheme's own documentation after the header. Dictionary entries are documented
+before their corresponding YAML keys. Tables and catalogs are documented
+recursively at the containing entry, so that the common record definition is
+documented once rather than repeated for each record. The serializer selects
+`Format="text"`, `Detail=true` and `Prefix="# "`. Its writer supplies the
+configuration indentation. Use `save(Comment=false)` to omit the comments,
+or `dump(Comment=true)` to request comments when serializing node contents.
+
+The scheme is optional; node contents and validation do not depend on these
+comments. Existing scheme definitions using `meta.label` or
+`meta.description` should be migrated to `meta.title`, `meta.brief` and
+`meta.detail`. The old `description()` interface is legacy and does not
+render the new documentation fields. Re-scan the scheme registry with
+`ana.config.scheme.scan()` after changing scheme metadata.
+
+#### Default values
 
 Default values can be assigned with
 
@@ -404,7 +498,7 @@ positions.
 
 For example:
 
-| Label | ``order`` |
+| Title | ``order`` |
 | --- | ---: |
 | Overview | 1 |
 | General | 2 |
@@ -476,7 +570,7 @@ common base-10 exponent. For example:
     -   key: pixelpitch
         type: quantity
         meta:
-            label: Pixel pitch
+            title: Pixel pitch
             rules:
                 shape: [2]
                 unit: m

@@ -103,6 +103,29 @@
 % do not necessarily affect the validity of the scheme. Explicit
 % scheme association does not invoke linting.
 %
+% Scheme documentation
+% ====================
+%
+% Scheme metadata uses title, brief and detail. The title is the
+% human-readable name, the brief is a standalone short description,
+% and the detail is supplementary Markdown documentation.
+%
+%   sch = ana.config.scheme.load("/ana/storage");
+%   name = sch.title();
+%   brief = sch.brief();
+%   wr = ana.io.writer();
+%   sch.describe(wr, Recursive=true, Detail=true, Format="html");
+%   html = string(wr);
+%
+% describe() writes Markdown (default), plain text or an HTML fragment
+% to the supplied writer. Recursive traversal and supplementary detail
+% are independent options. Rendering is independent of GUI styling.
+%
+% Configuration serialization uses plain-text scheme documentation
+% as YAML comments. Tables and catalogs are documented recursively
+% once at the containing entry, not for each individual record.
+% Re-scan scheme metadata after modifying the scheme files.
+%
 % For the scheme document format, see
 % <a href="https://github.com/jsawbbo/matlab-ana/blob/main/scheme/README.md">scheme/README.md</a>.
 %

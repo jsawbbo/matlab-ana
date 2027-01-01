@@ -58,6 +58,7 @@
 %   dump()          Serialize the contents to a YAML string.
 %   parent()        Return the parent object, or [] if none.
 %   hasscheme()     Check whether a scheme is associated with the node.
+%   getscheme()     Return the associated scheme, or [] if none.
 %
 % The unary plus operator (+) is shorthand for get(). Use
 % dump(Comment=true) to include scheme-derived comments in YAML output.

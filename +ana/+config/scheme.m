@@ -1,15 +1,20 @@
 classdef scheme 
     %ana.config.scheme        Scheme handler.
     %
-    % Schemes define a hierarchical configuration tree. The structure
-    % general structure is
+    % Schemes define a hierarchical configuration tree. The general
+    % structure of a node definition is
     %
     %     key: "key-name"
     %     type: <type-of-entry>
     %     meta:
-    %         <meta information...>
+    %         title: <short title>
+    %         brief: <concise description>
+    %         detail: <supplementary Markdown documentation>
     %     content:
     %         <content definition>
+    %
+    % Use title() and brief() to access documentation metadata and
+    % describe(writer,...) to generate Markdown, plain text or HTML.
     %
     % For further information, see <a href="https://github.com/jsawbbo/matlab-ana/blob/main/scheme/README.md">scheme/README.md</a>.
 
@@ -472,8 +477,9 @@ classdef scheme
     %% INTERNAL
     methods(Access = protected)
         function describe_(obj,wr,level,options)
-            %DESCRIBE   Get node description.
-            %
+            %DESCRIBE_  Render one definition and optionally its children.
+            %   Level tracks heading depth; zero marks a versioned scheme root.
+            %   Convert each Markdown section and write its prefixed lines.
             arguments
                 obj (1,1) ana.config.scheme
                 wr (1,1) ana.io.writer
@@ -866,9 +872,10 @@ classdef scheme
         end
 
         function [lines,follow] = description(obj, indent, options)
-            %DESCRIPTION    Generate comment lines from scheme descriptions.
+            %DESCRIPTION    Legacy renderer for meta.description.
             %
-            %   Descriptions should preferably use Markdown.
+            %   This interface does not render the new title, brief and detail
+            %   metadata. Use describe() for generated documentation.
             %
             arguments
                 obj (1,1) ana.config.scheme
@@ -960,8 +967,8 @@ classdef scheme
         end
 
         function res = title(obj)
-            %TITLE      Get title.
-            %
+            %TITLE      Get the effective documentation title.
+            %   Returns the normalized meta.title or "Documentation" if absent.
             arguments
                 obj (1,1) ana.config.scheme
             end
@@ -976,8 +983,8 @@ classdef scheme
         end
 
         function res = brief(obj)
-            %BRIEF      Get brief description.
-            %
+            %BRIEF      Get the standalone brief description.
+            %   Returns meta.brief or an empty string if absent.
             arguments
                 obj (1,1) ana.config.scheme
             end
@@ -992,8 +999,24 @@ classdef scheme
         end
 
         function describe(obj,wr,options)
-            %DESCRIBE   Get node description.
+            %DESCRIBE   Write documentation for a scheme or node.
             %
+            %   sch.describe(wr,Name=Value,...) writes to an ana.io.writer.
+            %   Title and brief form the basic documentation.
+            %
+            %   Format     "markdown" (default), "text" or "html".
+            %   Recursive  Include subordinate data definitions (default false).
+            %   Detail     Include supplementary detail (default false).
+            %   Prefix     Prefix each line, e.g. "# " for YAML comments.
+            %              Defaults to an empty string.
+            %
+            %   For an in-memory result:
+            %       wr = ana.io.writer();
+            %       sch.describe(wr,Recursive=true,Detail=true);
+            %       markdown = string(wr);
+            %
+            %   See also ana.io.writer, ana.file.markdown.text,
+            %            ana.file.markdown.html, ana.ui.markdown.
             arguments
                 obj (1,1) ana.config.scheme
                 wr (1,1) ana.io.writer
